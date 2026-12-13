@@ -113,30 +113,38 @@ async function importBGAPlays() {
 
   // Step 4: Map BGA slugs to BGG IDs, filter unmapped
   const mappedPlays = [];
-  const unmappedNames = new Set();
+  let unmapped = 0;
+  let missingTableId = 0;
 
   for (const play of plays) {
+    if (!play.bgaTableId) {
+      missingTableId++;
+      continue;
+    }
     const bggId = mappings[play.bgaSlug] || mappings[play.gameName];
     if (!bggId) {
-      unmappedNames.add(`${play.gameName} (${play.bgaSlug})`);
+      unmapped++;
       continue;
     }
     mappedPlays.push({
       gameName: play.gameName,
       boardgame_id: bggId,
+      bga_table_id: play.bgaTableId,
       played_at: play.date,
       player_count: play.playerCount,
       outcome: play.outcome,
     });
   }
 
-  if (unmappedNames.size > 0) {
-    console.warn('BGA import: unmapped games:', [...unmappedNames].join(', '));
-  }
-
-  if (mappedPlays.length === 0) {
-    throw new Error('No plays could be mapped. Check the mapping file.');
-  }
+  const summary = {
+    scraped: plays.length,
+    posted: 0,
+    skipped: unmapped,
+    duplicates: 0,
+    missingTableId,
+    legacyReviewTableIds: [],
+  };
+  if (!mappedPlays.length) return summary;
 
   // Step 5: Send to service worker for batch posting (uses bgg_id like Yucata)
   const response = await chrome.runtime.sendMessage({
@@ -149,13 +157,13 @@ async function importBGAPlays() {
     throw new Error(response.error);
   }
 
-  const { posted, skipped } = response.results;
-
+  const { posted, skipped, duplicates, legacyReviewTableIds } = response.results;
   return {
-    scraped: plays.length,
+    ...summary,
     posted: posted.length,
-    skipped: unmappedNames.size + skipped.length,
-    errors: 0,
+    skipped: unmapped + skipped.length,
+    duplicates,
+    legacyReviewTableIds,
   };
 }
 

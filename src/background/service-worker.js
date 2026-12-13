@@ -453,6 +453,7 @@ async function postPlays(plays, { platformSlug } = {}) {
   //
   // Omit outcome when the scraper couldn't determine it — the server records
   // NULL rather than a bogus 'loss'. See BGM-812 / BGM-810.
+  const isBga = platformSlug === 'board-game-arena';
   const allPlays = plays.map((play) => {
     const payload = {
       gameName: play.gameName,
@@ -467,11 +468,21 @@ async function postPlays(plays, { platformSlug } = {}) {
     if (play.outcome === 'win' || play.outcome === 'loss' || play.outcome === 'draw') {
       payload.outcome = play.outcome;
     }
+    if (isBga) {
+      if (!Number.isSafeInteger(play.bga_table_id) || play.bga_table_id <= 0) {
+        throw new Error('BGA table ID is missing or invalid.');
+      }
+      payload.bga_table_id = play.bga_table_id;
+    }
     return payload;
   });
 
+  // The dedicated BGA endpoint fails closed on servers predating keyed imports.
+  const endpoint = isBga ? '/api/plays/bga/batch' : '/api/plays/batch';
   const allPosted = [];
   const allSkipped = [];
+  let duplicates = 0;
+  const legacyReviewTableIds = [];
 
   for (let i = 0; i < allPlays.length; i += CHUNK_SIZE) {
     const chunk = allPlays.slice(i, i + CHUNK_SIZE);
@@ -488,7 +499,7 @@ async function postPlays(plays, { platformSlug } = {}) {
     const body = { plays: chunk };
     if (platformSlug) body.digital_platform_slug = platformSlug;
 
-    const response = await fetch(`${apiUrl}/api/plays/batch`, {
+    const response = await fetch(`${apiUrl}${endpoint}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-BGM-Source': 'toolbox' },
       body: JSON.stringify(body),
@@ -500,18 +511,21 @@ async function postPlays(plays, { platformSlug } = {}) {
     }
 
     const result = await response.json();
+    duplicates += result.skipped_duplicates || 0;
+    legacyReviewTableIds.push(...(result.legacy_review_table_ids || []));
     allPosted.push(...(result.play_sessions || []));
     allSkipped.push(...(result.skipped_games || []));
   }
 
   if (allSkipped.length > 0) {
-    console.warn('Yucata import: games not found on BGM:', allSkipped.join(', '));
+    console.warn('Play import: games not found on BGM:', allSkipped.join(', '));
   }
 
   return {
     posted: allPosted,
     skipped: allSkipped,
-    duplicates: allSkipped.length,
+    duplicates,
+    legacyReviewTableIds,
   };
 }
 

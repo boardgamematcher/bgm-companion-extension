@@ -387,6 +387,17 @@ describe('BGAScraper', () => {
   });
 
   describe('extractPlays', () => {
+    test.each([
+      ['/table?table=958689498', 958689498],
+      ['/table?table=0', null],
+      ['/table?table=911223abc', null],
+      ['/table?table=9007199254740993', null],
+      ['/player?id=1234', null],
+    ])('reads only a valid table number from the game link %s', (href, expected) => {
+      const row = `<a href="${href}"><span class="gamename">Sky Team</span></a>`;
+      expect(BGAScraper().parseResultHtml(row, '123').bgaTableId).toBe(expected);
+    });
+
     test('paginates through API and filters game results', async () => {
       const mockResponses = [
         {
@@ -398,7 +409,7 @@ describe('BGAScraper', () => {
                 news_type: '2',
                 subject_id: '1234',
                 timestamp: 1712620800, // 2024-04-09
-                html: '<span class="gamename">Catan</span><div><div class="board-score-entry">Gagnant - <a href="player?id=123" class="playername">Me</a></div><div class="board-score-entry">2e - <a href="player?id=456" class="playername">Other</a></div></div>',
+                html: '<a href="/table?table=955666251"><span class="gamename">Catan</span></a><div><div class="board-score-entry">Gagnant - <a href="player?id=123" class="playername">Me</a></div><div class="board-score-entry">2e - <a href="player?id=456" class="playername">Other</a></div></div>',
               },
               {
                 id: '101',
@@ -429,7 +440,7 @@ describe('BGAScraper', () => {
 
       expect(plays).toHaveLength(1);
       expect(plays[0]).toEqual({
-        bgaGameId: '1234',
+        bgaTableId: 955666251,
         bgaSlug: '',
         gameName: 'Catan',
         date: '2024-04-09',

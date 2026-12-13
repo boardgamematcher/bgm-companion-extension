@@ -284,6 +284,22 @@
       }
     }
   },
+  "importBgaMissingTableId": {
+    "message": "$count$ saltate perché prive del numero del tavolo",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "importBgaLegacyReview": {
+    "message": "Controlla nel diario se hai già importato i tavoli $tables$.",
+    "placeholders": {
+      "tables": {
+        "content": "$1"
+      }
+    }
+  },
   "importNotFoundOnBgm": {
     "message": "$count$ non trovati su BGM",
     "placeholders": {
