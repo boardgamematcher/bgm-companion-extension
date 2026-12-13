@@ -284,6 +284,22 @@
       }
     }
   },
+  "importBgaMissingTableId": {
+    "message": "$count$ ohne Tischnummer übersprungen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "importBgaLegacyReview": {
+    "message": "Prüfe dein Spieltagebuch auf frühere Importe der Tische $tables$.",
+    "placeholders": {
+      "tables": {
+        "content": "$1"
+      }
+    }
+  },
   "importNotFoundOnBgm": {
     "message": "$count$ nicht auf BGM gefunden",
     "placeholders": {

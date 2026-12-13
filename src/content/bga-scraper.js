@@ -30,7 +30,7 @@ function BGAScraper(fetchFn, tokenOverride) {
      * Parse the HTML fragment from a BGA game result to extract play details
      * @param {string} html - HTML fragment from a BGA news item
      * @param {string} playerId - The current player's BGA ID
-     * @returns {Object} Parsed play details { gameName, playerCount, outcome }
+     * @returns {Object} Parsed play details { gameName, playerCount, outcome, bgaTableId }
      *   outcome is 'win' | 'loss' | 'draw' | null. null means the source didn't
      *   give us enough to decide (co-op with unknown label, player not listed,
      *   empty HTML). Never guess — downstream stores null rather than a false
@@ -39,6 +39,7 @@ function BGAScraper(fetchFn, tokenOverride) {
     parseResultHtml(html, playerId) {
       // Use DOMParser if available (browser), otherwise use regex fallback (tests)
       let gameName = '';
+      let tableHref = null;
       let playerCount = 0;
       let outcome = null;
 
@@ -47,6 +48,7 @@ function BGAScraper(fetchFn, tokenOverride) {
 
         const gameNameEl = doc.querySelector('.gamename');
         gameName = gameNameEl ? gameNameEl.textContent.trim() : '';
+        tableHref = gameNameEl?.closest('a')?.getAttribute('href');
 
         const scoreEntries = Array.from(doc.querySelectorAll('.board-score-entry'));
         playerCount = scoreEntries.length;
@@ -69,6 +71,9 @@ function BGAScraper(fetchFn, tokenOverride) {
         // Regex fallback for Node.js/test environments
         const gameNameMatch = html.match(/<span class="gamename">([^<]+)<\/span>/);
         gameName = gameNameMatch ? gameNameMatch[1].trim() : '';
+        tableHref = html.match(
+          /<a\b[^>]*?href=["']([^"']+)["'][^>]*>\s*<span class="gamename">/i
+        )?.[1];
 
         const entryRegex = /<div class="board-score-entry">([\s\S]*?)<\/div>/g;
         const entries = [];
@@ -91,7 +96,13 @@ function BGAScraper(fetchFn, tokenOverride) {
         outcome = resolveOutcome(labels, playerIndex);
       }
 
-      return { gameName, playerCount, outcome };
+      // The news ID and subject ID are not table IDs. Only use the table link.
+      const idMatch = tableHref?.match(
+        /^(?:https?:\/\/(?:[a-z0-9-]+\.)*boardgamearena\.com)?\/?table\?table=([1-9]\d*)(?:[&#]|$)/i
+      );
+      const id = idMatch ? Number(idMatch[1]) : null;
+      const bgaTableId = Number.isSafeInteger(id) ? id : null;
+      return { gameName, playerCount, outcome, bgaTableId };
     },
 
     /**
@@ -176,7 +187,7 @@ function BGAScraper(fetchFn, tokenOverride) {
             String(date.getDate()).padStart(2, '0');
 
           plays.push({
-            bgaGameId: String(item.subject_id),
+            bgaTableId: parsed.bgaTableId,
             bgaSlug,
             gameName: parsed.gameName,
             date: dateStr,

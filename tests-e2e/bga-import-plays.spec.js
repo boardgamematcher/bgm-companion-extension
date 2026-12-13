@@ -1,0 +1,69 @@
+import { test, expect } from './fixtures/extension.js';
+import { mockJson } from './helpers/routes.js';
+
+test('BGA import uses the table link and distinguishes duplicate, unkeyed and legacy plays', async ({
+  context,
+  extensionId,
+}) => {
+  const bgaUrl = 'https://boardgamearena.com/gamestats?player=111';
+  await context.route(bgaUrl, (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<body><script>var bgaConfig={requestToken:"test"};</script></body>',
+    })
+  );
+  const news = [801, 802, 803, null].map((table, i) => ({
+    id: 501 + i,
+    subject_id: '10',
+    news_type: '2',
+    timestamp: 1712620800,
+    img: 'https://x.boardgamearena.net/data/gamemedia/skyteam/icon/default.png',
+    html: `<a href="${table ? '/table?table=' + table : '/gamepanel?game=skyteam'}"><span class="gamename">Sky Team</span></a>`,
+  }));
+  await mockJson(context, '**/message/board?**', { status: 1, data: { news } });
+  await mockJson(context, '**/api/me', { id: 1, username: 'test' });
+  const requests = [];
+  await mockJson(context, '**/api/plays/bga/batch', (request) => {
+    requests.push(request.postDataJSON());
+    return {
+      play_sessions: requests.length === 1 ? [{ id: 1 }, { id: 2 }] : [],
+      skipped_duplicates: requests.length === 1 ? 0 : 2,
+      legacy_review_table_ids: [803],
+    };
+  });
+
+  const page = await context.newPage();
+  await page.goto(bgaUrl);
+  const worker = context.serviceWorkers()[0];
+  const tabId = await worker.evaluate(
+    async (url) => (await chrome.tabs.query({ url }))[0].id,
+    bgaUrl
+  );
+  const popup = await context.newPage();
+  await popup.addInitScript(
+    ({ url, id }) => {
+      const query = chrome.tabs.query.bind(chrome.tabs);
+      chrome.tabs.query = (params, callback) => {
+        if (!params.active) return query(params, callback);
+        const tabs = [{ id, url }];
+        callback?.(tabs);
+        return Promise.resolve(tabs);
+      };
+    },
+    { url: bgaUrl, id: tabId }
+  );
+  await popup.goto(`chrome-extension://${extensionId}/src/popup/popup.html`);
+  const button = popup.locator('#bgaImportBtn');
+  const status = popup.locator('#bgaStatus');
+  await button.click();
+  await expect(status).toContainText('Imported 2 plays');
+  await expect(status).toContainText('1 skipped without a table ID');
+  await expect(status).toContainText('tables 803');
+  await button.click();
+  await expect(status).toContainText('Imported 0 plays');
+  await expect(status).toContainText('2 duplicates skipped');
+  expect(requests).toHaveLength(2);
+  expect(requests[0]).toEqual(requests[1]);
+  expect(requests[0].plays.map((p) => p.bga_table_id)).toEqual([801, 802, 803]);
+  expect(requests[0].plays.every((p) => p.bgg_id === 373106)).toBe(true);
+});

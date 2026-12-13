@@ -88,11 +88,19 @@ if (bgaImportBtn) {
             chrome.runtime.lastError?.message || chrome.i18n.getMessage('importNoResponse');
           setBgaStatus(chrome.i18n.getMessage('importErrorPrefix', [msg]), 'is-error');
         } else if (response.success) {
-          const { posted, skipped, errors } = response.data;
+          const { posted, skipped, duplicates, missingTableId, legacyReviewTableIds } =
+            response.data;
           const parts = [chrome.i18n.getMessage('importSuccess', [String(posted)])];
           if (skipped > 0)
             parts.push(chrome.i18n.getMessage('importNotFoundOnBgm', [String(skipped)]));
-          if (errors > 0) parts.push(chrome.i18n.getMessage('importErrors', [String(errors)]));
+          if (duplicates > 0)
+            parts.push(chrome.i18n.getMessage('importDuplicatesSkipped', [String(duplicates)]));
+          if (missingTableId > 0)
+            parts.push(chrome.i18n.getMessage('importBgaMissingTableId', [String(missingTableId)]));
+          if (legacyReviewTableIds?.length)
+            parts.push(
+              chrome.i18n.getMessage('importBgaLegacyReview', [legacyReviewTableIds.join(', ')])
+            );
           setBgaStatus(parts.join(' · '), 'is-success');
         } else if (response.code === 'NOT_LOGGED_IN_BGA') {
           setBgaStatus(chrome.i18n.getMessage('importBgaNeedsBga'), 'is-error');

@@ -247,6 +247,22 @@
       }
     }
   },
+  "importBgaMissingTableId": {
+    "message": "$count$ skipped without a table ID",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "importBgaLegacyReview": {
+    "message": "Check your journal for possible earlier imports of tables $tables$.",
+    "placeholders": {
+      "tables": {
+        "content": "$1"
+      }
+    }
+  },
   "importNotFoundOnBgm": {
     "message": "$count$ not found on BGM",
     "description": "Suffix appended to the import success message when some games could not be matched.",
