@@ -136,6 +136,7 @@ function setupEventListeners() {
     'dash-notifs',
     'dash-link-home',
     'dash-link-collections',
+    'dash-link-want-to-play',
     'dash-link-wishlist',
   ]) {
     document.getElementById(id).addEventListener('click', (e) => {
@@ -1807,6 +1808,10 @@ async function loadDashboard(user) {
     const u = encodeURIComponent(user.username);
     setDashHref('dash-link-home', bgmLink('/', 'dash-home'));
     setDashHref('dash-link-collections', bgmLink(`/collections/${u}`, 'dash-collections'));
+    setDashHref(
+      'dash-link-want-to-play',
+      bgmLink('/collections/me/want-to-play', 'dash-want-to-play')
+    );
     setDashHref('dash-link-wishlist', bgmLink(`/collections/${u}?tab=wishlist`, 'dash-wishlist'));
   }
 
