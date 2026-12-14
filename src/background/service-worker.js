@@ -479,6 +479,19 @@ async function postPlays(plays, { platformSlug } = {}) {
 
   // The dedicated BGA endpoint fails closed on servers predating keyed imports.
   const endpoint = isBga ? '/api/plays/bga/batch' : '/api/plays/batch';
+  const headers = { 'Content-Type': 'application/json', 'X-BGM-Source': 'toolbox' };
+  if (isBga && allPlays.length) {
+    const bootstrap = await fetch(`${apiUrl}/api/csrf`, {
+      credentials: 'include',
+      cache: 'no-store',
+    });
+    if (!bootstrap.ok) throw new Error(`CSRF token request failed (HTTP ${bootstrap.status}).`);
+    const { csrftoken } = await bootstrap.json();
+    if (typeof csrftoken !== 'string' || !csrftoken.trim()) {
+      throw new Error('BGM did not return a CSRF token.');
+    }
+    headers['x-csrftoken'] = csrftoken;
+  }
   const allPosted = [];
   const allSkipped = [];
   let duplicates = 0;
@@ -501,7 +514,8 @@ async function postPlays(plays, { platformSlug } = {}) {
 
     const response = await fetch(`${apiUrl}${endpoint}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-BGM-Source': 'toolbox' },
+      headers,
+      credentials: isBga ? 'include' : 'same-origin',
       body: JSON.stringify(body),
     });
 

@@ -22,8 +22,11 @@ test('BGA import uses the table link and distinguishes duplicate, unkeyed and le
   }));
   await mockJson(context, '**/message/board?**', { status: 1, data: { news } });
   await mockJson(context, '**/api/me', { id: 1, username: 'test' });
+  let token = 'first-import-token';
+  await mockJson(context, '**/api/csrf', () => ({ csrftoken: token }));
   const requests = [];
   await mockJson(context, '**/api/plays/bga/batch', (request) => {
+    expect(request.headers()['x-csrftoken']).toBe(token);
     requests.push(request.postDataJSON());
     return {
       play_sessions: requests.length === 1 ? [{ id: 1 }, { id: 2 }] : [],
@@ -35,6 +38,17 @@ test('BGA import uses the table link and distinguishes duplicate, unkeyed and le
   const page = await context.newPage();
   await page.goto(bgaUrl);
   const worker = context.serviceWorkers()[0];
+  // Intercepted Playwright routes do not expose Chrome's outgoing cookie header.
+  // Check that the actual worker opts into cookies for both requests.
+  await worker.evaluate(() => {
+    const originalFetch = self.fetch;
+    self.fetch = (url, options) => {
+      if (new URL(url).pathname.match(/^\/api\/(csrf|plays\/bga\/batch)$/)) {
+        if (options?.credentials !== 'include') throw new Error('BGM credentials omitted');
+      }
+      return originalFetch(url, options);
+    };
+  });
   const tabId = await worker.evaluate(
     async (url) => (await chrome.tabs.query({ url }))[0].id,
     bgaUrl
@@ -59,9 +73,13 @@ test('BGA import uses the table link and distinguishes duplicate, unkeyed and le
   await expect(status).toContainText('Imported 2 plays');
   await expect(status).toContainText('1 skipped without a table ID');
   await expect(status).toContainText('tables 803');
+  token = 'second-import-token';
   await button.click();
   await expect(status).toContainText('Imported 0 plays');
   await expect(status).toContainText('2 duplicates skipped');
+  token = '';
+  await button.click();
+  await expect(status).toContainText('BGM did not return a CSRF token');
   expect(requests).toHaveLength(2);
   expect(requests[0]).toEqual(requests[1]);
   expect(requests[0].plays.map((p) => p.bga_table_id)).toEqual([801, 802, 803]);
