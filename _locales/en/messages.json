@@ -1129,6 +1129,9 @@
     "message": "📚 Collections",
     "description": "Quick link to user's collections page."
   },
+  "dashLinkWantToPlay": {
+    "message": "Want to play"
+  },
   "dashLinkWishlist": {
     "message": "⭐ Wishlist",
     "description": "Quick link to user's wishlist."

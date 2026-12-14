@@ -70,10 +70,7 @@ test('zero unread messages: badge hidden, sub-text shows "none" state', async ({
   await expect(popup.locator('#dash-messages-badge')).toHaveCSS('display', 'none');
 });
 
-test('quick links (Home, Collections, Wishlist) render with hrefs', async ({
-  context,
-  extensionId,
-}) => {
+test('quick links include the shared Want to play page', async ({ context, extensionId }) => {
   const popup = await openDashboard(context, extensionId);
   await expect(popup.locator('#dash-logged-in')).toBeVisible({ timeout: 5000 });
 
@@ -81,6 +78,12 @@ test('quick links (Home, Collections, Wishlist) render with hrefs', async ({
   await expect(popup.locator('#dash-link-home')).toBeVisible();
   await expect(popup.locator('#dash-link-collections')).toBeVisible();
   await expect(popup.locator('#dash-link-wishlist')).toBeVisible();
+  const wantToPlay = popup.locator('#dash-link-want-to-play');
+  await expect(wantToPlay).toHaveText('Want to play');
+  await expect(wantToPlay).toHaveAttribute(
+    'data-href',
+    /^https:\/\/boardgamematcher\.com\/collections\/me\/want-to-play(?:\?|$)/
+  );
   const home = await popup.locator('#dash-link-home').getAttribute('data-href');
   expect(home).toContain('boardgamematcher.com');
 });
