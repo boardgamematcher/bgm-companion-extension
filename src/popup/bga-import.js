@@ -14,7 +14,6 @@
  *      red one-liner the user can't act on.
  */
 
-const BGM_LOGIN_URL = 'https://boardgamematcher.com/auth/login';
 const BGA_LOGIN_URL = 'https://en.boardgamearena.com/account';
 
 // Show BGA panel only on boardgamearena.com
@@ -72,7 +71,7 @@ if (bgaImportBtn) {
     // round-trip blow up downstream.
     if (typeof currentUser === 'undefined' || !currentUser) {
       setBgaStatus(chrome.i18n.getMessage('importBgaNeedsBgm'), 'is-error');
-      showSigninCta(chrome.i18n.getMessage('importBgaSigninBgm'), BGM_LOGIN_URL);
+      showSigninCta(chrome.i18n.getMessage('importBgaSigninBgm'), BgmClient.bgmUrl('/auth/login'));
       return;
     }
 

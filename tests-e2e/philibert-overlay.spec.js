@@ -29,6 +29,10 @@ test('Philibert product page renders the BGM overlay (BGM-976)', async ({ contex
   await expect(
     overlay.locator('.bgm-collection-pill[data-type="wishlist"].bgm-active')
   ).toHaveCount(0);
+  await expect(overlay.locator('.bgm-overlay-open-link')).toHaveAttribute(
+    'href',
+    'https://boardgamematcher.com/game/catan'
+  );
 });
 
 test('Philibert non-product page does not render the overlay', async ({ context }) => {

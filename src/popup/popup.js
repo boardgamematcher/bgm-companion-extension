@@ -1,20 +1,4 @@
 // BGM Toolbox — Popup controller
-const BGM_BASE_URL = 'https://boardgamematcher.com';
-
-// Localized URL path segments per language — mirrors i18n_constants.py on the web
-const GAME_PATH_SEGMENTS = { en: 'game', fr: 'jeu', de: 'spiel', es: 'juego', it: 'gioco' };
-
-function bgmLink(path, campaign) {
-  const sep = path.includes('?') ? '&' : '?';
-  return `${BGM_BASE_URL}${path}${sep}utm_source=extension&utm_medium=popup&utm_campaign=${campaign}`;
-}
-
-function gameDetailUrl(slug, campaign) {
-  const lang = chrome.i18n.getUILanguage().split('-')[0];
-  const segment = GAME_PATH_SEGMENTS[lang] || 'game';
-  const prefix = lang !== 'en' ? `/${lang}` : '';
-  return bgmLink(`${prefix}/${segment}/${encodeURIComponent(slug)}`, campaign);
-}
 let currentDomain = null;
 let currentPattern = null;
 let currentUser = null;
@@ -46,6 +30,7 @@ let selectedTypes = ['wishlist'];
 
 // Initialize popup
 document.addEventListener('DOMContentLoaded', async () => {
+  await BgmClient.getBaseUrl().catch(() => {});
   loadTheme();
   renderManifestVersion();
   setupWishlistPagination();
@@ -254,7 +239,7 @@ function applyCardLayout() {
 
 async function checkAuth() {
   try {
-    const response = await fetch(BGM_BASE_URL + '/api/me', { credentials: 'include' });
+    const response = await BgmClient.request('/api/me');
     if (response.ok) {
       currentUser = await response.json();
       setLoggedIn(currentUser);
@@ -288,7 +273,7 @@ function setLoggedIn(user) {
     const img = document.createElement('img');
     const url = /^https?:\/\//i.test(user.avatar_url)
       ? user.avatar_url
-      : BGM_BASE_URL + (user.avatar_url.startsWith('/') ? '' : '/') + user.avatar_url;
+      : BgmClient.bgmUrl(user.avatar_url);
     img.src = url;
     img.alt = '';
     img.addEventListener('error', () => {
@@ -305,7 +290,7 @@ function setLoggedIn(user) {
   ]);
   avatar.style.display = '';
   if (user.username) {
-    avatar.dataset.profileUrl = bgmLink(`/users/${encodeURIComponent(user.username)}`, 'profile');
+    avatar.dataset.profileUrl = BgmClient.userProfileUrl(user.username, 'profile');
   } else {
     delete avatar.dataset.profileUrl;
   }
@@ -334,12 +319,12 @@ function setLoggedOut() {
 }
 
 function handleLogin() {
-  chrome.tabs.create({ url: bgmLink('/auth/login', 'auth-login') });
+  chrome.tabs.create({ url: BgmClient.bgmUrl('/auth/login', 'auth-login') });
 }
 
 function handleSignup(e) {
   e.preventDefault();
-  chrome.tabs.create({ url: bgmLink('/auth/register', 'auth-signup') });
+  chrome.tabs.create({ url: BgmClient.bgmUrl('/auth/register', 'auth-signup') });
 }
 
 // ── Theme ──
@@ -523,7 +508,7 @@ async function countGames(tabId, pattern) {
 function setupBottomNav(user) {
   const link = document.getElementById('wishlist-link');
   if (link && user.username) {
-    link.href = bgmLink(
+    link.href = BgmClient.bgmUrl(
       `/collections/${encodeURIComponent(user.username)}`,
       'extract-shop-collection'
     );
@@ -555,7 +540,7 @@ function sendExtractMessage(tabId, pattern) {
 
 function openFallbackExtraction(url) {
   chrome.tabs.create({
-    url: bgmLink(`/extract?url=${encodeURIComponent(url)}`, 'extract-fallback'),
+    url: BgmClient.bgmUrl(`/extract?url=${encodeURIComponent(url)}`, 'extract-fallback'),
   });
   window.close();
 }
@@ -620,14 +605,7 @@ async function showReviewPanel(games) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 5000);
   try {
-    const resp = await fetch(BGM_BASE_URL + '/api/extract/preview', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ games }),
-      signal: controller.signal,
-    });
-    if (resp.ok) previewData = await resp.json();
+    previewData = await BgmClient.previewExtraction(games, { signal: controller.signal });
   } catch (e) {
     console.warn('Preview API failed:', e);
   } finally {
@@ -643,7 +621,7 @@ async function showReviewPanel(games) {
   // → skip the review panel and navigate directly without an extra click.
   if (games.length === 1 && games[0].bgg_id && previewGames.length === 1 && previewGames[0].slug) {
     hideReviewPanel();
-    chrome.tabs.create({ url: gameDetailUrl(previewGames[0].slug, 'open-on-bgm') });
+    chrome.tabs.create({ url: BgmClient.gameUrl(previewGames[0].slug, 'open-on-bgm') });
     window.close();
     return;
   }
@@ -655,23 +633,21 @@ async function showReviewPanel(games) {
     const tab = _reviewTab;
     const domain = _reviewDomain;
     try {
-      const postResp = await fetch(BGM_BASE_URL + '/api/extract/extension', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ source: domain, url: tab.url, games: toExtract }),
+      const result = await BgmClient.submitExtraction({
+        source: domain,
+        url: tab.url,
+        games: toExtract,
       });
-      if (postResp.ok) {
-        const result = await postResp.json();
-        if (result?.job_id) {
-          const stats = {
-            lastExtraction: { domain, count: toExtract.length, timestamp: Date.now() },
-          };
-          await chrome.runtime.sendMessage({ action: 'updateStats', stats });
-          chrome.tabs.create({ url: bgmLink(`/extract?job=${result.job_id}`, 'extract-result') });
-          window.close();
-          return;
-        }
+      if (result?.job_id) {
+        const stats = {
+          lastExtraction: { domain, count: toExtract.length, timestamp: Date.now() },
+        };
+        await chrome.runtime.sendMessage({ action: 'updateStats', stats });
+        chrome.tabs.create({
+          url: BgmClient.bgmUrl(`/extract?job=${result.job_id}`, 'extract-result'),
+        });
+        window.close();
+        return;
       }
     } catch (e) {
       console.warn('Auto-extract failed:', e);
@@ -862,7 +838,7 @@ async function confirmExtract() {
   // Single matched game with a known BGM slug → open its page directly
   if (checked.length === 1 && checked[0].dataset.slug) {
     hideReviewPanel();
-    chrome.tabs.create({ url: gameDetailUrl(checked[0].dataset.slug, 'open-on-bgm') });
+    chrome.tabs.create({ url: BgmClient.gameUrl(checked[0].dataset.slug, 'open-on-bgm') });
     window.close();
     return;
   }
@@ -873,30 +849,19 @@ async function confirmExtract() {
 
   const payload = { source: domain, url: tab.url, games: selected };
   try {
-    const postResponse = await fetch(BGM_BASE_URL + '/api/extract/extension', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify(payload),
-    });
-
-    if (postResponse.ok) {
-      const result = await postResponse.json();
-      if (result && result.job_id) {
-        const stats = {
-          lastExtraction: { domain, count: selected.length, timestamp: Date.now() },
-        };
-        await chrome.runtime.sendMessage({ action: 'updateStats', stats });
-        chrome.tabs.create({ url: bgmLink(`/extract?job=${result.job_id}`, 'extract-result') });
-        window.close();
-        return;
-      } else {
-        console.warn('Invalid API response, missing job_id');
-        openFallbackExtraction(tab.url);
-        return;
-      }
+    const result = await BgmClient.submitExtraction(payload);
+    if (result && result.job_id) {
+      const stats = {
+        lastExtraction: { domain, count: selected.length, timestamp: Date.now() },
+      };
+      await chrome.runtime.sendMessage({ action: 'updateStats', stats });
+      chrome.tabs.create({
+        url: BgmClient.bgmUrl(`/extract?job=${result.job_id}`, 'extract-result'),
+      });
+      window.close();
+      return;
     } else {
-      console.warn('API returned', postResponse.status);
+      console.warn('Invalid API response, missing job_id');
       openFallbackExtraction(tab.url);
       return;
     }
@@ -1097,7 +1062,7 @@ function rateUrl() {
 
 function handleMoreWhatsNew() {
   chrome.tabs.create({
-    url: bgmLink('/news?tag=extension-release', 'extension-whatsnew'),
+    url: BgmClient.bgmUrl('/news?tag=extension-release', 'extension-whatsnew'),
   });
 }
 
@@ -1117,7 +1082,10 @@ let wishlistPageGames = [];
 function setupWishlist(user) {
   const link = document.getElementById('wishlist-link');
   if (user.username) {
-    link.href = bgmLink(`/collections/${encodeURIComponent(user.username)}`, 'collection-view-all');
+    link.href = BgmClient.bgmUrl(
+      `/collections/${encodeURIComponent(user.username)}`,
+      'collection-view-all'
+    );
   }
 
   chrome.storage.local.get('selectedCollectionTypes', (data) => {
@@ -1182,7 +1150,7 @@ function toggleChip(typeKey) {
 
 async function loadWishlistCount() {
   try {
-    const response = await fetch(`${BGM_BASE_URL}/api/collections/me`, { credentials: 'include' });
+    const response = await BgmClient.request('/api/collections/me');
     if (!response.ok) return;
     const data = await response.json();
     const list = (data && data.collections && data.collections.wishlist) || [];
@@ -1271,10 +1239,9 @@ function setWishlistHighlight(index, rows) {
 async function searchWishlistGames(query) {
   wishlistSearchAbort = new AbortController();
   try {
-    const response = await fetch(
-      `${BGM_BASE_URL}/api/games/search?q=${encodeURIComponent(query)}`,
-      { credentials: 'include', signal: wishlistSearchAbort.signal }
-    );
+    const response = await BgmClient.request(`/api/games/search?q=${encodeURIComponent(query)}`, {
+      signal: wishlistSearchAbort.signal,
+    });
     document.getElementById('wl-loading').style.display = 'none';
     if (response.status === 404) {
       renderWishlistResults([]);
@@ -1483,7 +1450,7 @@ async function renderGameDetail(game) {
   // confidence signal alongside the tier label.
   const ratingWrap = document.getElementById('gd-rating');
   const noRatingWrap = document.getElementById('gd-no-rating');
-  const gameUrl = gameDetailUrl(game.slug, 'game-detail-card');
+  const gameUrl = BgmClient.gameUrl(game.slug, 'game-detail-card');
   const r = pickDisplayRating(game);
   if (r != null) {
     document.getElementById('gd-rating-val').textContent = r.toFixed(1);
@@ -1535,9 +1502,7 @@ async function renderGameDetail(game) {
 
   let activeTypes = new Set();
   try {
-    const res = await fetch(`${BGM_BASE_URL}/api/collections/${encodeURIComponent(game.id)}`, {
-      credentials: 'include',
-    });
+    const res = await BgmClient.request(`/api/collections/${encodeURIComponent(game.id)}`);
     if (res.ok) {
       const data = await res.json();
       activeTypes = new Set(data.collection_types || []);
@@ -1554,18 +1519,9 @@ async function renderGameDetail(game) {
     pill.addEventListener('click', async () => {
       pill.disabled = true;
       const isActive = pill.classList.contains('active');
-      const method = isActive ? 'DELETE' : 'POST';
       try {
-        const r = await fetch(
-          `${BGM_BASE_URL}/api/collections/${encodeURIComponent(game.id)}/${ct.key}`,
-          {
-            method,
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: '{}',
-          }
-        );
-        if (r.ok) pill.classList.toggle('active');
+        await BgmClient.setCollectionType(game.id, ct.key, !isActive);
+        pill.classList.toggle('active');
       } catch (_e) {
         // no-op
       } finally {
@@ -1667,7 +1623,7 @@ function renderGameStats(game, gameUrl) {
       ],
       { blurred: true }
     );
-    setLink('popupGdSignInCta', 'Sign in to track yours →', BGM_BASE_URL + '/auth/login');
+    setLink('popupGdSignInCta', 'Sign in to track yours →', BgmClient.bgmUrl('/auth/login'));
     return;
   }
 
@@ -1679,9 +1635,7 @@ function renderGameStats(game, gameUrl) {
     chrome.tabs.create({ url: gameUrl });
   };
 
-  fetch(`${BGM_BASE_URL}/api/games/${encodeURIComponent(game.slug)}/my-stats`, {
-    credentials: 'include',
-  })
+  BgmClient.request(`/api/games/${encodeURIComponent(game.slug)}/my-stats`)
     .then((res) => (res.ok ? res.json() : null))
     .then((stats) => {
       row.textContent = '';
@@ -1713,16 +1667,7 @@ async function addToCollection(game, btn) {
   const typesToAdd = [...selectedTypes];
   try {
     const results = await Promise.all(
-      typesToAdd.map((type) =>
-        fetch(`${BGM_BASE_URL}/api/collections/${encodeURIComponent(game.id)}/${type}`, {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: '{}',
-        })
-          .then((r) => (r.ok ? r.json().catch(() => ({})) : Promise.resolve({})))
-          .catch(() => ({}))
-      )
+      typesToAdd.map((type) => BgmClient.setCollectionType(game.id, type, true).catch(() => ({})))
     );
     const addedTypes = typesToAdd.filter((_, i) => results[i].added);
     if (!addedTypes.length) {
@@ -1752,10 +1697,10 @@ async function loadBgaStats(user) {
   if (!user) return;
   const playsLink = document.getElementById('bgaPlaysLink');
   if (playsLink && user.username) {
-    playsLink.href = bgmLink(`/users/${encodeURIComponent(user.username)}`, 'bga-plays-history');
+    playsLink.href = BgmClient.userProfileUrl(user.username, 'bga-plays-history');
   }
   try {
-    const res = await fetch(`${BGM_BASE_URL}/api/plays/summary`, { credentials: 'include' });
+    const res = await BgmClient.request('/api/plays/summary');
     if (!res.ok) return;
     const { total_plays, win_rate } = await res.json();
     const statText = document.getElementById('bgaStatText');
@@ -1794,10 +1739,10 @@ async function loadMsgBanner() {
         : chrome.i18n.getMessage('msgBannerNewMessages', [String(count)]);
   }
   document.getElementById('msg-banner-text').textContent = label;
-  banner.href = bgmLink('/messages', 'msg-banner');
+  banner.href = BgmClient.bgmUrl('/messages', 'msg-banner');
   banner.onclick = (e) => {
     e.preventDefault();
-    chrome.tabs.create({ url: bgmLink('/messages', 'msg-banner') });
+    chrome.tabs.create({ url: BgmClient.bgmUrl('/messages', 'msg-banner') });
   };
   banner.style.display = '';
 }
@@ -1815,18 +1760,21 @@ async function loadDashboard(user) {
 
   if (user.username) {
     const u = encodeURIComponent(user.username);
-    setDashHref('dash-link-home', bgmLink('/', 'dash-home'));
-    setDashHref('dash-link-collections', bgmLink(`/collections/${u}`, 'dash-collections'));
+    setDashHref('dash-link-home', BgmClient.bgmUrl('/', 'dash-home'));
+    setDashHref('dash-link-collections', BgmClient.bgmUrl(`/collections/${u}`, 'dash-collections'));
     setDashHref(
       'dash-link-want-to-play',
-      bgmLink('/collections/me/want-to-play', 'dash-want-to-play')
+      BgmClient.bgmUrl('/collections/me/want-to-play', 'dash-want-to-play')
     );
-    setDashHref('dash-link-wishlist', bgmLink(`/collections/${u}?tab=wishlist`, 'dash-wishlist'));
+    setDashHref(
+      'dash-link-wishlist',
+      BgmClient.bgmUrl(`/collections/${u}?tab=wishlist`, 'dash-wishlist')
+    );
   }
 
-  setDashHref('dash-messages', bgmLink('/messages', 'dash-messages'));
-  setDashHref('dash-matches', bgmLink('/friends/suggestions', 'dash-matches'));
-  setDashHref('dash-notifs', bgmLink('/notifications', 'dash-notifs'));
+  setDashHref('dash-messages', BgmClient.bgmUrl('/messages', 'dash-messages'));
+  setDashHref('dash-matches', BgmClient.bgmUrl('/friends/suggestions', 'dash-matches'));
+  setDashHref('dash-notifs', BgmClient.bgmUrl('/notifications', 'dash-notifs'));
 
   // Messages — from service-worker cache
   const { unreadMessages } = await chrome.storage.local.get('unreadMessages');
@@ -1853,7 +1801,7 @@ async function loadDashboard(user) {
 
 async function loadDashMatches() {
   try {
-    const res = await fetch(`${BGM_BASE_URL}/api/matches/new`, { credentials: 'include' });
+    const res = await BgmClient.request('/api/matches/new');
     if (!res.ok) return;
     const data = await res.json();
     const matches = data.matches || [];
@@ -1879,7 +1827,7 @@ async function loadDashMatches() {
 
 async function loadDashNotifications() {
   try {
-    const res = await fetch(`${BGM_BASE_URL}/api/notifications/count`, { credentials: 'include' });
+    const res = await BgmClient.request('/api/notifications/count');
     if (!res.ok) return;
     const text = (await res.text()).trim();
     const count = parseInt(text, 10) || 0;

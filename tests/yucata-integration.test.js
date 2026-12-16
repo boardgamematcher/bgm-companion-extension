@@ -1,6 +1,6 @@
 const { describe, test, expect } = require('@jest/globals');
 const YucataMapper = require('../src/lib/yucata-mapper.js');
-const PlaysAPI = require('../src/lib/plays-api.js');
+const { createBgmClient } = require('../src/lib/bgm-client.js');
 
 describe('Yucata Import Pipeline', () => {
   const mockMappingData = {
@@ -29,17 +29,28 @@ describe('Yucata Import Pipeline', () => {
     },
   ];
 
-  let fetchCalls = [];
-  const mockFetch = (url, options) => {
-    fetchCalls.push({ url, options });
-    return Promise.resolve({
-      ok: true,
-      json: () => Promise.resolve({ success: true }),
-    });
-  };
-
-  test('full import pipeline: scrape -> map -> POST', async () => {
-    fetchCalls = [];
+  test('full import pipeline: scrape -> map -> POST batch via BgmClient', async () => {
+    const fetchCalls = [];
+    const mockFetch = (url, options) => {
+      fetchCalls.push({ url, options });
+      if (url.endsWith('/api/csrf')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve({ csrftoken: 'csrf-yucata-1' }),
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({
+            play_sessions: [{ id: 1 }, { id: 2 }],
+            skipped_games: [],
+            skipped_duplicates: 0,
+          }),
+      });
+    };
 
     // Step 1: Create mapper
     const mapper = YucataMapper(mockMappingData);
@@ -52,8 +63,8 @@ describe('Yucata Import Pipeline', () => {
         return {
           gameName: play.gameName,
           boardgame_id,
-          date: play.date,
-          playerCount: play.playerCount,
+          played_at: play.date,
+          player_count: play.playerCount,
           outcome: play.outcome,
         };
       })
@@ -63,17 +74,28 @@ describe('Yucata Import Pipeline', () => {
     expect(mappedPlays[0].boardgame_id).toBe(822);
     expect(mappedPlays[1].boardgame_id).toBe(9209);
 
-    // Step 3: POST to API
-    const api = PlaysAPI('http://localhost:3000', mockFetch);
-    const results = await api.postPlays(mappedPlays);
+    // Step 3: POST to API via BgmClient
+    const client = createBgmClient({
+      fetchImpl: mockFetch,
+      defaultBaseUrl: 'http://localhost:3000',
+    });
+    const results = await client.postPlays(mappedPlays, 'yucata');
 
-    expect(results).toHaveLength(2);
+    expect(results.success).toBe(true);
+    expect(results.imported).toBe(2);
+    expect(results.total).toBe(2);
+
+    // 1 CSRF bootstrap + 1 batch POST
     expect(fetchCalls).toHaveLength(2);
+    expect(fetchCalls[0].url).toBe('http://localhost:3000/api/csrf');
+    expect(fetchCalls[1].url).toBe('http://localhost:3000/api/plays/batch');
+    expect(fetchCalls[1].options.headers['X-CSRFToken']).toBe('csrf-yucata-1');
 
-    // Verify payload structure
-    const firstCall = JSON.parse(fetchCalls[0].options.body);
-    expect(firstCall.source).toBe('yucata_import');
-    expect(firstCall.boardgame_id).toBe(822);
-    expect(firstCall.gameName).toBe('Carcassonne');
+    const body = JSON.parse(fetchCalls[1].options.body);
+    expect(body.source).toBe('yucata_import');
+    expect(body.digital_platform_slug).toBe('yucata');
+    expect(body.plays).toHaveLength(2);
+    expect(body.plays[0].bgg_id).toBe(822);
+    expect(body.plays[0].gameName).toBe('Carcassonne');
   });
 });

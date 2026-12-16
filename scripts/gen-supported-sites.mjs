@@ -350,10 +350,10 @@ function renderContextMenus() {
 
 // Pull the actual fetch URL out of a poll function so a typo at the source
 // surfaces in the generated diff. We anchor on `function pollX()` and grab
-// the first `${BGM_BASE_URL}/api/...` template inside the body.
+// the first `/api/...` path inside BgmClient.request(...) or fetch(...).
 function findPollEndpoint(pollFn) {
   const re = new RegExp(
-    `function\\s+${pollFn}\\s*\\([^)]*\\)\\s*\\{[\\s\\S]*?fetch\\(\`\\$\\{(?:BGM_BASE_URL|apiUrl)\\}(/api/[^\`]+)\``,
+    `function\\s+${pollFn}\\s*\\([^)]*\\)\\s*\\{[\\s\\S]*?(?:fetch\\(\`\\$\\{(?:BGM_BASE_URL|apiUrl)\\}|BgmClient\\.request\\(['"\`])(/api/[^'"\`]+)['"\`]`,
     'm'
   );
   const m = swSource.match(re);

@@ -52,6 +52,10 @@ test('avatar rendered in header with correct src; hidden when logged out', async
   await expect(avatar).toBeVisible({ timeout: 5000 });
   // Avatar either shows the img or the initial letter — either way it's visible
   await expect(avatar).not.toHaveCSS('display', 'none');
+  await expect(avatar).toHaveAttribute(
+    'data-profile-url',
+    /^https:\/\/boardgamematcher\.com\/u\/qa_tester(?:\?|$)/
+  );
 });
 
 test('unread messages banner: visible when count > 0, hidden when count = 0', async ({

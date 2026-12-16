@@ -25,14 +25,21 @@ test('BGA import uses the table link and distinguishes duplicate, unkeyed and le
   let token = 'first-import-token';
   await mockJson(context, '**/api/csrf', () => ({ csrftoken: token }));
   const requests = [];
-  await mockJson(context, '**/api/plays/bga/batch', (request) => {
-    expect(request.headers()['x-csrftoken']).toBe(token);
+  await context.route('**/api/plays/bga/batch', async (route, request) => {
+    if (!token || request.headers()['x-csrftoken'] !== token) {
+      await route.fulfill({ status: 403, contentType: 'application/json', body: '{}' });
+      return;
+    }
     requests.push(request.postDataJSON());
-    return {
-      play_sessions: requests.length === 1 ? [{ id: 1 }, { id: 2 }] : [],
-      skipped_duplicates: requests.length === 1 ? 0 : 2,
-      legacy_review_table_ids: [803],
-    };
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        play_sessions: requests.length === 1 ? [{ id: 1 }, { id: 2 }] : [],
+        skipped_duplicates: requests.length === 1 ? 0 : 2,
+        legacy_review_table_ids: [803],
+      }),
+    });
   });
 
   const page = await context.newPage();
