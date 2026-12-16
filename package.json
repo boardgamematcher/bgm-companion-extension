@@ -1,6 +1,6 @@
 {
   "name": "bgm-toolbox",
-  "version": "0.8.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "BGM Toolbox — BoardGameMatcher browser extension",
@@ -12,6 +12,8 @@
     "manifest:update": "node scripts/update-manifest-matches.js",
     "docs:sites": "node scripts/gen-supported-sites.mjs",
     "docs:sites:check": "node scripts/gen-supported-sites.mjs --check",
+    "cws:check": "node scripts/package-chrome.mjs --check",
+    "package:chrome": "node scripts/package-chrome.mjs",
     "sync-profiles": "cp ../site-profiles/profiles.json patterns/built-in.json",
     "test": "jest",
     "test:watch": "jest --watch",

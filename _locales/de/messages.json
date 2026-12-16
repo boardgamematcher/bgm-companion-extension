@@ -3,7 +3,7 @@
     "message": "BGM Companion"
   },
   "extDescription": {
-    "message": "Dein Brettspiel-Begleiter: Extrahiere Spiele aus Shops, protokolliere Spielrunden, synchronisiere Sammlungen – alles verbunden mit BoardGameMatcher.com"
+    "message": "Dein Brettspiel-Begleiter: Partien importieren, Spiele in Shops erkennen und Sammlungen synchronisieren mit BoardGameMatcher.com"
   },
   "popupHeaderTitle": {
     "message": "BoardGameMatcher"
@@ -1215,5 +1215,14 @@
   },
   "optionsProfilesFailed": {
     "message": "GitHub nicht erreichbar: die gespeicherten Profile werden verwendet."
+  },
+  "optionsHelpDevModeTitle": {
+    "message": "Entwicklermodus"
+  },
+  "optionsHelpDevModeBody": {
+    "message": "Zeigt den Tab Eigene Muster an, um eigene Extraktionsregeln zu erstellen. Standardmäßig deaktiviert – die meisten Nutzer benötigen ihn nicht."
+  },
+  "optionsHelpDevModeLabel": {
+    "message": "Entwicklermodus aktivieren"
   }
 }

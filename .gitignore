@@ -2,6 +2,7 @@
 *.crx
 *.xpi
 *.zip
+dist/
 
 # OS files
 .DS_Store

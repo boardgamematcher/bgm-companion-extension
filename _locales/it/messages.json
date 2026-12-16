@@ -3,7 +3,7 @@
     "message": "BGM Companion"
   },
   "extDescription": {
-    "message": "Il tuo compagno di giochi da tavolo: estrai giochi dai negozi, registra le partite, sincronizza le collezioni — tutto connesso a BoardGameMatcher.com"
+    "message": "Il tuo compagno di giochi da tavolo: importa partite, scopri giochi nei negozi e sincronizza tutto su BoardGameMatcher.com"
   },
   "popupHeaderTitle": {
     "message": "BoardGameMatcher"
@@ -1215,5 +1215,14 @@
   },
   "optionsProfilesFailed": {
     "message": "GitHub non raggiungibile: vengono usati i profili salvati."
+  },
+  "optionsHelpDevModeTitle": {
+    "message": "Modalità sviluppatore"
+  },
+  "optionsHelpDevModeBody": {
+    "message": "Mostra la scheda Modelli personalizzati per creare le tue regole di estrazione. Disattivata per impostazione predefinita: la maggior parte degli utenti non ne ha bisogno."
+  },
+  "optionsHelpDevModeLabel": {
+    "message": "Attiva modalità sviluppatore"
   }
 }
