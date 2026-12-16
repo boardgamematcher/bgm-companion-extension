@@ -47,6 +47,7 @@ let selectedTypes = ['wishlist'];
 // Initialize popup
 document.addEventListener('DOMContentLoaded', async () => {
   loadTheme();
+  renderManifestVersion();
   setupWishlistPagination();
   await checkAuth();
   await checkSiteSupport();
@@ -70,6 +71,14 @@ async function applyPendingPopupSearch() {
   if (input) {
     input.value = pendingPopupSearch;
     input.dispatchEvent(new Event('input'));
+  }
+}
+
+function renderManifestVersion() {
+  const el = document.getElementById('more-version');
+  const version = chrome.runtime?.getManifest?.()?.version;
+  if (el && version) {
+    el.textContent = `BGM Companion v${version} · open source`;
   }
 }
 
