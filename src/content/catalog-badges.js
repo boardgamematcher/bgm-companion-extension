@@ -160,7 +160,7 @@ async function lookupKnownGames(names) {
   const scores = new Map();
   for (const name of unchecked) {
     const m = found.get(name);
-    const score = m ? titleMatchScore(name, m.game.name, m.related) : 0;
+    const score = m ? titleMatchScore(name, m.game, m.related) : 0;
     scores.set(name, score);
     knownTitles.set(name, score ? m.game : null);
   }
@@ -179,7 +179,7 @@ async function lookupKnownGames(names) {
   if (!foundTails) return;
   for (const [name, tail] of tails) {
     const m = foundTails.get(tail);
-    if (m && titleMatchScore(tail, m.game.name, m.related) > scores.get(name)) {
+    if (m && titleMatchScore(tail, m.game, m.related) > scores.get(name)) {
       knownTitles.set(name, m.game);
       searchTitles.set(name, tail);
     }

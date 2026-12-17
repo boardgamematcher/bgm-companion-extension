@@ -105,4 +105,31 @@ describe('titleMatchScore', () => {
     ).toBe(0);
     expect(titleMatchScore('', 'Catan')).toBe(0);
   });
+
+  test('matches translated retailer titles via game.matched_name while rejecting accessories', () => {
+    expect(
+      titleMatchScore('6 qui prend ! Anniversaire', {
+        name: 'Take 5: 30th Anniversary Edition',
+        matched_name: '6 Qui Prend: Édition Spéciale 30 ans',
+      })
+    ).toBe(2);
+    expect(
+      titleMatchScore('Olémains 2', {
+        name: 'Bunny Hops',
+        matched_name: 'OléMains!',
+      })
+    ).toBe(1);
+    expect(
+      titleMatchScore('Olémains 2 Le retour du lapin', {
+        name: 'Bunny Hops',
+        matched_name: 'OléMains!',
+      })
+    ).toBe(1);
+    expect(
+      titleMatchScore('Classeur Ultra Pro 9 cases', {
+        name: 'Chasseur de tête',
+        matched_name: 'Chasseur de tête',
+      })
+    ).toBe(0);
+  });
 });

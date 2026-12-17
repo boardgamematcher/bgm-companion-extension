@@ -244,4 +244,43 @@ describe('OverlayResolver', () => {
     const cssFailRes = await resolver.resolveOverlay({ title: 'Wingspan', tabId: 12 });
     expect(cssFailRes).toMatchObject({ imageFetched: true, coverInjected: false });
   });
+
+  test('searchGameByTitle prefers exact matched_name without collapsing + variants and includes secondary matched_name in related', async () => {
+    const { bgmClient } = createBgmHarness({
+      '6 qui prend !': [
+        {
+          id: 'c6b30743',
+          name: '6 nimmt! 25 Jahre',
+          slug: '6-nimmt-25-jahre',
+          matched_name: '6 qui prend +',
+        },
+        {
+          id: '869ab2fe',
+          name: 'Take 5',
+          slug: 'take-5',
+          matched_name: '6 qui prend!',
+        },
+        {
+          id: '13c810b2',
+          name: "6 qui prend!: L'extension vachement bien",
+          slug: '6-qui-prend-lextension-vachement-bien',
+          matched_name: "6 qui prend!: L'extension vachement bien",
+        },
+      ],
+    });
+
+    const resolver = createOverlayResolver({ bgmClient });
+    const result = await resolver.searchGameByTitle('6 qui prend !');
+
+    expect(result.game).toMatchObject({
+      id: '869ab2fe',
+      name: 'Take 5',
+      matched_name: '6 qui prend!',
+    });
+    expect(result.related).toEqual([
+      '6 nimmt! 25 Jahre',
+      '6 qui prend +',
+      "6 qui prend!: L'extension vachement bien",
+    ]);
+  });
 });

@@ -47,15 +47,22 @@ function isConfidentTitleMatch(retailerTitle, gameName) {
 }
 
 // Strength of a retailer title's match with a search result: how many
-// distinctive words it shares with the top result or, failing that, with the
-// other results (0 = no confident match). BGM matches translated titles
-// ("Enquêtes Express" -> "Investigation Express") through the game's other
-// names, so a lower result that carries the retailer's own words (the French
-// "Enquêtes Express: ..." expansions) vouches for the top one.
-function titleMatchScore(retailerTitle, gameName, related = []) {
+// distinctive words it shares with the top result (its canonical `name` or the
+// API's `matched_name` alternate title) or, failing that, with the other
+// results (0 = no confident match).
+function candidateNamesForGame(gameOrName) {
+  if (gameOrName && typeof gameOrName === 'object') {
+    return [gameOrName.name, gameOrName.matched_name].filter(
+      (n) => typeof n === 'string' && n.length > 0
+    );
+  }
+  return typeof gameOrName === 'string' && gameOrName.length > 0 ? [gameOrName] : [];
+}
+
+function titleMatchScore(retailerTitle, gameOrName, related = []) {
   const a = titleTokens(retailerTitle);
   let best = 0;
-  for (const name of [gameName, ...related]) {
+  for (const name of [...candidateNamesForGame(gameOrName), ...related]) {
     if (!isConfidentTitleMatch(retailerTitle, name)) continue;
     const inName = new Set(titleTokens(name));
     best = Math.max(best, a.filter((t) => inName.has(t)).length, 1);

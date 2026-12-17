@@ -15,6 +15,17 @@ function normalizeForMatch(name) {
     .trim();
 }
 
+function normalizeExactTitle(name) {
+  return String(name || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[''`]/g, '')
+    .replace(/[^a-z0-9+]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function buildTitleCandidates(rawTitle) {
   const trimmed = String(rawTitle || '').trim();
   if (!trimmed) return [];
@@ -120,14 +131,26 @@ function createOverlayResolver({
         if (games.length === 0) continue;
 
         const wanted = normalizeForMatch(candidate);
+        const wantedExact = normalizeExactTitle(candidate);
         const game =
           (bggId != null ? games.find((g) => g.bgg_id === bggId) : null) ||
-          games.find((g) => normalizeForMatch(g.name) === wanted) ||
+          games.find(
+            (g) =>
+              normalizeExactTitle(g.name) === wantedExact || normalizeForMatch(g.name) === wanted
+          ) ||
+          games.find(
+            (g) => g.matched_name && normalizeExactTitle(g.matched_name) === wantedExact
+          ) ||
           games[0];
-        const related = games
-          .filter((g) => g !== game)
-          .slice(0, 5)
-          .map((g) => g.name);
+        const related = [
+          ...new Set(
+            games
+              .filter((g) => g !== game)
+              .slice(0, 5)
+              .flatMap((g) => [g.name, g.matched_name])
+              .filter((n) => typeof n === 'string' && n.length > 0)
+          ),
+        ];
 
         await writeSessionCache(cacheKey, game, related);
         return { game, related };
