@@ -18,16 +18,29 @@ function pickDisplayRating(game) {
   return raw == null ? null : normalizeBgg(Number(raw));
 }
 
+function _tierMsg(key, fallback) {
+  try {
+    const msg =
+      typeof chrome !== 'undefined' && chrome.i18n && typeof chrome.i18n.getMessage === 'function'
+        ? chrome.i18n.getMessage(key)
+        : '';
+    if (msg) return msg;
+  } catch (_) {
+    // ignore
+  }
+  return fallback;
+}
+
 // Map a normalized (0–5) rating to a Steam-style sentiment label.
 function ratingTier(rating) {
-  if (rating >= 4.0) return 'Outstanding';
-  if (rating >= 3.75) return 'Excellent';
-  if (rating >= 3.5) return 'Very good';
-  if (rating >= 3.25) return 'Good';
-  if (rating >= 3.0) return 'Solid';
-  if (rating >= 2.75) return 'Mixed';
-  if (rating >= 2.5) return 'Below average';
-  return 'Poor';
+  if (rating >= 4.0) return _tierMsg('ratingTierOutstanding', 'Outstanding');
+  if (rating >= 3.75) return _tierMsg('ratingTierExcellent', 'Excellent');
+  if (rating >= 3.5) return _tierMsg('ratingTierVeryGood', 'Very good');
+  if (rating >= 3.25) return _tierMsg('ratingTierGood', 'Good');
+  if (rating >= 3.0) return _tierMsg('ratingTierSolid', 'Solid');
+  if (rating >= 2.75) return _tierMsg('ratingTierMixed', 'Mixed');
+  if (rating >= 2.5) return _tierMsg('ratingTierBelowAverage', 'Below average');
+  return _tierMsg('ratingTierPoor', 'Poor');
 }
 
 // Percentage (0–100) of the 5-star bar to fill for a normalized 0–5 rating.

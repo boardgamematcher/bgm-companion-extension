@@ -615,10 +615,18 @@
         const tierEl = doc.getElementById('gd-rating-tier');
         if (valEl) valEl.textContent = r.toFixed(1);
         if (fillEl) fillEl.style.width = `${ratings.ratingFillPercent(r)}%`;
-        if (starsEl) starsEl.setAttribute('aria-label', `${r.toFixed(1)} out of 5`);
+        if (starsEl) {
+          starsEl.setAttribute(
+            'aria-label',
+            t('cardOutOf5', [r.toFixed(1)], `${r.toFixed(1)} out of 5`)
+          );
+        }
         const votesLabel = ratings.formatVoteCount(game.users_rated);
         if (tierEl) {
-          tierEl.textContent = ratings.ratingTier(r) + (votesLabel ? ` · ${votesLabel} votes` : '');
+          const votesSuffix = votesLabel
+            ? t('cardVotes', [votesLabel], ` · ${votesLabel} votes`)
+            : '';
+          tierEl.textContent = ratings.ratingTier(r) + votesSuffix;
         }
         if (ratingWrap) ratingWrap.style.display = '';
         if (noRatingWrap) noRatingWrap.style.display = 'none';

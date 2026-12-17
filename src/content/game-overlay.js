@@ -242,17 +242,22 @@ async function bgmGameOverlay() {
 
   const overlay = document.createElement('div');
   overlay.id = 'bgm-overlay';
+  const dismissLabel =
+    (typeof chrome !== 'undefined' && chrome.i18n?.getMessage?.('cardDismiss')) || 'Dismiss';
+  const loadingLabel =
+    (typeof chrome !== 'undefined' && chrome.i18n?.getMessage?.('cardLoading')) || 'Loading…';
+
   overlay.innerHTML = `
     <div class="bgm-overlay-header">
       <a class="bgm-overlay-brand" href="${escapeAttr(BgmClient.bgmUrl('/'))}" target="_blank" rel="noopener noreferrer">
         <div class="bgm-overlay-logo">BGM</div>
         <span class="bgm-overlay-title">BoardGameMatcher</span>
       </a>
-      <button type="button" class="bgm-overlay-dismiss" title="Dismiss" aria-label="Dismiss">×</button>
+      <button type="button" class="bgm-overlay-dismiss" title="${escapeAttr(dismissLabel)}" aria-label="${escapeAttr(dismissLabel)}">×</button>
     </div>
     <div class="bgm-overlay-loading">
       <div class="bgm-spinner"></div>
-      <span>Loading…</span>
+      <span>${escapeHtml(loadingLabel)}</span>
     </div>
   `;
 

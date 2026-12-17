@@ -484,7 +484,7 @@
       const seenNames = new Set();
       let page = 1;
 
-      showBulkProgress(page, maxPages, `Page ${page}…`);
+      showBulkProgress(page, maxPages, t('popupScanPageProgress', [String(page)], `Page ${page}…`));
 
       try {
         while (page <= maxPages && !bulkCancelRequested) {
@@ -506,7 +506,11 @@
           showBulkProgress(
             page,
             maxPages,
-            `Page ${page} — ${allGames.length} game${allGames.length === 1 ? '' : 's'} found`
+            t(
+              'popupScanPageFound',
+              [String(page), String(allGames.length)],
+              `Page ${page} — ${allGames.length} game${allGames.length === 1 ? '' : 's'} found`
+            )
           );
 
           if (bulkCancelRequested) break;
@@ -525,7 +529,11 @@
 
           if (bulkCancelRequested) break;
 
-          showBulkProgress(page, maxPages, `Page ${page}…`);
+          showBulkProgress(
+            page,
+            maxPages,
+            t('popupScanPageProgress', [String(page)], `Page ${page}…`)
+          );
         }
       } catch (err) {
         console.error('Bulk extract error:', err);
@@ -535,7 +543,7 @@
       hideBulkProgress();
 
       if (allGames.length === 0) {
-        showToast('No games found across pages', 'error');
+        showToast(t('popupScanNoGames', [], 'No games found across pages'), 'error');
         return;
       }
 

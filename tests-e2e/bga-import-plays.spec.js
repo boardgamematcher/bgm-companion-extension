@@ -77,13 +77,13 @@ test('BGA import uses the table link and distinguishes duplicate, unkeyed and le
   const button = popup.locator('#bgaImportBtn');
   const status = popup.locator('#bgaStatus');
   await button.click();
-  await expect(status).toContainText('Imported 2 plays');
-  await expect(status).toContainText('1 skipped without a table ID');
+  await expect(status).toContainText(/Imported 2 plays|2 parties importées/);
+  await expect(status).toContainText(/1 skipped without a table ID|1 ignorées? sans numéro de table/);
   await expect(status).toContainText('tables 803');
   token = 'second-import-token';
   await button.click();
-  await expect(status).toContainText('Imported 0 plays');
-  await expect(status).toContainText('2 duplicates skipped');
+  await expect(status).toContainText(/Imported 0 plays|0 parties? importées?/);
+  await expect(status).toContainText(/2 duplicates skipped|2 doublons/i);
   token = '';
   await button.click();
   await expect(status).toContainText('BGM did not return a CSRF token');

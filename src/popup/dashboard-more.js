@@ -83,7 +83,11 @@
       const el = doc?.getElementById('more-version');
       const version = runtimeApi?.getManifest?.()?.version;
       if (el && version) {
-        el.textContent = `BGM Companion v${version} · open source`;
+        el.textContent = t(
+          'popupVersionTagged',
+          [version],
+          `BGM Companion v${version} · open source`
+        );
       }
     }
 

@@ -1121,7 +1121,7 @@
     "message": "Importa tus partidas"
   },
   "moreImportPlaysSub": {
-    "message": "BGA · BGG · Yucata · 3 más"
+    "message": "BGA · BGG · Yucata · Tabletopia · Ludopedia"
   },
   "moreCustomPatterns": {
     "message": "Patrones de tienda"
@@ -1239,5 +1239,132 @@
   },
   "importPostRateMatchesCta": {
     "message": "Puntúa y descubre tus matches en BGM →"
+  },
+  "popupShopScannerTitle": {
+    "message": "Escáner de tiendas"
+  },
+  "popupShopScannerIdleSub": {
+    "message": "Visita una tienda compatible para activarlo"
+  },
+  "popupPlayHistoryTitle": {
+    "message": "Historial de partidas"
+  },
+  "popupBgaTeaserPreview": {
+    "message": "42 partidas · 68 % victorias"
+  },
+  "popupSearching": {
+    "message": "Buscando…"
+  },
+  "popupPrevGame": {
+    "message": "Juego anterior"
+  },
+  "popupNextGame": {
+    "message": "Siguiente juego"
+  },
+  "popupVersionOpenSource": {
+    "message": "BGM Companion · código abierto"
+  },
+  "popupVersionTagged": {
+    "message": "BGM Companion v$VERSION$ · código abierto",
+    "placeholders": {
+      "VERSION": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupTabExtract": {
+    "message": "Extraer"
+  },
+  "popupTabMore": {
+    "message": "Más"
+  },
+  "popupScanPageProgress": {
+    "message": "Página $PAGE$…",
+    "placeholders": {
+      "PAGE": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupScanPageFound": {
+    "message": "Página $PAGE$ — $COUNT$ juego(s) encontrado(s)",
+    "placeholders": {
+      "PAGE": {
+        "content": "$1"
+      },
+      "COUNT": {
+        "content": "$2"
+      }
+    }
+  },
+  "popupScanNoGames": {
+    "message": "No se encontraron juegos en las páginas"
+  },
+  "cardWishlist": {
+    "message": "★ Lista de deseos"
+  },
+  "cardWantToPlay": {
+    "message": "▷ Quiero jugar"
+  },
+  "cardOwn": {
+    "message": "✓ Lo tengo"
+  },
+  "cardPlayed": {
+    "message": "● Jugado"
+  },
+  "cardVotes": {
+    "message": " · $COUNT$ votos",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "cardOutOf5": {
+    "message": "$RATING$ de 5",
+    "placeholders": {
+      "RATING": {
+        "content": "$1"
+      }
+    }
+  },
+  "cardOpenOnBgm": {
+    "message": "Abrir en BoardGameMatcher →"
+  },
+  "cardWriteReview": {
+    "message": "Escribir reseña"
+  },
+  "cardYourRating": {
+    "message": "Tu valoración"
+  },
+  "cardLoading": {
+    "message": "Cargando…"
+  },
+  "cardDismiss": {
+    "message": "Cerrar"
+  },
+  "ratingTierOutstanding": {
+    "message": "Sobresaliente"
+  },
+  "ratingTierExcellent": {
+    "message": "Excelente"
+  },
+  "ratingTierVeryGood": {
+    "message": "Muy bueno"
+  },
+  "ratingTierGood": {
+    "message": "Bueno"
+  },
+  "ratingTierSolid": {
+    "message": "Sólido"
+  },
+  "ratingTierMixed": {
+    "message": "Regular"
+  },
+  "ratingTierBelowAverage": {
+    "message": "Por debajo de la media"
+  },
+  "ratingTierPoor": {
+    "message": "Malo"
   }
 }
