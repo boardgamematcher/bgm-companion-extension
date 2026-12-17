@@ -1236,5 +1236,8 @@
   },
   "importNoMappedPlays": {
     "message": "Keine dieser Partien konnte einem BGM-Spiel zugeordnet werden."
+  },
+  "importPostRateMatchesCta": {
+    "message": "Bewerten & Matches auf BGM ansehen →"
   }
 }

@@ -1343,5 +1343,8 @@
   },
   "importNoMappedPlays": {
     "message": "None of these plays could be matched to BGM games."
+  },
+  "importPostRateMatchesCta": {
+    "message": "Rate & see your matches on BGM →"
   }
 }

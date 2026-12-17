@@ -302,6 +302,7 @@ describe('BgmClient', () => {
             skipped_games: [],
             skipped_duplicates: 0,
             legacy_review_table_ids: [803],
+            next_url: '/onboarding/imported?platform=board-game-arena',
           });
         },
       });
@@ -317,7 +318,11 @@ describe('BgmClient', () => {
       );
       expect(res.success).toBe(true);
       expect(res.legacyReviewTableIds).toEqual([803]);
+      expect(res.nextUrl).toBe('/onboarding/imported?platform=board-game-arena');
       expect(calls[1].url).toBe('https://boardgamematcher.com/api/plays/bga/batch');
+
+      const emptyRes = await client.postPlays([], 'yucata');
+      expect(emptyRes.nextUrl).toBeNull();
     });
 
     test('short-circuits on 401 and 429 without sending remaining batches', async () => {

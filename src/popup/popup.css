@@ -964,6 +964,11 @@ body {
   text-decoration: none;
 }
 
+.post-import-cta {
+  margin-top: 8px;
+  text-decoration: none;
+}
+
 /* ── Import status ── */
 .import-status {
   margin-top: 8px;

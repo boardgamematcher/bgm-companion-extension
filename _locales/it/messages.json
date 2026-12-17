@@ -1236,5 +1236,8 @@
   },
   "importNoMappedPlays": {
     "message": "Nessuna di queste partite è stata associata a un gioco su BGM."
+  },
+  "importPostRateMatchesCta": {
+    "message": "Valuta e scopri i tuoi match su BGM →"
   }
 }

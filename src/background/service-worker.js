@@ -318,6 +318,7 @@ async function postPlays(plays, { platformSlug } = {}) {
     skipped: res.skippedGames,
     duplicates: res.duplicates,
     legacyReviewTableIds: res.legacyReviewTableIds,
+    nextUrl: res.nextUrl || null,
   };
 }
 
