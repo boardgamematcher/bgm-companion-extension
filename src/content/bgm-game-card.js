@@ -1,0 +1,442 @@
+// Shared interactive in-page BGM game card (BGM-1484).
+// Consumes src/lib/rating.js and BgmClient.gameUrl; mounted by both
+// game-overlay.js ('overlay') and catalog-badges.js ('tooltip').
+(function (global) {
+  if (global.BgmGameCard) {
+    if (typeof module !== 'undefined' && module.exports) {
+      module.exports = global.BgmGameCard;
+    }
+    return;
+  }
+
+  const COLLECTION_PILLS = [
+    { type: 'wishlist', label: '★ Wishlist' },
+    { type: 'wanttoplay', label: '▷ Want to play' },
+    { type: 'own', label: '✓ Own' },
+    { type: 'played', label: '● Played' },
+  ];
+
+  const VARIANTS = {
+    overlay: {
+      ratingInsideMeta: true,
+      wrapRatingRow: true,
+      wrapBodyAndFooter: true,
+      coverClass: 'bgm-overlay-cover',
+      infoWrapClass: 'bgm-overlay-info',
+      metaWrapClass: 'bgm-overlay-meta',
+      nameClass: 'bgm-overlay-game-name',
+      ratingClass: 'bgm-overlay-rating',
+      starsWrapClass: 'bgm-rating-stars',
+      starsEmptyClass: 'bgm-stars-empty',
+      starsFillClass: 'bgm-stars-fill',
+      ratingValClass: 'bgm-rating-value',
+      ratingDenomTag: 'span',
+      ratingDenomClass: 'bgm-rating-denom',
+      ratingTierClass: 'bgm-rating-label',
+      pillsWrapClass: 'bgm-overlay-collection',
+      pillClass: 'bgm-collection-pill',
+      pillActiveClass: 'bgm-active',
+      pillLoadingClass: 'bgm-loading',
+      myRatingWrapClass: 'bgm-overlay-my-rating',
+      myRatingLabelClass: 'bgm-my-rating-label',
+      myStarsClass: 'bgm-my-stars',
+      myStarClass: 'bgm-my-star',
+      myStarOnClass: 'bgm-my-star-on',
+      myStarHalfClass: 'bgm-my-star-half',
+      linkClass: 'bgm-overlay-open-link',
+      reviewLinkClass: 'bgm-overlay-write-review',
+    },
+    tooltip: {
+      ratingInsideMeta: false,
+      wrapRatingRow: false,
+      wrapBodyAndFooter: false,
+      coverClass: 'bgm-ct-cover',
+      infoWrapClass: 'bgm-ct-head',
+      metaWrapClass: '',
+      nameClass: 'bgm-ct-name',
+      ratingClass: 'bgm-ct-rating',
+      starsWrapClass: 'bgm-ct-stars',
+      starsEmptyClass: 'bgm-ct-s-empty',
+      starsFillClass: 'bgm-ct-s-fill',
+      ratingValClass: 'bgm-ct-rval',
+      ratingDenomTag: 'small',
+      ratingDenomClass: '',
+      ratingTierClass: 'bgm-ct-rtier',
+      pillsWrapClass: 'bgm-ct-pills',
+      pillClass: 'bgm-ct-pill',
+      pillActiveClass: 'bgm-ct-pill-on',
+      pillLoadingClass: 'bgm-ct-loading',
+      myRatingWrapClass: 'bgm-ct-my-rating',
+      myRatingLabelClass: 'bgm-ct-my-rating-label',
+      myStarsClass: 'bgm-ct-my-stars',
+      myStarClass: 'bgm-ct-my-star',
+      myStarOnClass: 'bgm-ct-my-star-on',
+      myStarHalfClass: 'bgm-ct-my-star-half',
+      linkClass: 'bgm-ct-link',
+      reviewLinkClass: 'bgm-ct-link',
+    },
+  };
+
+  function getRatingHelpers() {
+    if (
+      typeof global.pickDisplayRating === 'function' &&
+      typeof global.ratingTier === 'function' &&
+      typeof global.ratingFillPercent === 'function' &&
+      typeof global.formatVoteCount === 'function'
+    ) {
+      return {
+        pickDisplayRating: global.pickDisplayRating,
+        ratingTier: global.ratingTier,
+        ratingFillPercent: global.ratingFillPercent,
+        formatVoteCount: global.formatVoteCount,
+      };
+    }
+    if (
+      typeof pickDisplayRating === 'function' &&
+      typeof ratingTier === 'function' &&
+      typeof ratingFillPercent === 'function' &&
+      typeof formatVoteCount === 'function'
+    ) {
+      return { pickDisplayRating, ratingTier, ratingFillPercent, formatVoteCount };
+    }
+    if (typeof module !== 'undefined' && typeof module.require === 'function') {
+      return module.require('../lib/rating.js');
+    }
+    return null;
+  }
+
+  function resolveGameUrl(slug) {
+    if (global.BgmClient && typeof global.BgmClient.gameUrl === 'function') {
+      return global.BgmClient.gameUrl(slug);
+    }
+    if (typeof BgmClient !== 'undefined' && typeof BgmClient.gameUrl === 'function') {
+      return BgmClient.gameUrl(slug);
+    }
+    if (typeof module !== 'undefined' && typeof module.require === 'function') {
+      const { BgmClient: client } = module.require('../lib/bgm-client.js');
+      return client.gameUrl(slug);
+    }
+    return `https://boardgamematcher.com/game/${encodeURIComponent(slug)}`;
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function escapeAttr(str) {
+    return escapeHtml(str).replace(/"/g, '&quot;');
+  }
+
+  function defaultSendMessage(payload) {
+    if (
+      typeof chrome !== 'undefined' &&
+      chrome.runtime &&
+      typeof chrome.runtime.sendMessage === 'function'
+    ) {
+      return chrome.runtime.sendMessage(payload);
+    }
+    return Promise.reject(new Error('chrome.runtime.sendMessage unavailable'));
+  }
+
+  function dispatchOpenTab(send, url) {
+    return Promise.resolve()
+      .then(() => send({ action: 'openTab', url }))
+      .catch(() => {
+        if (typeof global.open === 'function') {
+          global.open(url, '_blank', 'noopener');
+        }
+      });
+  }
+
+  /**
+   * Bind capture-phase click handlers on links inside `root` so host-page
+   * delegated click handlers cannot hijack or swallow BGM navigations.
+   */
+  function bindOpenTabLinks(root, sendMessage) {
+    if (!root) return;
+    const send = typeof sendMessage === 'function' ? sendMessage : defaultSendMessage;
+    root.querySelectorAll('a[href]').forEach((a) => {
+      if (a.dataset.bgmOpenTabBound) return;
+      a.dataset.bgmOpenTabBound = '1';
+      a.addEventListener(
+        'click',
+        (e) => {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          const url = a.href || a.getAttribute('href');
+          if (url) dispatchOpenTab(send, url);
+        },
+        true
+      );
+    });
+  }
+
+  function buildRatingHtml(game, v) {
+    const rating = getRatingHelpers();
+    const bggRating = rating ? rating.pickDisplayRating(game) : null;
+    if (bggRating == null) return '';
+
+    const votesLabel = rating.formatVoteCount(game.users_rated);
+    const votesSuffix = votesLabel ? ` · ${votesLabel} votes` : '';
+    const fillPct = rating.ratingFillPercent(bggRating);
+    const tier = rating.ratingTier(bggRating);
+    const denomCls = v.ratingDenomClass ? ` class="${v.ratingDenomClass}"` : '';
+    const denomHtml = `<${v.ratingDenomTag}${denomCls}>/5</${v.ratingDenomTag}>`;
+
+    const starsAndVal = `
+      <div class="${v.starsWrapClass}" aria-label="${bggRating.toFixed(1)} out of 5">
+        <span class="${v.starsEmptyClass}">★★★★★</span>
+        <span class="${v.starsFillClass}" style="width:${fillPct}%">★★★★★</span>
+      </div>
+      <span class="${v.ratingValClass}">${bggRating.toFixed(1)}${denomHtml}</span>
+    `;
+    const rowHtml = v.wrapRatingRow
+      ? `<div class="bgm-rating-row">${starsAndVal}</div>`
+      : starsAndVal;
+
+    return `
+      <div class="${v.ratingClass}">
+        ${rowHtml}
+        <span class="${v.ratingTierClass}">${escapeHtml(tier)}${escapeHtml(votesSuffix)}</span>
+      </div>
+    `;
+  }
+
+  function buildCardMarkup({
+    v,
+    game,
+    collectionTypes,
+    currentRating,
+    hasCover,
+    showReviewLink,
+    gameUrl,
+  }) {
+    const activeTypes = new Set(collectionTypes || []);
+    const coverHtml = hasCover
+      ? `<div class="${v.coverClass}" data-game-id="${escapeAttr(game.id)}"></div>`
+      : '';
+    const ratingHtml = buildRatingHtml(game, v);
+    const nameHtml = `<p class="${v.nameClass}" title="${escapeAttr(game.name)}">${escapeHtml(game.name)}</p>`;
+
+    const infoHtml = v.ratingInsideMeta
+      ? `
+        <div class="${v.infoWrapClass}">
+          ${coverHtml}
+          <div class="${v.metaWrapClass}">
+            ${nameHtml}
+            ${ratingHtml}
+          </div>
+        </div>
+      `
+      : `
+        <div class="${v.infoWrapClass}">
+          ${coverHtml}
+          ${nameHtml}
+        </div>
+        ${ratingHtml}
+      `;
+
+    const pillsHtml = COLLECTION_PILLS.map(({ type, label }) => {
+      const activeCls = activeTypes.has(type) ? ` ${v.pillActiveClass}` : '';
+      return `<button type="button" class="${v.pillClass}${activeCls}" data-type="${type}">${label}</button>`;
+    }).join('');
+
+    const myStarsHtml = [1, 2, 3, 4, 5]
+      .map((n) => {
+        const cls =
+          currentRating >= n
+            ? `${v.myStarClass} ${v.myStarOnClass}`
+            : currentRating > n - 1
+              ? `${v.myStarClass} ${v.myStarHalfClass}`
+              : v.myStarClass;
+        return `<button type="button" class="${cls}" data-value="${n}" title="${n} star${n > 1 ? 's' : ''}">★</button>`;
+      })
+      .join('');
+
+    const openLinkHtml = `
+      <a class="${v.linkClass}"
+         href="${escapeAttr(gameUrl)}"
+         target="_blank" rel="noopener noreferrer">
+        Open on BoardGameMatcher →
+      </a>
+    `;
+    const reviewLinkHtml = showReviewLink
+      ? `
+        <a class="${v.reviewLinkClass}"
+           href="${escapeAttr(gameUrl)}#write-review"
+           target="_blank" rel="noopener noreferrer">
+          Write a review
+        </a>
+      `
+      : '';
+
+    const bodyInner = `
+      ${infoHtml}
+      <div class="${v.pillsWrapClass}">${pillsHtml}</div>
+      <div class="${v.myRatingWrapClass}">
+        <span class="${v.myRatingLabelClass}">Your rating</span>
+        <div class="${v.myStarsClass}" role="group">${myStarsHtml}</div>
+      </div>
+    `;
+
+    if (v.wrapBodyAndFooter) {
+      return `
+        <div class="bgm-overlay-body">${bodyInner}</div>
+        <div class="bgm-overlay-footer">${openLinkHtml}${reviewLinkHtml}</div>
+      `;
+    }
+
+    return `${bodyInner}${openLinkHtml}${reviewLinkHtml}`;
+  }
+
+  function starValueFromPointer(btn, starIndex, event) {
+    const offsetWidth = btn.offsetWidth;
+    if (offsetWidth > 0 && typeof event.offsetX === 'number') {
+      return event.offsetX < offsetWidth / 2 ? starIndex - 0.5 : starIndex;
+    }
+    const rect =
+      typeof btn.getBoundingClientRect === 'function' ? btn.getBoundingClientRect() : null;
+    if (rect && rect.width > 0) {
+      const localX =
+        typeof event.clientX === 'number' && event.clientX !== 0
+          ? event.clientX - rect.left
+          : event.offsetX;
+      if (typeof localX === 'number') {
+        return localX < rect.width / 2 ? starIndex - 0.5 : starIndex;
+      }
+    }
+    return starIndex;
+  }
+
+  function bindCollectionPills(container, v, gameId, send) {
+    container.querySelectorAll(`.${v.pillClass}`).forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        if (btn.classList.contains(v.pillLoadingClass)) return;
+
+        const type = btn.dataset.type;
+        const adding = !btn.classList.contains(v.pillActiveClass);
+        btn.classList.add(v.pillLoadingClass);
+
+        try {
+          const res = await send({
+            action: 'setCollectionType',
+            gameId,
+            collectionType: type,
+            add: adding,
+          });
+          if (res && res.success) {
+            btn.classList.toggle(v.pillActiveClass, adding);
+          }
+        } catch (_) {
+          // ignore
+        } finally {
+          btn.classList.remove(v.pillLoadingClass);
+        }
+      });
+    });
+  }
+
+  function bindRatingStars(container, v, gameId, initialRating, gameUrl, send) {
+    let currentRating = initialRating;
+    const starBtns = [...container.querySelectorAll(`.${v.myStarClass}`)];
+
+    function applyStarVisual(upTo) {
+      starBtns.forEach((s) => {
+        const n = Number(s.dataset.value);
+        s.classList.remove(v.myStarOnClass, v.myStarHalfClass);
+        if (upTo >= n) s.classList.add(v.myStarOnClass);
+        else if (upTo > n - 1) s.classList.add(v.myStarHalfClass);
+      });
+    }
+
+    starBtns.forEach((btn) => {
+      const n = Number(btn.dataset.value);
+      btn.addEventListener('mousemove', (e) => {
+        applyStarVisual(starValueFromPointer(btn, n, e));
+      });
+      btn.addEventListener('mouseleave', () => applyStarVisual(currentRating));
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const value = starValueFromPointer(btn, n, e);
+        const prevRating = currentRating;
+        const newRating = value === currentRating ? 0 : value;
+        applyStarVisual(newRating);
+        currentRating = newRating;
+
+        try {
+          const res = await send({
+            action: 'setGameRating',
+            gameId,
+            rating: newRating || null,
+          });
+          if (!res || !res.success) {
+            currentRating = prevRating;
+            applyStarVisual(prevRating);
+            if (res?.status === 401) {
+              Promise.resolve()
+                .then(() => send({ action: 'openTab', url: gameUrl }))
+                .catch(() => {});
+            }
+          }
+        } catch (_) {
+          currentRating = prevRating;
+          applyStarVisual(prevRating);
+        }
+      });
+    });
+  }
+
+  /**
+   * Render and wire an interactive BGM boardgame card inside `container`.
+   */
+  function mount(
+    container,
+    {
+      variant = 'overlay',
+      game,
+      collectionTypes = [],
+      userRating = null,
+      hasCover = false,
+      showReviewLink = false,
+      sendMessage,
+    } = {}
+  ) {
+    if (!container || !game) return null;
+
+    const v = VARIANTS[variant] || VARIANTS.overlay;
+    const send = typeof sendMessage === 'function' ? sendMessage : defaultSendMessage;
+    const initialRating = userRating != null && Number(userRating) > 0 ? Number(userRating) : 0;
+    const gameUrl = resolveGameUrl(game.slug);
+
+    container.innerHTML = buildCardMarkup({
+      v,
+      game,
+      collectionTypes,
+      currentRating: initialRating,
+      hasCover: Boolean(hasCover),
+      showReviewLink: Boolean(showReviewLink),
+      gameUrl,
+    });
+
+    bindOpenTabLinks(container, send);
+    bindCollectionPills(container, v, game.id, send);
+    bindRatingStars(container, v, game.id, initialRating, gameUrl, send);
+
+    return container;
+  }
+
+  const BgmGameCard = {
+    mount,
+    bindOpenTabLinks,
+  };
+
+  global.BgmGameCard = BgmGameCard;
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = BgmGameCard;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : window);
