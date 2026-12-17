@@ -33,6 +33,9 @@ jobs:
       - name: docs/supported-sites.md is up to date
         run: npm run docs:sites:check
 
+      - name: manifest.json is in sync with patterns/built-in.json
+        run: npm run manifest:check
+
       - name: Chrome Web Store pre-flight checks
         run: npm run cws:check
 

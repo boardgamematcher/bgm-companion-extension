@@ -22,6 +22,7 @@ export default [
         PatternMatcher: 'writable',
         ProfileExtractor: 'readonly',
         BgmClient: 'readonly',
+        BgmGameCard: 'readonly',
         createBgmClient: 'readonly',
         createPlayImportController: 'readonly',
         YucataMapper: 'writable',

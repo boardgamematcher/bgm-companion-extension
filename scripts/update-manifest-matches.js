@@ -1,17 +1,13 @@
 #!/usr/bin/env node
 /**
- * Generates content_scripts match patterns in manifest.json from retailer
- * profile domains in patterns/built-in.json and ../site-profiles/profiles.json.
+ * Syncs (or checks) retail match patterns and host_permissions in manifest.json
+ * from patterns/built-in.json.
  *
- * Usage:  node scripts/update-manifest-matches.js
- *         npm run manifest:update
- *
- * Why: using <all_urls> in content_scripts triggers manual review on both the
- * Chrome Web Store and Firefox AMO. This script enumerates the actual retailer
- * domains so the extension only runs on pages where it does useful work.
- *
- * Re-run whenever profiles.json or built-in.json gains a new domain, then
- * commit the updated manifest.json.
+ * Usage:
+ *   node scripts/update-manifest-matches.js           # write manifest.json
+ *   node scripts/update-manifest-matches.js --check   # exit 1 on drift
+ *   npm run manifest:update
+ *   npm run manifest:check
  */
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -21,9 +17,10 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
 
-// Content-script entries identified by their JS files — these are the two
-// that currently use <all_urls> and need to be restricted.
-const RESTRICTED_SCRIPTS = ['src/lib/pattern-matcher.js', 'src/content/wishlist-badge.js'];
+const BGA_GAMEPANEL_MATCHES = [
+  '*://boardgamearena.com/gamepanel*',
+  '*://en.boardgamearena.com/gamepanel*',
+];
 
 // Domains whose url_pattern covers multiple TLDs or subdomain variants.
 // Derived by reading the url_pattern regex in built-in.json.
@@ -72,6 +69,15 @@ const MULTI_TLD = {
   ],
 };
 
+// Multi-TLD / multi-subdomain families (e.g. fr.veepee.be, es.privalia.com)
+// require wildcard subdomain host permissions; single shops only need apex + www.
+const WILDCARD_HOST_PERMISSION_DOMAINS = new Set(MULTI_TLD['veepee.fr']);
+
+function getArgValue(args, flag) {
+  const idx = args.indexOf(flag);
+  return idx >= 0 && idx + 1 < args.length ? args[idx + 1] : null;
+}
+
 function loadProfiles(file) {
   if (!existsSync(file)) return [];
   try {
@@ -82,10 +88,10 @@ function loadProfiles(file) {
   }
 }
 
-function profilesToMatchPatterns(profiles) {
+function expandDomains(profiles) {
   const domains = new Set();
   for (const p of profiles) {
-    const domain = p.domain;
+    const domain = p?.domain;
     if (!domain) continue;
     const expanded = MULTI_TLD[domain];
     if (expanded) {
@@ -94,44 +100,134 @@ function profilesToMatchPatterns(profiles) {
       domains.add(domain);
     }
   }
+  return [...domains].sort();
+}
+
+function profilesToMatchPatterns(profiles) {
   // *://*.domain/* matches domain itself and all subdomains (Chrome + Firefox MV3)
-  return [...domains].sort().map((d) => `*://*.${d}/*`);
+  return expandDomains(profiles).map((d) => `*://*.${d}/*`);
 }
 
-function needsUpdate(cs) {
-  return RESTRICTED_SCRIPTS.some((js) => cs.js?.includes(js));
+function stripHostPermission(entry) {
+  return String(entry)
+    .replace(/^https?:\/\/(\*\.)?(www\.)?/, '')
+    .replace(/\/.*$/, '');
 }
 
-// ── Load profiles from both sources ──────────────────────────────────────────
-
-const builtIn = loadProfiles(join(ROOT, 'patterns/built-in.json'));
-const siteProfilesPath = join(ROOT, '../site-profiles/profiles.json');
-const remote = loadProfiles(siteProfilesPath);
-
-if (builtIn.length === 0 && remote.length === 0) {
-  console.error('No profiles found — check that patterns/built-in.json exists.');
-  process.exit(1);
-}
-
-const matches = profilesToMatchPatterns([...builtIn, ...remote]);
-
-const sources = ['patterns/built-in.json'];
-if (remote.length > 0) sources.push('../site-profiles/profiles.json');
-console.log(`Loaded ${builtIn.length + remote.length} profiles from: ${sources.join(', ')}`);
-console.log(`Generated ${matches.length} match patterns`);
-
-// ── Update manifest.json ──────────────────────────────────────────────────────
-
-const manifestPath = join(ROOT, 'manifest.json');
-const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-
-let updated = 0;
-for (const cs of manifest.content_scripts) {
-  if (needsUpdate(cs)) {
-    cs.matches = matches;
-    updated++;
+function computeRetailHostPermissions(profiles) {
+  const overlayOrBadgeProfiles = profiles.filter(
+    (p) =>
+      Boolean(p?.catalog_badges) || p?.data_source === 'next_data' || Boolean(p?.product_overlay)
+  );
+  const perms = [];
+  for (const d of expandDomains(overlayOrBadgeProfiles)) {
+    if (WILDCARD_HOST_PERMISSION_DOMAINS.has(d)) {
+      perms.push(`https://*.${d}/*`);
+    } else {
+      perms.push(`https://www.${d}/*`, `https://${d}/*`);
+    }
   }
+  return perms;
 }
 
-writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
-console.log(`Updated ${updated} content_script(s) in manifest.json`);
+function computeExpectedManifestTargets(manifest, profiles) {
+  const allRetailDomains = new Set(expandDomains(profiles));
+  const allRetailMatches = profilesToMatchPatterns(profiles);
+  const catalogBadgesMatches = profilesToMatchPatterns(
+    profiles.filter((p) => Boolean(p?.catalog_badges) || p?.data_source === 'next_data')
+  );
+  const productOverlayMatches = profilesToMatchPatterns(
+    profiles.filter((p) => Boolean(p?.product_overlay))
+  );
+  const gameOverlayMatches = [...productOverlayMatches, ...BGA_GAMEPANEL_MATCHES];
+
+  const nonRetailHostPerms = (manifest.host_permissions || []).filter(
+    (entry) => !allRetailDomains.has(stripHostPermission(entry))
+  );
+  const expectedHostPermissions = [
+    ...nonRetailHostPerms,
+    ...computeRetailHostPermissions(profiles),
+  ];
+
+  return {
+    contentScriptTargets: [
+      { script: 'src/content/content-script.js', matches: allRetailMatches },
+      { script: 'src/content/wishlist-badge.js', matches: allRetailMatches },
+      { script: 'src/content/catalog-badges.js', matches: catalogBadgesMatches },
+      { script: 'src/content/game-overlay.js', matches: gameOverlayMatches },
+    ],
+    hostPermissions: expectedHostPermissions,
+  };
+}
+
+function arraysEqual(a, b) {
+  return (
+    Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => v === b[i])
+  );
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  const isCheck = args.includes('--check');
+  const profilesPath = getArgValue(args, '--profiles') || join(ROOT, 'patterns/built-in.json');
+  const manifestPath = getArgValue(args, '--manifest') || join(ROOT, 'manifest.json');
+
+  const profiles = loadProfiles(profilesPath);
+  if (profiles.length === 0) {
+    console.error(`No profiles found — check that ${profilesPath} exists and is non-empty.`);
+    process.exit(1);
+  }
+
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  const { contentScriptTargets, hostPermissions } = computeExpectedManifestTargets(
+    manifest,
+    profiles
+  );
+
+  const drifts = [];
+  for (const target of contentScriptTargets) {
+    const cs = (manifest.content_scripts || []).find((entry) => entry.js?.includes(target.script));
+    if (!cs) {
+      drifts.push(`Missing content_scripts entry for ${target.script}`);
+      continue;
+    }
+    if (!arraysEqual(cs.matches, target.matches)) {
+      drifts.push(
+        `${target.script} matches (${cs.matches?.length ?? 0} vs expected ${target.matches.length})`
+      );
+      if (!isCheck) {
+        cs.matches = target.matches;
+      }
+    }
+  }
+
+  if (!arraysEqual(manifest.host_permissions, hostPermissions)) {
+    drifts.push(
+      `host_permissions (${manifest.host_permissions?.length ?? 0} vs expected ${hostPermissions.length})`
+    );
+    if (!isCheck) {
+      manifest.host_permissions = hostPermissions;
+    }
+  }
+
+  if (isCheck) {
+    if (drifts.length > 0) {
+      console.error('manifest.json is out of sync with patterns/built-in.json:');
+      for (const d of drifts) console.error(`  - ${d}`);
+      console.error('Run `npm run manifest:update` and commit manifest.json.');
+      process.exit(1);
+    }
+    console.log('manifest.json is up to date with patterns/built-in.json.');
+    return;
+  }
+
+  if (drifts.length === 0) {
+    console.log('manifest.json is already up to date.');
+    return;
+  }
+
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+  console.log(`Updated manifest.json (${drifts.length} section(s): ${drifts.join(', ')})`);
+}
+
+main();

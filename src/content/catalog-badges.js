@@ -233,47 +233,6 @@ function esc(s) {
     .replace(/"/g, '&quot;');
 }
 
-// ── Rating helpers ─────────────────────────────────────────────────────────
-
-function normBgg(r) {
-  return r > 5 ? r / 2 : r;
-}
-
-// BGM-1231: soft Bayesian display_rating. Returns null when absent.
-function pickDisplayRating(game) {
-  if (!game) return null;
-  const raw = game.display_rating ?? null;
-  return raw == null ? null : normBgg(Number(raw));
-}
-
-// Compact vote-count formatter: 12,345 → "12K", 1,234,000 → "1.2M",
-// < 10,000 → locale-grouped integer; empty when there are no votes.
-function formatVotes(n) {
-  if (n == null) return '';
-  const c = Number(n);
-  if (!Number.isFinite(c) || c <= 0) return '';
-  if (c >= 1_000_000) return `${(c / 1_000_000).toFixed(1)}M`;
-  if (c >= 10_000) return `${Math.round(c / 1000)}K`;
-  return c.toLocaleString();
-}
-
-function ratingPct(r) {
-  return Math.round(Math.min(5, Math.max(0, r)) * 20);
-}
-const TIERS = [
-  [4.0, 'Outstanding'],
-  [3.75, 'Excellent'],
-  [3.5, 'Very good'],
-  [3.25, 'Good'],
-  [3.0, 'Solid'],
-  [2.75, 'Mixed'],
-  [2.5, 'Below average'],
-  [0, 'Poor'],
-];
-function ratingTier(r) {
-  return (TIERS.find(([t]) => r >= t) || TIERS.at(-1))[1];
-}
-
 // ── Tooltip ────────────────────────────────────────────────────────────────
 
 function createTooltip() {
@@ -312,145 +271,14 @@ function setError(tooltip, code) {
   tooltip.querySelector('.bgm-ct-body').innerHTML = `<div class="bgm-ct-error">${esc(code)}</div>`;
 }
 
-function renderGame(tooltip, { game, collectionTypes, userRating, coverInjected }) {
-  // BGM-1231: headline uses the soft Bayesian display_rating. Vote count
-  // surfaces the confidence signal.
-  const bgg = pickDisplayRating(game);
-  const votesLabel = formatVotes(game.users_rated);
-  const PILLS = [
-    { type: 'wishlist', label: '★ Wishlist' },
-    { type: 'wanttoplay', label: '▷ Want to play' },
-    { type: 'own', label: '✓ Own' },
-    { type: 'played', label: '● Played' },
-  ];
-  const active = new Set(collectionTypes || []);
-
-  const starsHtml =
-    bgg != null
-      ? `<div class="bgm-ct-rating">
-        <div class="bgm-ct-stars">
-          <span class="bgm-ct-s-empty">★★★★★</span>
-          <span class="bgm-ct-s-fill" style="width:${ratingPct(bgg)}%">★★★★★</span>
-        </div>
-        <span class="bgm-ct-rval">${bgg.toFixed(1)}<small>/5</small></span>
-        <span class="bgm-ct-rtier">${esc(ratingTier(bgg))}${votesLabel ? ` · ${votesLabel} votes` : ''}</span>
-      </div>`
-      : '';
-
-  const pillsHtml = PILLS.map(
-    ({ type, label }) =>
-      `<button class="bgm-ct-pill${active.has(type) ? ' bgm-ct-pill-on' : ''}" data-type="${type}">${label}</button>`
-  ).join('');
-
-  const myStarsHtml = [1, 2, 3, 4, 5]
-    .map((n) => {
-      const cls =
-        userRating >= n
-          ? 'bgm-ct-my-star bgm-ct-my-star-on'
-          : userRating > n - 1
-            ? 'bgm-ct-my-star bgm-ct-my-star-half'
-            : 'bgm-ct-my-star';
-      return `<button class="${cls}" data-value="${n}">★</button>`;
-    })
-    .join('');
-
-  tooltip.querySelector('.bgm-ct-body').innerHTML = `
-    <div class="bgm-ct-head">
-      ${coverInjected ? `<div class="bgm-ct-cover" data-game-id="${esc(game.id)}"></div>` : ''}
-      <p class="bgm-ct-name" title="${esc(game.name)}">${esc(game.name)}</p>
-    </div>
-    ${starsHtml}
-    <div class="bgm-ct-pills">${pillsHtml}</div>
-    <div class="bgm-ct-my-rating">
-      <span class="bgm-ct-my-rating-label">Your rating</span>
-      <div class="bgm-ct-my-stars">${myStarsHtml}</div>
-    </div>
-    <a class="bgm-ct-link" href="${esc(BgmClient.gameUrl(game.slug))}" target="_blank" rel="noopener noreferrer">Open on BoardGameMatcher →</a>
-  `;
-
-  // Collection pill toggles
-  tooltip.querySelectorAll('.bgm-ct-pill').forEach((btn) => {
-    btn.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      const type = btn.dataset.type;
-      const adding = !btn.classList.contains('bgm-ct-pill-on');
-      btn.classList.add('bgm-ct-loading');
-      try {
-        const res = await chrome.runtime.sendMessage({
-          action: 'setCollectionType',
-          gameId: game.id,
-          collectionType: type,
-          add: adding,
-        });
-        if (res?.success) btn.classList.toggle('bgm-ct-pill-on', adding);
-      } catch {
-        // ignore
-      }
-      btn.classList.remove('bgm-ct-loading');
-    });
-  });
-
-  // Personal star rating — mirrors game-overlay.js interaction
-  let currentRating = userRating || 0;
-  const starBtns = [...tooltip.querySelectorAll('.bgm-ct-my-star')];
-
-  function applyStars(upTo) {
-    starBtns.forEach((s) => {
-      const n = Number(s.dataset.value);
-      s.classList.remove('bgm-ct-my-star-on', 'bgm-ct-my-star-half');
-      if (upTo >= n) s.classList.add('bgm-ct-my-star-on');
-      else if (upTo > n - 1) s.classList.add('bgm-ct-my-star-half');
-    });
-  }
-
-  starBtns.forEach((btn) => {
-    const n = Number(btn.dataset.value);
-    btn.addEventListener('mousemove', (e) => {
-      applyStars(e.offsetX < btn.offsetWidth / 2 ? n - 0.5 : n);
-    });
-    btn.addEventListener('mouseleave', () => applyStars(currentRating));
-    btn.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      const value = e.offsetX < btn.offsetWidth / 2 ? n - 0.5 : n;
-      const prev = currentRating;
-      const next = value === currentRating ? 0 : value;
-      applyStars(next);
-      currentRating = next;
-      try {
-        const res = await chrome.runtime.sendMessage({
-          action: 'setGameRating',
-          gameId: game.id,
-          rating: next || null,
-        });
-        if (!res?.success) {
-          currentRating = prev;
-          applyStars(prev);
-          if (res?.status === 401) {
-            chrome.runtime
-              .sendMessage({ action: 'openTab', url: BgmClient.gameUrl(game.slug) })
-              .catch(() => {});
-          }
-        }
-      } catch {
-        currentRating = prev;
-        applyStars(prev);
-      }
-    });
-  });
-
-  // Bypass host-page link hijacking
-  tooltip.querySelectorAll('a[href]').forEach((a) => {
-    a.addEventListener(
-      'click',
-      (e) => {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        chrome.runtime
-          .sendMessage({ action: 'openTab', url: a.href })
-          .catch(() => window.open(a.href, '_blank', 'noopener'));
-      },
-      true
-    );
+function renderGame(tooltip, { game, collectionTypes, userRating, coverInjected, imageFetched }) {
+  BgmGameCard.mount(tooltip.querySelector('.bgm-ct-body'), {
+    variant: 'tooltip',
+    game,
+    collectionTypes,
+    userRating,
+    hasCover: Boolean(coverInjected ?? imageFetched),
+    showReviewLink: false,
   });
 }
 
@@ -482,17 +310,7 @@ function createInlineRating(game) {
       : `<span class="bgm-cat-inline-rating bgm-cat-inline-none">BGM</span>`;
   el.innerHTML = `${ratingHtml}<a class="bgm-cat-inline-link" href="${esc(BgmClient.gameUrl(game.slug))}" target="_blank" rel="noopener noreferrer">${esc(msg('catalogSeeMore', 'See more on BGM'))} →</a>`;
   // Bypass host-page link hijacking (same as the tooltip link)
-  el.querySelector('a').addEventListener(
-    'click',
-    (e) => {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      chrome.runtime
-        .sendMessage({ action: 'openTab', url: e.currentTarget.href })
-        .catch(() => window.open(e.currentTarget.href, '_blank', 'noopener'));
-    },
-    true
-  );
+  BgmGameCard.bindOpenTabLinks(el);
   return el;
 }
 
