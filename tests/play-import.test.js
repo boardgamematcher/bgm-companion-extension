@@ -616,6 +616,63 @@ describe('createPlayImportController (popup/play-import.js)', () => {
     expect(document.getElementById('bggStatus').textContent).toBe(
       '✓ Imported 14 plays! · 2 duplicates skipped · 1 not found on BGM'
     );
+    expect(document.getElementById('bggPostImportCta').style.display).toBe('none');
+    controller.destroy();
+  });
+
+  test('post-import primary CTA renders next_url (or /onboarding/imported fallback) only when imported > 0', async () => {
+    let payload = {
+      imported: 4,
+      duplicates: 0,
+      skipped: 0,
+      nextUrl: '/onboarding/imported?platform=board-game-arena',
+    };
+    const tabsApi = makeTabsApi('https://boardgamearena.com/player?id=1', () => ({
+      success: true,
+      data: payload,
+    }));
+
+    const controller = createPlayImportController({
+      getCurrentUser: () => ({ id: 1, username: 'alice' }),
+      bgmClient,
+      tabsApi,
+      runtimeApi: runtimeMock,
+      i18nApi: makeI18n({
+        importPostRateMatchesCta: 'Rate & see your matches on BGM →',
+      }),
+    });
+    await controller.init();
+
+    // Case 1: created > 0 with next_url from server
+    await controller.runImport(DEFAULT_PLATFORMS.find((p) => p.id === 'bga'));
+    const bgaCta = document.getElementById('bgaPostImportCta');
+    expect(bgaCta.style.display).not.toBe('none');
+    expect(bgaCta.textContent).toBe('Rate & see your matches on BGM →');
+    expect(bgaCta.href).toBe(
+      'https://boardgamematcher.com/onboarding/imported?platform=board-game-arena&utm_source=extension&utm_medium=companion&utm_content=post-import-bga'
+    );
+
+    // Case 2: created > 0 without next_url falls back to /onboarding/imported
+    payload = { imported: 2, duplicates: 1, skipped: 0 };
+    await controller.runImport(DEFAULT_PLATFORMS.find((p) => p.id === 'yucata'));
+    const yucataCta = document.getElementById('yucataPostImportCta');
+    expect(yucataCta.style.display).not.toBe('none');
+    expect(yucataCta.href).toBe(
+      'https://boardgamematcher.com/onboarding/imported?utm_source=extension&utm_medium=companion&utm_content=post-import-yucata'
+    );
+
+    // Case 3: non-relative next_url is sanitized to /onboarding/imported
+    payload = { imported: 1, duplicates: 0, skipped: 0, nextUrl: 'https://evil.example/phish' };
+    await controller.runImport(DEFAULT_PLATFORMS.find((p) => p.id === 'bga'));
+    expect(bgaCta.href).toBe(
+      'https://boardgamematcher.com/onboarding/imported?utm_source=extension&utm_medium=companion&utm_content=post-import-bga'
+    );
+
+    // Case 4: imported === 0 (all duplicates) hides CTA
+    payload = { imported: 0, duplicates: 5, skipped: 0 };
+    await controller.runImport(DEFAULT_PLATFORMS.find((p) => p.id === 'bga'));
+    expect(bgaCta.style.display).toBe('none');
+
     controller.destroy();
   });
 });
@@ -1072,6 +1129,7 @@ describe('createPlayImportBridge + 5 platform scraper adapters', () => {
             posted: msg.plays.map((_, idx) => ({ id: idx + 1 })),
             skipped: [],
             duplicates: 0,
+            nextUrl: '/onboarding/imported?platform=boardgamegeek',
           },
         };
       }
@@ -1098,6 +1156,7 @@ describe('createPlayImportBridge + 5 platform scraper adapters', () => {
     expect(okRes.success).toBe(true);
     expect(chunkCalls).toBe(2);
     expect(okRes.data.imported).toBe(205);
+    expect(okRes.data.nextUrl).toBe('/onboarding/imported?platform=boardgamegeek');
 
     const failRuntime = createRuntimeMock();
     failRuntime.sendMessage = async (msg) => {

@@ -201,6 +201,67 @@
       cta.style.display = '';
     }
 
+    function sanitizeNextPath(nextUrl) {
+      if (typeof nextUrl === 'string') {
+        const trimmed = nextUrl.trim();
+        if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+          return trimmed;
+        }
+      }
+      return '/onboarding/imported';
+    }
+
+    function resolvePostImportUrl(platformId, nextUrl) {
+      const path = sanitizeNextPath(nextUrl);
+      const utmContent = `post-import-${platformId}`;
+      if (bgmClient && typeof bgmClient.bgmUrl === 'function') {
+        return bgmClient.bgmUrl(path, utmContent);
+      }
+      const sep = path.includes('?') ? '&' : '?';
+      return `https://boardgamematcher.com${path}${sep}utm_source=extension&utm_medium=companion&utm_content=${encodeURIComponent(utmContent)}`;
+    }
+
+    function ensurePostImportCta(desc) {
+      if (!doc) return null;
+      const ctaId = desc.postImportCtaId || `${desc.id}PostImportCta`;
+      let cta = doc.getElementById(ctaId);
+      if (cta) return cta;
+
+      const panel = desc.panelId ? doc.getElementById(desc.panelId) : null;
+      if (!panel) return null;
+
+      cta = doc.createElement('a');
+      cta.id = ctaId;
+      cta.className = 'btn-primary post-import-cta';
+      cta.href = '#';
+      cta.target = '_blank';
+      cta.rel = 'noopener noreferrer';
+      cta.style.display = 'none';
+
+      const statusEl = getStatusEl(desc);
+      if (statusEl && statusEl.parentNode === panel) {
+        statusEl.insertAdjacentElement('afterend', cta);
+      } else {
+        panel.appendChild(cta);
+      }
+      return cta;
+    }
+
+    function hidePostImportCta(desc) {
+      if (!doc) return;
+      const ctaId = desc.postImportCtaId || `${desc.id}PostImportCta`;
+      const cta = doc.getElementById(ctaId);
+      if (cta) cta.style.display = 'none';
+    }
+
+    function showPostImportCta(desc, nextUrl) {
+      const cta = ensurePostImportCta(desc);
+      if (!cta) return;
+      cta.textContent = t('importPostRateMatchesCta', [], 'Rate & see your matches on BGM →');
+      cta.href = resolvePostImportUrl(desc.id, nextUrl);
+      cta.style.display = '';
+    }
+
     function resolveLoginUrl(platformId) {
       const utmContent = `import-${platformId}`;
       if (bgmClient && typeof bgmClient.bgmUrl === 'function') {
@@ -368,6 +429,7 @@
       const buttonEl = doc && buttonId ? doc.getElementById(buttonId) : null;
 
       hideSigninCta(desc);
+      hidePostImportCta(desc);
       setStatus(desc, '');
 
       const user =
@@ -432,8 +494,13 @@
         }
 
         if (response.success) {
-          const summary = formatSuccessSummary(response.data || response);
+          const data = response.data || response;
+          const summary = formatSuccessSummary(data);
           setStatus(desc, summary, 'is-success');
+          const importedCount = data.imported ?? data.posted ?? 0;
+          if (importedCount > 0 && mode !== 'collection' && response.mode !== 'collection') {
+            showPostImportCta(desc, data.nextUrl ?? data.next_url);
+          }
           return response;
         }
 

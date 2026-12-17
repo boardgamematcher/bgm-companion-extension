@@ -250,6 +250,7 @@ function createBgmClient({
     let imported = 0;
     let duplicates = 0;
     let skipped = 0;
+    let nextUrl = null;
     let success = true;
 
     if (total === 0) {
@@ -263,6 +264,7 @@ function createBgmClient({
         posted: [],
         skippedGames: [],
         legacyReviewTableIds: [],
+        nextUrl: null,
       };
     }
 
@@ -306,6 +308,9 @@ function createBgmClient({
       if (Array.isArray(result.legacy_review_table_ids)) {
         legacyReviewTableIds.push(...result.legacy_review_table_ids);
       }
+      if (!nextUrl && typeof result.next_url === 'string' && result.next_url.trim()) {
+        nextUrl = result.next_url.trim();
+      }
 
       imported += typeof result.imported === 'number' ? result.imported : postedBatch.length;
       duplicates +=
@@ -331,6 +336,7 @@ function createBgmClient({
       posted,
       skippedGames,
       legacyReviewTableIds,
+      nextUrl,
     };
   }
 

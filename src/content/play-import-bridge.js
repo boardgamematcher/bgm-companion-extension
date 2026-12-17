@@ -107,7 +107,13 @@
       : Array.isArray(r.legacy_review_table_ids)
         ? r.legacy_review_table_ids
         : [];
-    return { imported, duplicates, skipped, legacyReviewTableIds };
+    const nextUrl =
+      typeof r.nextUrl === 'string' && r.nextUrl.trim()
+        ? r.nextUrl.trim()
+        : typeof r.next_url === 'string' && r.next_url.trim()
+          ? r.next_url.trim()
+          : null;
+    return { imported, duplicates, skipped, legacyReviewTableIds, nextUrl };
   }
 
   function createPlayImportBridge({
@@ -313,6 +319,7 @@
       let totalImported = 0;
       let totalDuplicates = 0;
       let backendSkipped = 0;
+      let nextUrl = null;
       const legacyReviewTableIds = [...(rawObj.legacyReviewTableIds || [])];
       let sentSoFar = 0;
 
@@ -336,6 +343,9 @@
         totalImported += chunkStats.imported;
         totalDuplicates += chunkStats.duplicates;
         backendSkipped += chunkStats.skipped;
+        if (!nextUrl && chunkStats.nextUrl) {
+          nextUrl = chunkStats.nextUrl;
+        }
         legacyReviewTableIds.push(...chunkStats.legacyReviewTableIds);
 
         sentSoFar += chunk.length;
@@ -361,6 +371,7 @@
           scraped: totalScraped,
           missingTableId,
           legacyReviewTableIds,
+          ...(nextUrl ? { nextUrl } : {}),
           ...(rawObj.playerStats !== undefined ? { playerStats: rawObj.playerStats } : {}),
         },
       };
