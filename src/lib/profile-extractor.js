@@ -1,0 +1,351 @@
+// Unified shop profile extractor (BGM-1483).
+// Loaded via manifest.json / chrome.scripting.executeScript before
+// content-script.js, catalog-badges.js, and wishlist-badge.js, and via
+// CommonJS require() in Jest unit tests.
+(function (global) {
+  if (global.ProfileExtractor) {
+    if (typeof module !== 'undefined' && module.exports) {
+      module.exports = global.ProfileExtractor;
+    }
+    return;
+  }
+
+  function walkPath(obj, path) {
+    if (!path || typeof path !== 'string' || obj == null) return undefined;
+    const parts = path.split('.');
+    let cur = obj;
+    for (const part of parts) {
+      const m = part.match(/^([^[\]]*)((?:\[\d+\])*)$/);
+      if (!m || (!m[1] && !m[2])) return undefined;
+      if (m[1]) {
+        cur = cur == null ? undefined : cur[m[1]];
+      }
+      if (m[2]) {
+        const indexes = m[2].match(/\d+/g) || [];
+        for (const idx of indexes) {
+          if (!Array.isArray(cur)) return undefined;
+          cur = cur[parseInt(idx, 10)];
+        }
+      }
+      if (cur === undefined) return undefined;
+    }
+    return cur;
+  }
+
+  function findReactReduxState(rootDoc = typeof document !== 'undefined' ? document : null) {
+    if (!rootDoc || typeof rootDoc.getElementById !== 'function') return null;
+    const root = rootDoc.getElementById('__next');
+    if (!root) return null;
+    const fiberKey = Object.keys(root).find(
+      (k) => k.startsWith('__reactFiber') || k.startsWith('__reactInternalInstance')
+    );
+    if (!fiberKey) return null;
+    let fiber = root[fiberKey];
+    for (let i = 0; fiber && i < 200; i++, fiber = fiber.return) {
+      const store =
+        fiber.memoizedProps?.store ||
+        fiber.pendingProps?.store ||
+        fiber.memoizedProps?.value?.store ||
+        fiber.pendingProps?.value?.store;
+      if (store && typeof store.getState === 'function') {
+        return store.getState();
+      }
+    }
+    return null;
+  }
+
+  function cleanGameTitle(rawName, cleanupConfig) {
+    if (!cleanupConfig || typeof rawName !== 'string') return rawName;
+    let cleaned = rawName;
+    // Strip suffix before prefix so a trailing descriptor ("Ark Nova - de 2 à 4 joueurs")
+    // is removed before prefix matching ("Publisher - ...") can swallow the game title.
+    if (cleanupConfig.strip_suffix_pattern) {
+      cleaned = cleaned.replace(new RegExp(cleanupConfig.strip_suffix_pattern), '');
+    }
+    if (cleanupConfig.strip_prefix_pattern) {
+      cleaned = cleaned.replace(new RegExp(cleanupConfig.strip_prefix_pattern), '');
+    }
+    return cleaned.trim();
+  }
+
+  function formatPrice(value, currency) {
+    if (value == null || value === '') return null;
+    return currency ? `${value} ${currency}` : String(value);
+  }
+
+  function getImageUrl(img) {
+    if (!img) return null;
+    const hasAttrFn = typeof img.getAttribute === 'function';
+    const srcAttr = hasAttrFn ? img.getAttribute('src') : img.src;
+    const src = srcAttr ? img.src || srcAttr : '';
+    const lazy = hasAttrFn
+      ? img.getAttribute('data-src') ||
+        img.getAttribute('data-lazy-src') ||
+        (img.getAttribute('srcset') || '').split(',')[0].trim().split(/\s+/)[0]
+      : '';
+    return src || lazy || null;
+  }
+
+  function compileRegexList(patterns) {
+    if (!Array.isArray(patterns) || patterns.length === 0) return [];
+    return patterns.map((pat) => new RegExp(pat));
+  }
+
+  function compileFilterConfig(filters = {}, options = {}) {
+    return {
+      shouldTrim: filters.trim !== false,
+      excludeRegexes: compileRegexList(filters.exclude),
+      includeRegexes: compileRegexList(filters.include),
+      shouldDedupe:
+        options.deduplicate !== undefined ? options.deduplicate : filters.deduplicate !== false,
+    };
+  }
+
+  function acceptName(rawName, cleanup, filterCfg, seen) {
+    if (typeof rawName !== 'string') return null;
+    const cleaned = cleanGameTitle(rawName, cleanup);
+    const name = filterCfg.shouldTrim ? cleaned.trim() : cleaned;
+    if (!name) return null;
+    if (filterCfg.excludeRegexes.some((re) => re.test(name))) return null;
+    if (
+      filterCfg.includeRegexes.length > 0 &&
+      !filterCfg.includeRegexes.some((re) => re.test(name))
+    ) {
+      return null;
+    }
+    if (filterCfg.shouldDedupe) {
+      if (seen.has(name)) return null;
+      seen.add(name);
+    }
+    return name;
+  }
+
+  function resolveNextDataState(rootDoc, itemsPaths, { silent = false } = {}) {
+    const script = rootDoc.getElementById('__NEXT_DATA__');
+    let data = null;
+
+    if (!script) {
+      if (!silent) console.warn('__NEXT_DATA__ script tag not found');
+    } else {
+      try {
+        data = JSON.parse(script.textContent || '');
+      } catch (e) {
+        if (!silent) console.error('Failed to parse __NEXT_DATA__:', e);
+        data = null;
+      }
+    }
+
+    const hasItems = data != null && itemsPaths.some((p) => Array.isArray(walkPath(data, p)));
+    if (!hasItems) {
+      const reduxState = findReactReduxState(rootDoc);
+      if (reduxState) {
+        // Wrap to preserve the 'props.initialState.*' path convention.
+        data = { props: { initialState: reduxState } };
+      }
+    }
+
+    return data;
+  }
+
+  function extractFromNextData(rootDoc, profile, options = {}) {
+    const cfg = profile.next_data;
+    if (!cfg || !cfg.items_path) {
+      console.error('Pattern data_source=next_data requires next_data.items_path');
+      return [];
+    }
+
+    const itemsPaths = Array.isArray(cfg.items_path) ? cfg.items_path : [cfg.items_path];
+    const data = resolveNextDataState(rootDoc, itemsPaths);
+    if (!data) return [];
+
+    const fields = cfg.fields || {};
+    const cleanup = cfg.name_cleanup || profile.name_cleanup || null;
+    const filterCfg = compileFilterConfig(profile.filters, options);
+    const seen = new Set();
+    const results = [];
+
+    for (const itemsPath of itemsPaths) {
+      const items = walkPath(data, itemsPath);
+      if (!Array.isArray(items)) continue;
+
+      for (const item of items) {
+        const rawName = fields.name ? walkPath(item, fields.name) : null;
+        const name = acceptName(rawName, cleanup, filterCfg, seen);
+        if (!name) continue;
+
+        const currency = fields.currency ? walkPath(item, fields.currency) : null;
+        const price = fields.price ? formatPrice(walkPath(item, fields.price), currency) : null;
+        const sale_price = fields.sale_price
+          ? formatPrice(walkPath(item, fields.sale_price), currency)
+          : null;
+        const image = fields.image ? walkPath(item, fields.image) : null;
+
+        const record = {
+          name,
+          image: image || null,
+          price: price || null,
+          sale_price: sale_price || null,
+        };
+        if (options.includeRawName) {
+          record.rawName = rawName;
+        }
+        results.push(record);
+      }
+    }
+
+    return results;
+  }
+
+  function extractBggId(card, rootDoc, bggSelector) {
+    if (!bggSelector) return null;
+    const bggEl = card.querySelector(bggSelector) || rootDoc.querySelector(bggSelector);
+    if (!bggEl) return null;
+    const href =
+      bggEl.href ||
+      (typeof bggEl.getAttribute === 'function' ? bggEl.getAttribute('href') : '') ||
+      '';
+    const m = href.match(/\/boardgame\/(\d+)/);
+    return m ? parseInt(m[1], 10) : null;
+  }
+
+  function extractFromCards(rootDoc, profile, options = {}) {
+    const cards = rootDoc.querySelectorAll(profile.card_selector);
+    const filterCfg = compileFilterConfig(profile.filters, options);
+    const seen = new Set();
+    const results = [];
+
+    for (const card of cards) {
+      const nameEl = card.querySelector(profile.selector);
+      const name = acceptName(
+        nameEl ? nameEl.textContent : null,
+        profile.name_cleanup,
+        filterCfg,
+        seen
+      );
+      if (!name) continue;
+
+      const imgRoot = profile.image_in_previous_sibling ? card.previousElementSibling : card;
+      const imgEl =
+        profile.image_selector && imgRoot ? imgRoot.querySelector(profile.image_selector) : null;
+      const image = getImageUrl(imgEl);
+
+      const priceEl = profile.price_selector ? card.querySelector(profile.price_selector) : null;
+      const priceText = priceEl ? priceEl.textContent.trim() : null;
+      const price = cleanGameTitle(priceText, profile.price_cleanup);
+
+      const salePriceEl = profile.sale_price_selector
+        ? card.querySelector(profile.sale_price_selector)
+        : null;
+      const sale_price = salePriceEl ? salePriceEl.textContent.trim() : null;
+
+      const bgg_id = extractBggId(card, rootDoc, profile.bgg_id_selector);
+
+      const record = {
+        name,
+        image: image || null,
+        price: price || null,
+        sale_price: sale_price || null,
+        bgg_id: bgg_id || null,
+      };
+      if (options.includeElements) {
+        record.element = card;
+        record.titleElement = nameEl;
+        record.imageElement = imgEl || null;
+      }
+      results.push(record);
+    }
+
+    return results;
+  }
+
+  function extractFlatNames(rootDoc, profile, options = {}) {
+    const elements = rootDoc.querySelectorAll(profile.selector);
+    const filterCfg = compileFilterConfig(profile.filters, options);
+    const seen = new Set();
+    const results = [];
+
+    for (const el of elements) {
+      const name = acceptName(el.textContent, profile.name_cleanup, filterCfg, seen);
+      if (!name) continue;
+
+      const record = { name };
+      if (options.includeElements) {
+        record.element = el;
+        record.titleElement = el;
+      }
+      results.push(record);
+    }
+
+    return results;
+  }
+
+  function extractShopItems(rootDoc, profile, options = {}) {
+    if (!rootDoc || !profile) return [];
+
+    try {
+      if (profile.data_source === 'next_data') {
+        return extractFromNextData(rootDoc, profile, options);
+      }
+
+      if (!profile.selector) {
+        console.error('Pattern missing selector:', profile);
+        return [];
+      }
+
+      if (profile.card_selector) {
+        return extractFromCards(rootDoc, profile, options);
+      }
+
+      return extractFlatNames(rootDoc, profile, options);
+    } catch (error) {
+      console.error('Error extracting games:', error);
+      return [];
+    }
+  }
+
+  function extractPageNames(rootDoc, profile) {
+    return extractShopItems(rootDoc, profile).map((item) => item.name);
+  }
+
+  function countShopItems(rootDoc, profile) {
+    if (!rootDoc || !profile) return 0;
+
+    try {
+      if (profile.data_source === 'next_data') {
+        const itemsPath = profile.next_data?.items_path;
+        if (!itemsPath) return 0;
+        const paths = Array.isArray(itemsPath) ? itemsPath : [itemsPath];
+        const data = resolveNextDataState(rootDoc, paths, { silent: true });
+        if (!data) return 0;
+        let total = 0;
+        for (const p of paths) {
+          const items = walkPath(data, p);
+          if (Array.isArray(items)) total += items.length;
+        }
+        return total;
+      }
+
+      const selector = profile.card_selector || profile.selector;
+      if (!selector) return 0;
+      return rootDoc.querySelectorAll(selector).length;
+    } catch (error) {
+      console.error('Error counting shop items:', error);
+      return 0;
+    }
+  }
+
+  const ProfileExtractor = {
+    walkPath,
+    findReactReduxState,
+    cleanGameTitle,
+    extractShopItems,
+    extractPageNames,
+    countShopItems,
+  };
+
+  global.ProfileExtractor = ProfileExtractor;
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = ProfileExtractor;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : window);

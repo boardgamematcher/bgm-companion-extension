@@ -20,6 +20,7 @@ export default [
         pickDisplayRating: 'readonly',
         formatVoteCount: 'readonly',
         PatternMatcher: 'writable',
+        ProfileExtractor: 'readonly',
         BgmClient: 'readonly',
         createBgmClient: 'readonly',
         YucataMapper: 'writable',

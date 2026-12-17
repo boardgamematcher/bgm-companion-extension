@@ -37,24 +37,16 @@
     norm: normalizeName(item.title),
   }));
 
-  const applyCleanup = buildCleanupFn(pattern.name_cleanup);
-
   function scanAndBadge() {
-    // Build the selector: when a card_selector is present use the inner title
-    // selector so we match the per-card element, not random page text.
-    const titleSelector = pattern.card_selector
-      ? `${pattern.card_selector} ${pattern.selector}`
-      : pattern.selector;
-
-    const elements = document.querySelectorAll(titleSelector);
-    for (const el of elements) {
+    const items = ProfileExtractor.extractShopItems(document, pattern, {
+      includeElements: true,
+      deduplicate: false,
+    });
+    for (const { name, titleElement: el } of items) {
       // Skip if we already injected a badge for this element
-      if (el.dataset.bgmBadgeDone) continue;
+      if (!el || el.dataset.bgmBadgeDone) continue;
 
-      const text = el.textContent.trim();
-      if (!text) continue;
-
-      const pageNorm = normalizeName(applyCleanup(text));
+      const pageNorm = normalizeName(name);
       const match = normalized.find((item) => pageNorm === item.norm);
       if (!match) continue;
 
@@ -81,16 +73,3 @@
   });
   observer.observe(document.body, { childList: true, subtree: true });
 })();
-
-function buildCleanupFn(cleanup) {
-  if (!cleanup) return (name) => name;
-  const prefixRe = cleanup.strip_prefix_pattern ? new RegExp(cleanup.strip_prefix_pattern) : null;
-  const suffixRe = cleanup.strip_suffix_pattern ? new RegExp(cleanup.strip_suffix_pattern) : null;
-  return (name) => {
-    if (typeof name !== 'string') return name;
-    let cleaned = name;
-    if (prefixRe) cleaned = cleaned.replace(prefixRe, '');
-    if (suffixRe) cleaned = cleaned.replace(suffixRe, '');
-    return cleaned.trim();
-  };
-}
