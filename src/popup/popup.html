@@ -129,8 +129,12 @@
                   </svg>
                 </div>
                 <div class="ext-strip-body">
-                  <div class="ext-strip-title">Shop scanner</div>
-                  <div class="ext-strip-sub" id="strip-shop-sub">
+                  <div class="ext-strip-title" data-i18n="popupShopScannerTitle">Shop scanner</div>
+                  <div
+                    class="ext-strip-sub"
+                    id="strip-shop-sub"
+                    data-i18n="popupShopScannerIdleSub"
+                  >
                     Visit a supported shop to activate
                   </div>
                 </div>
@@ -178,7 +182,7 @@
                   </svg>
                 </div>
                 <div class="ext-strip-body">
-                  <div class="ext-strip-title">Play history</div>
+                  <div class="ext-strip-title" data-i18n="popupPlayHistoryTitle">Play history</div>
                   <div class="ext-strip-sub">BGA · BGG · Yucata · Tabletopia · Ludopedia</div>
                 </div>
               </div>
@@ -203,7 +207,9 @@
                   >
                 </div>
                 <div class="bga-teaser-row" id="bgaTeaserRow" style="display: none">
-                  <span class="bga-teaser-blurred">42 plays &middot; 68% win rate</span>
+                  <span class="bga-teaser-blurred" data-i18n="popupBgaTeaserPreview"
+                    >42 plays &middot; 68% win rate</span
+                  >
                   <a
                     id="bgaTeaserSignin"
                     class="feature-link"
@@ -215,15 +221,15 @@
                 <button id="bgaImportBtn" class="btn-primary" data-i18n="popupBgaButton">
                   Import BGA Plays
                 </button>
+                <div id="bgaStatus" class="import-status"></div>
                 <a
                   id="bgaSigninCta"
-                  class="btn-outline bga-signin-cta"
+                  class="btn-primary bga-signin-cta"
                   href="#"
                   target="_blank"
                   rel="noopener"
                   style="display: none"
                 ></a>
-                <div id="bgaStatus" class="import-status"></div>
                 <a
                   id="bgaPostImportCta"
                   class="btn-primary post-import-cta"
@@ -243,15 +249,15 @@
                 <button id="yucataImportBtn" class="btn-primary" data-i18n="popupYucataButton">
                   Import Yucata Plays
                 </button>
+                <div id="yucataStatus" class="import-status"></div>
                 <a
                   id="yucataSigninCta"
-                  class="btn-outline bga-signin-cta"
+                  class="btn-primary bga-signin-cta"
                   href="#"
                   target="_blank"
                   rel="noopener"
                   style="display: none"
                 ></a>
-                <div id="yucataStatus" class="import-status"></div>
                 <a
                   id="yucataPostImportCta"
                   class="btn-primary post-import-cta"
@@ -271,15 +277,15 @@
                 <button id="bggImportBtn" class="btn-primary" data-i18n="popupBggButton">
                   Import BGG Plays
                 </button>
+                <div id="bggStatus" class="import-status"></div>
                 <a
                   id="bggSigninCta"
-                  class="btn-outline bga-signin-cta"
+                  class="btn-primary bga-signin-cta"
                   href="#"
                   target="_blank"
                   rel="noopener"
                   style="display: none"
                 ></a>
-                <div id="bggStatus" class="import-status"></div>
                 <a
                   id="bggPostImportCta"
                   class="btn-primary post-import-cta"
@@ -303,15 +309,15 @@
                 >
                   Import Tabletopia Plays
                 </button>
+                <div id="tabletopiaStatus" class="import-status"></div>
                 <a
                   id="tabletopiaSigninCta"
-                  class="btn-outline bga-signin-cta"
+                  class="btn-primary bga-signin-cta"
                   href="#"
                   target="_blank"
                   rel="noopener"
                   style="display: none"
                 ></a>
-                <div id="tabletopiaStatus" class="import-status"></div>
                 <a
                   id="tabletopiaPostImportCta"
                   class="btn-primary post-import-cta"
@@ -335,15 +341,15 @@
                 >
                   Import Ludopedia Plays
                 </button>
+                <div id="ludopediaStatus" class="import-status"></div>
                 <a
                   id="ludopediaSigninCta"
-                  class="btn-outline bga-signin-cta"
+                  class="btn-primary bga-signin-cta"
                   href="#"
                   target="_blank"
                   rel="noopener"
                   style="display: none"
                 ></a>
-                <div id="ludopediaStatus" class="import-status"></div>
                 <a
                   id="ludopediaPostImportCta"
                   class="btn-primary post-import-cta"
@@ -426,7 +432,14 @@
                 <div class="col-chips-section-label" data-i18n="popupCollSaveAs">Save as</div>
                 <div class="col-chips" id="col-chips"></div>
               </div>
-              <div class="wl-loading" id="wl-loading" style="display: none">Searching…</div>
+              <div
+                class="wl-loading"
+                id="wl-loading"
+                style="display: none"
+                data-i18n="popupSearching"
+              >
+                Searching…
+              </div>
 
               <!-- Search results list -->
               <div id="wl-search-view">
@@ -441,11 +454,23 @@
               <!-- Game detail card (shown after selection) -->
               <div id="gd-card" style="display: none">
                 <div class="gd-nav" id="gd-nav">
-                  <button class="gd-nav-btn" id="gd-prev" aria-label="Previous game" disabled>
+                  <button
+                    class="gd-nav-btn"
+                    id="gd-prev"
+                    aria-label="Previous game"
+                    data-i18n-aria="popupPrevGame"
+                    disabled
+                  >
                     &#8592;
                   </button>
                   <span class="gd-nav-pos" id="gd-nav-pos"></span>
-                  <button class="gd-nav-btn" id="gd-next" aria-label="Next game" disabled>
+                  <button
+                    class="gd-nav-btn"
+                    id="gd-next"
+                    aria-label="Next game"
+                    data-i18n-aria="popupNextGame"
+                    disabled
+                  >
                     &#8594;
                   </button>
                 </div>
@@ -905,7 +930,7 @@
               <line x1="12" y1="15" x2="12" y2="3" />
             </svg>
           </span>
-          <span>Extract</span>
+          <span data-i18n="popupTabExtract">Extract</span>
           <span class="bn-dot"></span>
         </button>
         <button class="bn-item" id="bn-games">
@@ -967,7 +992,7 @@
               <circle cx="19" cy="12" r="1.5" />
             </svg>
           </span>
-          <span>More</span>
+          <span data-i18n="popupTabMore">More</span>
         </button>
       </nav>
 

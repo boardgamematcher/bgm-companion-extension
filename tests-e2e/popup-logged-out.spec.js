@@ -84,7 +84,8 @@ test('BGA page: clicking import while logged out shows BGM sign-in CTA', async (
   await popup.click('#bgaImportBtn');
   // The import handler detects no currentUser and surfaces the sign-in CTA
   await expect(popup.locator('#bgaSigninCta')).toBeVisible({ timeout: 3000 });
-  await expect(popup.locator('#bgaStatus')).toContainText(/sign in|BGM/i);
+  await expect(popup.locator('#bgaStatus')).toHaveClass(/is-error/);
+  await expect(popup.locator('#bgaStatus')).toContainText(/sign in|BGM|BoardGameMatcher/i);
 });
 
 test('BGG page: clicking import while logged out shows BGM sign-in CTA', async ({

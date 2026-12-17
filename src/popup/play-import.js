@@ -172,7 +172,7 @@
 
       cta = doc.createElement('a');
       cta.id = desc.signinCtaId;
-      cta.className = 'btn-outline bga-signin-cta';
+      cta.className = 'btn-primary bga-signin-cta';
       cta.href = '#';
       cta.target = '_blank';
       cta.rel = 'noopener';
@@ -180,7 +180,7 @@
 
       const statusEl = getStatusEl(desc);
       if (statusEl && statusEl.parentNode === panel) {
-        panel.insertBefore(cta, statusEl);
+        statusEl.insertAdjacentElement('afterend', cta);
       } else {
         panel.appendChild(cta);
       }
@@ -191,14 +191,30 @@
       if (!doc || !desc.signinCtaId) return;
       const cta = doc.getElementById(desc.signinCtaId);
       if (cta) cta.style.display = 'none';
+      const importBtn = desc.buttonId ? doc.getElementById(desc.buttonId) : null;
+      if (importBtn) {
+        importBtn.classList.remove('btn-outline');
+        importBtn.classList.add('btn-primary');
+      }
     }
 
     function showSigninCta(desc, label, url) {
       const cta = ensureSigninCta(desc);
       if (!cta) return;
+      cta.classList.remove('btn-outline');
+      cta.classList.add('btn-primary');
       cta.textContent = label;
       cta.href = url;
       cta.style.display = '';
+      const importBtn = desc.buttonId ? doc.getElementById(desc.buttonId) : null;
+      if (importBtn) {
+        importBtn.classList.remove('btn-primary');
+        importBtn.classList.add('btn-outline');
+      }
+      if (desc.id === 'bga') {
+        const teaser = doc.getElementById('bgaTeaserRow');
+        if (teaser) teaser.style.display = 'none';
+      }
     }
 
     function sanitizeNextPath(nextUrl) {

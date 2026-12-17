@@ -79,7 +79,7 @@ test('quick links include the shared Want to play page', async ({ context, exten
   await expect(popup.locator('#dash-link-collections')).toBeVisible();
   await expect(popup.locator('#dash-link-wishlist')).toBeVisible();
   const wantToPlay = popup.locator('#dash-link-want-to-play');
-  await expect(wantToPlay).toHaveText('Want to play');
+  await expect(wantToPlay).toHaveText(/Want to play|Je veux jouer/);
   await expect(wantToPlay).toHaveAttribute(
     'data-href',
     /^https:\/\/boardgamematcher\.com\/collections\/me\/want-to-play(?:\?|$)/

@@ -9,11 +9,24 @@
     return;
   }
 
+  function tr(key, subs, fallback) {
+    try {
+      const msg =
+        typeof chrome !== 'undefined' && chrome.i18n && typeof chrome.i18n.getMessage === 'function'
+          ? chrome.i18n.getMessage(key, subs)
+          : '';
+      if (msg) return msg;
+    } catch (_) {
+      // ignore
+    }
+    return fallback;
+  }
+
   const COLLECTION_PILLS = [
-    { type: 'wishlist', label: '★ Wishlist' },
-    { type: 'wanttoplay', label: '▷ Want to play' },
-    { type: 'own', label: '✓ Own' },
-    { type: 'played', label: '● Played' },
+    { type: 'wishlist', key: 'cardWishlist', fallback: '★ Wishlist' },
+    { type: 'wanttoplay', key: 'cardWantToPlay', fallback: '▷ Want to play' },
+    { type: 'own', key: 'cardOwn', fallback: '✓ Own' },
+    { type: 'played', key: 'cardPlayed', fallback: '● Played' },
   ];
 
   const VARIANTS = {
@@ -180,14 +193,14 @@
     if (bggRating == null) return '';
 
     const votesLabel = rating.formatVoteCount(game.users_rated);
-    const votesSuffix = votesLabel ? ` · ${votesLabel} votes` : '';
+    const votesSuffix = votesLabel ? tr('cardVotes', [votesLabel], ` · ${votesLabel} votes`) : '';
     const fillPct = rating.ratingFillPercent(bggRating);
     const tier = rating.ratingTier(bggRating);
     const denomCls = v.ratingDenomClass ? ` class="${v.ratingDenomClass}"` : '';
     const denomHtml = `<${v.ratingDenomTag}${denomCls}>/5</${v.ratingDenomTag}>`;
 
     const starsAndVal = `
-      <div class="${v.starsWrapClass}" aria-label="${bggRating.toFixed(1)} out of 5">
+      <div class="${v.starsWrapClass}" aria-label="${escapeAttr(tr('cardOutOf5', [bggRating.toFixed(1)], `${bggRating.toFixed(1)} out of 5`))}">
         <span class="${v.starsEmptyClass}">★★★★★</span>
         <span class="${v.starsFillClass}" style="width:${fillPct}%">★★★★★</span>
       </div>
@@ -239,8 +252,9 @@
         ${ratingHtml}
       `;
 
-    const pillsHtml = COLLECTION_PILLS.map(({ type, label }) => {
+    const pillsHtml = COLLECTION_PILLS.map(({ type, key, fallback }) => {
       const activeCls = activeTypes.has(type) ? ` ${v.pillActiveClass}` : '';
+      const label = escapeHtml(tr(key, [], fallback));
       return `<button type="button" class="${v.pillClass}${activeCls}" data-type="${type}">${label}</button>`;
     }).join('');
 
@@ -260,7 +274,7 @@
       <a class="${v.linkClass}"
          href="${escapeAttr(gameUrl)}"
          target="_blank" rel="noopener noreferrer">
-        Open on BoardGameMatcher →
+        ${escapeHtml(tr('cardOpenOnBgm', [], 'Open on BoardGameMatcher →'))}
       </a>
     `;
     const reviewLinkHtml = showReviewLink
@@ -268,7 +282,7 @@
         <a class="${v.reviewLinkClass}"
            href="${escapeAttr(gameUrl)}#write-review"
            target="_blank" rel="noopener noreferrer">
-          Write a review
+          ${escapeHtml(tr('cardWriteReview', [], 'Write a review'))}
         </a>
       `
       : '';
@@ -277,7 +291,7 @@
       ${infoHtml}
       <div class="${v.pillsWrapClass}">${pillsHtml}</div>
       <div class="${v.myRatingWrapClass}">
-        <span class="${v.myRatingLabelClass}">Your rating</span>
+        <span class="${v.myRatingLabelClass}">${escapeHtml(tr('cardYourRating', [], 'Your rating'))}</span>
         <div class="${v.myStarsClass}" role="group">${myStarsHtml}</div>
       </div>
     `;

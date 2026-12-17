@@ -29,7 +29,7 @@ test('refresh shop profiles fetches a fresh copy and reports success', async ({
   await page.click('button[data-tab="notifications"]');
 
   await page.click('#refresh-profiles-btn');
-  await expect(page.locator('#refresh-profiles-status')).toHaveText(/up to date/i, {
+  await expect(page.locator('#refresh-profiles-status')).toHaveText(/up to date|à jour/i, {
     timeout: 8000,
   });
 
@@ -56,7 +56,7 @@ test('refresh reports failure when GitHub is unreachable and keeps working', asy
   await page.click('button[data-tab="notifications"]');
 
   await page.click('#refresh-profiles-btn');
-  await expect(page.locator('#refresh-profiles-status')).toHaveText(/could not reach github/i, {
+  await expect(page.locator('#refresh-profiles-status')).toHaveText(/could not reach github|github est injoignable/i, {
     timeout: 8000,
   });
   await expect(page.locator('#refresh-profiles-btn')).toBeEnabled();

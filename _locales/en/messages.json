@@ -1219,8 +1219,7 @@
     "description": "More tab row — jumps to the Extract tab and highlights the play-import strip."
   },
   "moreImportPlaysSub": {
-    "message": "BGA · BGG · Yucata · 3 more",
-    "description": "Subtitle for the Import-your-plays row, listing supported play-import platforms."
+    "message": "BGA · BGG · Yucata · Tabletopia · Ludopedia"
   },
   "moreCustomPatterns": {
     "message": "Custom shop patterns",
@@ -1346,5 +1345,132 @@
   },
   "importPostRateMatchesCta": {
     "message": "Rate & see your matches on BGM →"
+  },
+  "popupShopScannerTitle": {
+    "message": "Shop scanner"
+  },
+  "popupShopScannerIdleSub": {
+    "message": "Visit a supported shop to activate"
+  },
+  "popupPlayHistoryTitle": {
+    "message": "Play history"
+  },
+  "popupBgaTeaserPreview": {
+    "message": "42 plays · 68% win rate"
+  },
+  "popupSearching": {
+    "message": "Searching…"
+  },
+  "popupPrevGame": {
+    "message": "Previous game"
+  },
+  "popupNextGame": {
+    "message": "Next game"
+  },
+  "popupVersionOpenSource": {
+    "message": "BGM Companion · open source"
+  },
+  "popupVersionTagged": {
+    "message": "BGM Companion v$VERSION$ · open source",
+    "placeholders": {
+      "VERSION": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupTabExtract": {
+    "message": "Extract"
+  },
+  "popupTabMore": {
+    "message": "More"
+  },
+  "popupScanPageProgress": {
+    "message": "Page $PAGE$…",
+    "placeholders": {
+      "PAGE": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupScanPageFound": {
+    "message": "Page $PAGE$ — $COUNT$ game(s) found",
+    "placeholders": {
+      "PAGE": {
+        "content": "$1"
+      },
+      "COUNT": {
+        "content": "$2"
+      }
+    }
+  },
+  "popupScanNoGames": {
+    "message": "No games found across pages"
+  },
+  "cardWishlist": {
+    "message": "★ Wishlist"
+  },
+  "cardWantToPlay": {
+    "message": "▷ Want to play"
+  },
+  "cardOwn": {
+    "message": "✓ Own"
+  },
+  "cardPlayed": {
+    "message": "● Played"
+  },
+  "cardVotes": {
+    "message": " · $COUNT$ votes",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "cardOutOf5": {
+    "message": "$RATING$ out of 5",
+    "placeholders": {
+      "RATING": {
+        "content": "$1"
+      }
+    }
+  },
+  "cardOpenOnBgm": {
+    "message": "Open on BoardGameMatcher →"
+  },
+  "cardWriteReview": {
+    "message": "Write a review"
+  },
+  "cardYourRating": {
+    "message": "Your rating"
+  },
+  "cardLoading": {
+    "message": "Loading…"
+  },
+  "cardDismiss": {
+    "message": "Dismiss"
+  },
+  "ratingTierOutstanding": {
+    "message": "Outstanding"
+  },
+  "ratingTierExcellent": {
+    "message": "Excellent"
+  },
+  "ratingTierVeryGood": {
+    "message": "Very good"
+  },
+  "ratingTierGood": {
+    "message": "Good"
+  },
+  "ratingTierSolid": {
+    "message": "Solid"
+  },
+  "ratingTierMixed": {
+    "message": "Mixed"
+  },
+  "ratingTierBelowAverage": {
+    "message": "Below average"
+  },
+  "ratingTierPoor": {
+    "message": "Poor"
   }
 }
