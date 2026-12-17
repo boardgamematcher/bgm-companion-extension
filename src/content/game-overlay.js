@@ -1,19 +1,6 @@
 // BGM Game Overlay — BGM-976
 // Injects a personal game status card on supported retailer product detail pages.
 
-const BGM_BASE_URL = 'https://boardgamematcher.com';
-const GAME_PATH_SEGMENTS = { en: 'game', fr: 'jeu', de: 'spiel', es: 'juego', it: 'gioco' };
-
-function localizedGameUrl(slug) {
-  const lang = (chrome.i18n.getUILanguage() || 'en').split('-')[0];
-  const segment = GAME_PATH_SEGMENTS[lang] || 'game';
-  const prefix = lang !== 'en' ? `/${lang}` : '';
-  return (
-    `${BGM_BASE_URL}${prefix}/${segment}/${encodeURIComponent(slug)}` +
-    `?utm_source=extension&utm_medium=overlay&utm_campaign=retailer-overlay`
-  );
-}
-
 // Normalize a community rating to the 0–5 display scale. Values > 5 are
 // treated as legacy 0–10 and halved (resilient if the API ever returns
 // the pre-BGM-1200 scale).
@@ -76,6 +63,7 @@ function showOverlayError(overlay, code) {
 
 (async function bgmGameOverlay() {
   if (typeof chrome === 'undefined' || !chrome.runtime) return;
+  await BgmClient.getBaseUrl().catch(() => {});
 
   // ── Per-site adapters ─────────────────────────────────────────────────────
   // Each adapter: { isProductPage(): bool, extractTitle(): string | null }
@@ -215,7 +203,7 @@ function showOverlayError(overlay, code) {
   overlay.id = 'bgm-overlay';
   overlay.innerHTML = `
     <div class="bgm-overlay-header">
-      <a class="bgm-overlay-brand" href="https://boardgamematcher.com" target="_blank" rel="noopener noreferrer">
+      <a class="bgm-overlay-brand" href="${escapeAttr(BgmClient.bgmUrl('/'))}" target="_blank" rel="noopener noreferrer">
         <div class="bgm-overlay-logo">BGM</div>
         <span class="bgm-overlay-title">BoardGameMatcher</span>
       </a>
@@ -337,12 +325,12 @@ function showOverlayError(overlay, code) {
     </div>
     <div class="bgm-overlay-footer">
       <a class="bgm-overlay-open-link"
-         href="${localizedGameUrl(game.slug)}"
+         href="${escapeAttr(BgmClient.gameUrl(game.slug))}"
          target="_blank" rel="noopener noreferrer">
         Open on BoardGameMatcher →
       </a>
       <a class="bgm-overlay-write-review"
-         href="${localizedGameUrl(game.slug)}#write-review"
+         href="${escapeAttr(BgmClient.gameUrl(game.slug))}#write-review"
          target="_blank" rel="noopener noreferrer">
         Write a review
       </a>
@@ -433,7 +421,7 @@ function showOverlayError(overlay, code) {
           if (res?.status === 401) {
             // Not logged into BGM — open the game page so the user can log in and rate
             chrome.runtime
-              .sendMessage({ action: 'openTab', url: localizedGameUrl(game.slug) })
+              .sendMessage({ action: 'openTab', url: BgmClient.gameUrl(game.slug) })
               .catch(() => {});
           }
         }

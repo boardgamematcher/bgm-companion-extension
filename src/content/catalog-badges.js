@@ -7,6 +7,7 @@
 
 (async function bgmCatalogBadges() {
   if (typeof chrome === 'undefined' || !chrome.runtime) return;
+  await BgmClient.getBaseUrl().catch(() => {});
 
   // Get the matched pattern (for name cleanup config)
   let pattern;
@@ -271,18 +272,6 @@ function esc(s) {
     .replace(/"/g, '&quot;');
 }
 
-// ── Localized BGM URL ─────────────────────────────────────────────────────
-
-const BGM_BASE = 'https://boardgamematcher.com';
-const GAME_SEGMENTS = { en: 'game', fr: 'jeu', de: 'spiel', es: 'juego', it: 'gioco' };
-
-function localizedGameUrl(slug) {
-  const lang = (chrome.i18n?.getUILanguage() || 'en').split('-')[0];
-  const seg = GAME_SEGMENTS[lang] || 'game';
-  const prefix = lang !== 'en' ? `/${lang}` : '';
-  return `${BGM_BASE}${prefix}/${seg}/${encodeURIComponent(slug)}?utm_source=extension&utm_medium=catalog-badge&utm_campaign=catalog-badge`;
-}
-
 // ── Rating helpers ─────────────────────────────────────────────────────────
 
 function normBgg(r) {
@@ -415,7 +404,7 @@ function renderGame(tooltip, { game, collectionTypes, userRating, coverInjected 
       <span class="bgm-ct-my-rating-label">Your rating</span>
       <div class="bgm-ct-my-stars">${myStarsHtml}</div>
     </div>
-    <a class="bgm-ct-link" href="${esc(localizedGameUrl(game.slug))}" target="_blank" rel="noopener noreferrer">Open on BoardGameMatcher →</a>
+    <a class="bgm-ct-link" href="${esc(BgmClient.gameUrl(game.slug))}" target="_blank" rel="noopener noreferrer">Open on BoardGameMatcher →</a>
   `;
 
   // Collection pill toggles
@@ -477,7 +466,7 @@ function renderGame(tooltip, { game, collectionTypes, userRating, coverInjected 
           applyStars(prev);
           if (res?.status === 401) {
             chrome.runtime
-              .sendMessage({ action: 'openTab', url: localizedGameUrl(game.slug) })
+              .sendMessage({ action: 'openTab', url: BgmClient.gameUrl(game.slug) })
               .catch(() => {});
           }
         }
@@ -530,7 +519,7 @@ function createInlineRating(game) {
     rating != null
       ? `<span class="bgm-cat-inline-rating">★ ${rating.toFixed(1)}<small>/5</small></span>`
       : `<span class="bgm-cat-inline-rating bgm-cat-inline-none">BGM</span>`;
-  el.innerHTML = `${ratingHtml}<a class="bgm-cat-inline-link" href="${esc(localizedGameUrl(game.slug))}" target="_blank" rel="noopener noreferrer">${esc(msg('catalogSeeMore', 'See more on BGM'))} →</a>`;
+  el.innerHTML = `${ratingHtml}<a class="bgm-cat-inline-link" href="${esc(BgmClient.gameUrl(game.slug))}" target="_blank" rel="noopener noreferrer">${esc(msg('catalogSeeMore', 'See more on BGM'))} →</a>`;
   // Bypass host-page link hijacking (same as the tooltip link)
   el.querySelector('a').addEventListener(
     'click',

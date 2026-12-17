@@ -20,6 +20,14 @@ export const test = base.extend({
         '--no-default-browser-check',
       ],
     });
+    // Default CSRF bootstrap stub for write endpoints; specs may override via LIFO context.route.
+    await context.route('https://boardgamematcher.com/api/csrf', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json; charset=utf-8',
+        body: JSON.stringify({ csrftoken: 'test-csrf-token' }),
+      });
+    });
     await use(context);
     await context.close();
     await fs.rm(userDataDir, { recursive: true, force: true });

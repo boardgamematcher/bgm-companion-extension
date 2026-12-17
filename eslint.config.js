@@ -20,9 +20,11 @@ export default [
         pickDisplayRating: 'readonly',
         formatVoteCount: 'readonly',
         PatternMatcher: 'writable',
-        Storage: 'writable',
+        BgmClient: 'readonly',
+        createBgmClient: 'readonly',
         YucataMapper: 'writable',
         module: 'readonly',
+        importScripts: 'readonly',
       },
     },
     rules: {

@@ -1,11 +1,13 @@
 // Background service worker for managing patterns
+importScripts('../lib/bgm-client.js');
+BgmClient.getBaseUrl().catch(() => {});
+
 const PROFILES_URL =
   'https://raw.githubusercontent.com/boardgamematcher/site-profiles/main/profiles.json';
 const PROFILES_CACHE_KEY = 'cachedProfiles';
 const PROFILES_REVALIDATE_AFTER = 15 * 60 * 1000; // ask GitHub again after 15 minutes
 const WISHLIST_CACHE_KEY = 'cachedWishlist';
 const WISHLIST_CACHE_TTL = 10 * 60 * 1000; // 10 minutes
-const BGM_BASE_URL = 'https://boardgamematcher.com';
 const NEWS_POLL_ALARM = 'bgm-news-poll';
 const MSG_POLL_ALARM = 'bgm-messages-poll';
 const FRIEND_REQ_POLL_ALARM = 'bgm-friend-req-poll';
@@ -91,17 +93,17 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   let extractUrl;
 
   if (info.menuItemId === 'bgm-extract-link' && info.linkUrl) {
-    extractUrl = BGM_BASE_URL + '/extract?url=' + encodeURIComponent(info.linkUrl);
+    extractUrl = BgmClient.bgmUrl('/extract?url=' + encodeURIComponent(info.linkUrl));
   } else if (info.menuItemId === 'bgm-extract-page') {
     const pageUrl = info.pageUrl || tab?.url;
     if (pageUrl) {
-      extractUrl = BGM_BASE_URL + '/extract?url=' + encodeURIComponent(pageUrl);
+      extractUrl = BgmClient.bgmUrl('/extract?url=' + encodeURIComponent(pageUrl));
     }
   }
 
   if (info.menuItemId === 'bgm-search-game' && info.selectionText) {
     chrome.tabs.create({
-      url: BGM_BASE_URL + '/search?q=' + encodeURIComponent(info.selectionText.trim()),
+      url: BgmClient.bgmUrl('/search?q=' + encodeURIComponent(info.selectionText.trim())),
     });
     return;
   }
@@ -109,7 +111,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === 'bgm-extract-url-selection' && info.selectionText) {
     const trimmed = info.selectionText.trim();
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-      chrome.tabs.create({ url: BGM_BASE_URL + '/extract?url=' + encodeURIComponent(trimmed) });
+      chrome.tabs.create({ url: BgmClient.bgmUrl('/extract?url=' + encodeURIComponent(trimmed)) });
     }
     return;
   }
@@ -119,7 +121,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     chrome.storage.session.set({ pendingPopupSearch: query }).then(() => {
       chrome.action.openPopup().catch(() => {
         // openPopup() not available in this browser/version — fall back to website search
-        chrome.tabs.create({ url: BGM_BASE_URL + '/search?q=' + encodeURIComponent(query) });
+        chrome.tabs.create({ url: BgmClient.bgmUrl('/search?q=' + encodeURIComponent(query)) });
       });
     });
     return;
@@ -394,14 +396,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message.action === 'setCollectionType') {
-    setCollectionType(message.gameId, message.collectionType, message.add)
+    BgmClient.setCollectionType(message.gameId, message.collectionType, message.add)
       .then(() => sendResponse({ success: true }))
       .catch(() => sendResponse({ success: false }));
     return true;
   }
 
   if (message.action === 'setGameRating') {
-    setGameRating(message.gameId, message.rating)
+    BgmClient.setGameRating(message.gameId, message.rating)
       .then((result) => sendResponse(result))
       .catch(() => sendResponse({ success: false, status: 0 }));
     return true;
@@ -442,104 +444,33 @@ async function updateStats(stats) {
 // POST plays to BGM API in chunks to avoid server timeouts.
 // platformSlug tags the batch with its source (e.g. "yucata", "board-game-arena").
 async function postPlays(plays, { platformSlug } = {}) {
-  const storage = await chrome.storage.local.get('apiUrl');
-  const apiUrl = storage.apiUrl || BGM_BASE_URL;
-  const CHUNK_SIZE = 200;
-
-  // Build the per-play payload. The game identifier coming from the mapping
-  // files is either a BGG integer id (most games) or a BGM-native boardgame
-  // UUID string (for BGA/Yucata-exclusive games that have no BGG entry — see
-  // BGM-812). The batch endpoint accepts either `bgg_id` or `boardgame_id`.
-  //
-  // Omit outcome when the scraper couldn't determine it — the server records
-  // NULL rather than a bogus 'loss'. See BGM-812 / BGM-810.
-  const isBga = platformSlug === 'board-game-arena';
-  const allPlays = plays.map((play) => {
-    const payload = {
-      gameName: play.gameName,
-      played_at: play.played_at,
-      player_count: play.player_count,
-    };
-    if (typeof play.boardgame_id === 'number') {
-      payload.bgg_id = play.boardgame_id;
-    } else {
-      payload.boardgame_id = play.boardgame_id;
-    }
-    if (play.outcome === 'win' || play.outcome === 'loss' || play.outcome === 'draw') {
-      payload.outcome = play.outcome;
-    }
-    if (isBga) {
-      if (!Number.isSafeInteger(play.bga_table_id) || play.bga_table_id <= 0) {
-        throw new Error('BGA table ID is missing or invalid.');
-      }
-      payload.bga_table_id = play.bga_table_id;
-    }
-    return payload;
+  const res = await BgmClient.postPlays(plays, platformSlug, {
+    batchSize: 200,
+    platformSlug,
+    onProgress: ({ sent, total }) => {
+      chrome.runtime
+        .sendMessage({
+          action: 'playsImportProgress',
+          current: sent,
+          total,
+        })
+        .catch(() => {});
+    },
   });
 
-  // The dedicated BGA endpoint fails closed on servers predating keyed imports.
-  const endpoint = isBga ? '/api/plays/bga/batch' : '/api/plays/batch';
-  const headers = { 'Content-Type': 'application/json', 'X-BGM-Source': 'toolbox' };
-  if (isBga && allPlays.length) {
-    const bootstrap = await fetch(`${apiUrl}/api/csrf`, {
-      credentials: 'include',
-      cache: 'no-store',
-    });
-    if (!bootstrap.ok) throw new Error(`CSRF token request failed (HTTP ${bootstrap.status}).`);
-    const { csrftoken } = await bootstrap.json();
-    if (typeof csrftoken !== 'string' || !csrftoken.trim()) {
-      throw new Error('BGM did not return a CSRF token.');
-    }
-    headers['x-csrftoken'] = csrftoken;
-  }
-  const allPosted = [];
-  const allSkipped = [];
-  let duplicates = 0;
-  const legacyReviewTableIds = [];
-
-  for (let i = 0; i < allPlays.length; i += CHUNK_SIZE) {
-    const chunk = allPlays.slice(i, i + CHUNK_SIZE);
-
-    // Broadcast progress
-    chrome.runtime
-      .sendMessage({
-        action: 'playsImportProgress',
-        current: Math.min(i + CHUNK_SIZE, allPlays.length),
-        total: allPlays.length,
-      })
-      .catch(() => {});
-
-    const body = { plays: chunk };
-    if (platformSlug) body.digital_platform_slug = platformSlug;
-
-    const response = await fetch(`${apiUrl}${endpoint}`, {
-      method: 'POST',
-      headers,
-      credentials: isBga ? 'include' : 'same-origin',
-      body: JSON.stringify(body),
-    });
-
-    if (!response.ok) {
-      const body = await response.text();
-      throw new Error(`API error ${response.status}: ${body}`);
-    }
-
-    const result = await response.json();
-    duplicates += result.skipped_duplicates || 0;
-    legacyReviewTableIds.push(...(result.legacy_review_table_ids || []));
-    allPosted.push(...(result.play_sessions || []));
-    allSkipped.push(...(result.skipped_games || []));
+  if (!res.success) {
+    throw new Error(res.errors[0] || 'Play import failed');
   }
 
-  if (allSkipped.length > 0) {
-    console.warn('Play import: games not found on BGM:', allSkipped.join(', '));
+  if (res.skippedGames.length > 0) {
+    console.warn('Play import: games not found on BGM:', res.skippedGames.join(', '));
   }
 
   return {
-    posted: allPosted,
-    skipped: allSkipped,
-    duplicates,
-    legacyReviewTableIds,
+    posted: res.posted,
+    skipped: res.skippedGames,
+    duplicates: res.duplicates,
+    legacyReviewTableIds: res.legacyReviewTableIds,
   };
 }
 
@@ -549,20 +480,7 @@ async function postPlays(plays, { platformSlug } = {}) {
 // session cookie isn't attached and the sync 401s. With host_permissions for
 // BGM, the worker's fetch authenticates — same path as postPlays. See BGM-1233.
 async function postTournament(tournament) {
-  const storage = await chrome.storage.local.get('apiUrl');
-  const apiUrl = storage.apiUrl || BGM_BASE_URL;
-  const response = await fetch(`${apiUrl}/api/tournaments`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(tournament),
-  });
-  if (!response.ok) {
-    const text = await response.text().catch(() => '');
-    throw new Error(`API error ${response.status}: ${text}`);
-  }
-  const data = await response.json();
-  return data.inserted === true;
+  return BgmClient.postTournament(tournament);
 }
 
 // Get extraction stats
@@ -589,25 +507,25 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 chrome.notifications.onClicked.addListener((notifId) => {
   if (notifId.startsWith('bgm-news-')) {
     const slug = notifId.slice('bgm-news-'.length);
-    chrome.tabs.create({ url: `${BGM_BASE_URL}/news/${slug}` });
+    chrome.tabs.create({ url: BgmClient.bgmUrl(`/news/${slug}`) });
     chrome.notifications.clear(notifId);
   }
   if (notifId.startsWith('bgm-friend-')) {
-    chrome.tabs.create({ url: `${BGM_BASE_URL}/friends` });
+    chrome.tabs.create({ url: BgmClient.bgmUrl('/friends') });
     chrome.notifications.clear(notifId);
   }
   if (notifId.startsWith('bgm-match-')) {
-    chrome.tabs.create({ url: `${BGM_BASE_URL}/play` });
+    chrome.tabs.create({ url: BgmClient.bgmUrl('/play') });
     chrome.notifications.clear(notifId);
   }
   if (notifId.startsWith('bgm-session-')) {
     const gameNightId = notifId.slice('bgm-session-'.length).split('_')[0];
-    chrome.tabs.create({ url: `${BGM_BASE_URL}/play/sessions/${gameNightId}` });
+    chrome.tabs.create({ url: BgmClient.bgmUrl(`/play/sessions/${gameNightId}`) });
     chrome.notifications.clear(notifId);
   }
   if (notifId.startsWith('bgm-game-')) {
     const slug = notifId.slice('bgm-game-'.length);
-    chrome.tabs.create({ url: `${BGM_BASE_URL}/game/${slug}` });
+    chrome.tabs.create({ url: BgmClient.gameUrl(slug) });
     chrome.notifications.clear(notifId);
   }
 });
@@ -617,7 +535,7 @@ async function pollNews() {
     const { newsNotifEnabled = true } = await chrome.storage.local.get('newsNotifEnabled');
     if (!newsNotifEnabled) return;
 
-    const res = await fetch(`${BGM_BASE_URL}/api/news/latest`);
+    const res = await BgmClient.request('/api/news/latest');
     if (!res.ok) return;
 
     const item = await res.json();
@@ -651,9 +569,7 @@ async function pollFriendRequests() {
       await chrome.storage.local.get('friendReqNotifEnabled');
     if (!friendReqNotifEnabled) return;
 
-    const res = await fetch(`${BGM_BASE_URL}/api/friends/pending-summary`, {
-      credentials: 'include',
-    });
+    const res = await BgmClient.request('/api/friends/pending-summary');
     if (!res.ok) return;
 
     const { requests } = await res.json();
@@ -695,7 +611,7 @@ async function pollNewMatches() {
     const { matchNotifEnabled = true } = await chrome.storage.local.get('matchNotifEnabled');
     if (!matchNotifEnabled) return;
 
-    const res = await fetch(`${BGM_BASE_URL}/api/matches/new`, { credentials: 'include' });
+    const res = await BgmClient.request('/api/matches/new');
     if (!res.ok) return;
 
     const { matches } = await res.json();
@@ -734,9 +650,7 @@ async function pollSessionInvites() {
     );
     if (!sessionInviteNotifEnabled) return;
 
-    const res = await fetch(`${BGM_BASE_URL}/api/sessions/invites/pending`, {
-      credentials: 'include',
-    });
+    const res = await BgmClient.request('/api/sessions/invites/pending');
     if (!res.ok) return;
 
     const { invites } = await res.json();
@@ -779,9 +693,7 @@ async function pollUnreadMessages() {
       await chrome.storage.local.remove('unreadMessages');
       return;
     }
-    const res = await fetch(`${BGM_BASE_URL}/api/messages/unread-summary`, {
-      credentials: 'include',
-    });
+    const res = await BgmClient.request('/api/messages/unread-summary');
     if (!res.ok) {
       chrome.action.setBadgeText({ text: '' });
       await chrome.storage.local.remove('unreadMessages');
@@ -816,7 +728,7 @@ async function fetchWishlist() {
   }
 
   try {
-    const res = await fetch(`${BGM_BASE_URL}/api/me/wishlist`, { credentials: 'include' });
+    const res = await BgmClient.request('/api/me/wishlist');
     if (!res.ok) return null;
     const data = await res.json();
     const wishlist = data.wishlist || [];
@@ -866,9 +778,9 @@ async function searchGameByTitle(title) {
 
   if (!game) {
     try {
-      const url = `${BGM_BASE_URL}/api/games/search?q=${encodeURIComponent(title)}`;
-      debug('[BGM overlay] fetching', url);
-      const res = await fetch(url, { credentials: 'include' });
+      const path = `/api/games/search?q=${encodeURIComponent(title)}`;
+      debug('[BGM overlay] fetching', path);
+      const res = await BgmClient.request(path);
       debug('[BGM overlay] search status', res.status);
       if (!res.ok) return { error: `search_${res.status}` };
       const data = await res.json();
@@ -914,8 +826,8 @@ async function resolveGameOverlay(title) {
   let userRating = null;
   try {
     const [collRes, ratingRes] = await Promise.all([
-      fetch(`${BGM_BASE_URL}/api/collections/${game.id}`, { credentials: 'include' }),
-      fetch(`${BGM_BASE_URL}/api/ratings/${game.id}/summary`, { credentials: 'include' }),
+      BgmClient.request(`/api/collections/${encodeURIComponent(game.id)}`),
+      BgmClient.request(`/api/ratings/${encodeURIComponent(game.id)}/summary`),
     ]);
     if (collRes.ok) {
       const data = await collRes.json();
@@ -955,78 +867,4 @@ async function resolveGameOverlay(title) {
   }
 
   return { game, collectionTypes, userRating, imageDataUrl };
-}
-
-// Fetch the CSRF token from the BGM homepage (needed for rating POST/DELETE).
-// Cached in-memory for the SW lifetime; cleared on 403 so it refreshes.
-let _csrfToken = null;
-async function getCsrfToken() {
-  if (_csrfToken) return _csrfToken;
-  try {
-    const res = await fetch(`${BGM_BASE_URL}/`, { credentials: 'include' });
-    if (!res.ok) return null;
-    const html = await res.text();
-    const m = html.match(/<meta[^>]+name="csrf-token"[^>]+content="([^"]+)"/);
-    _csrfToken = m ? m[1] : null;
-  } catch (_) {
-    /* network failure — proceed without CSRF token */
-  }
-  return _csrfToken;
-}
-
-// Add or remove a collection type for a game.
-async function setCollectionType(gameId, collectionType, add) {
-  const url = `${BGM_BASE_URL}/api/collections/${gameId}/${collectionType}`;
-  const res = await fetch(url, {
-    method: add ? 'POST' : 'DELETE',
-    credentials: 'include',
-    headers: { 'X-BGM-Source': 'toolbox' },
-  });
-  if (!res.ok) throw new Error(`status ${res.status}`);
-}
-
-// Set (or clear) a personal 0.5–5 star rating for a game.
-async function setGameRating(gameId, stars) {
-  const csrfToken = await getCsrfToken();
-  const url = `${BGM_BASE_URL}/api/ratings/${gameId}`;
-  const headers = { 'Content-Type': 'application/json', 'X-BGM-Source': 'toolbox' };
-  if (csrfToken) headers['x-csrftoken'] = csrfToken;
-  const res = await fetch(url, {
-    method: stars ? 'POST' : 'DELETE',
-    credentials: 'include',
-    headers,
-    ...(stars
-      ? {
-          body: JSON.stringify({
-            score: Math.min(stars, OVERLAY_RATING_MAX),
-            max: OVERLAY_RATING_MAX,
-          }),
-        }
-      : {}),
-  });
-  if (res.status === 403) {
-    // CSRF token expired — clear cache and retry once with a fresh token
-    _csrfToken = null;
-    const fresh = await getCsrfToken();
-    if (fresh) {
-      headers['x-csrftoken'] = fresh;
-      const retry = await fetch(url, {
-        method: stars ? 'POST' : 'DELETE',
-        credentials: 'include',
-        headers,
-        ...(stars
-          ? {
-              body: JSON.stringify({
-                score: Math.min(stars, OVERLAY_RATING_MAX),
-                max: OVERLAY_RATING_MAX,
-              }),
-            }
-          : {}),
-      });
-      if (!retry.ok) return { success: false, status: retry.status };
-      return { success: true };
-    }
-  }
-  if (!res.ok) return { success: false, status: res.status };
-  return { success: true };
 }

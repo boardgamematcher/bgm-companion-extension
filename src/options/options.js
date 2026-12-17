@@ -1,5 +1,4 @@
 // Options page controller
-const BGM_BASE_URL = 'https://boardgamematcher.com';
 let customPatterns = [];
 let editingIndex = null;
 
@@ -110,12 +109,7 @@ async function applyLanguageChange(locale) {
   if (!locale) return; // "auto" — nothing to push to the server.
 
   try {
-    await fetch(`${BGM_BASE_URL}/api/me/preferences`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ preferred_language: locale }),
-    });
+    await BgmClient.updatePreferences({ preferred_language: locale });
   } catch (err) {
     console.warn('Failed to sync preferred_language to BGM profile:', err);
   }

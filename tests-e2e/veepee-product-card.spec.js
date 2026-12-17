@@ -31,6 +31,10 @@ test('Veepee product page: one BGM card between price and cart, no bars on image
     timeout: 8000,
   });
   await expect(card.locator('.bgm-ct-pill[data-type="wishlist"].bgm-ct-pill-on')).toHaveCount(1);
+  await expect(card.locator('.bgm-ct-link')).toHaveAttribute(
+    'href',
+    'https://boardgamematcher.com/game/investigation-express'
+  );
 
   // Sits right after the price container, before the add-to-cart block
   const order = await page.evaluate(() => {
