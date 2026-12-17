@@ -15,6 +15,7 @@
     "docs:sites:check": "node scripts/gen-supported-sites.mjs --check",
     "cws:check": "node scripts/package-chrome.mjs --check",
     "package:chrome": "node scripts/package-chrome.mjs",
+    "qa:live": "node scripts/qa-live-smoke.mjs",
     "sync-profiles": "cp ../site-profiles/profiles.json patterns/built-in.json",
     "test": "jest",
     "test:watch": "jest --watch",
