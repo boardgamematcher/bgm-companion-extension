@@ -1,0 +1,563 @@
+// Auth/Locale Sync, Unread Messages Banner, Dashboard, Theme, Bottom Nav & More Tab (BGM-1487).
+// Loaded via <script src="dashboard-more.js"> in popup.html and CommonJS require() in Jest.
+(function (root) {
+  function resolveHelpers() {
+    if (root.BgmPopupHelpers) return root.BgmPopupHelpers;
+    if (typeof module !== 'undefined' && typeof module.require === 'function') {
+      return module.require('./popup-state.js').BgmPopupHelpers;
+    }
+    return null;
+  }
+
+  function resolvePlaySiteContexts() {
+    if (root.PLAY_SITE_CONTEXTS) return root.PLAY_SITE_CONTEXTS;
+    if (typeof module !== 'undefined' && typeof module.require === 'function') {
+      return module.require('./popup-state.js').PLAY_SITE_CONTEXTS;
+    }
+    return new Set(['bga', 'yucata', 'bgg', 'tabletopia', 'ludopedia']);
+  }
+
+  function rateUrl(ua = typeof navigator !== 'undefined' ? navigator.userAgent : '') {
+    if (/Firefox/.test(ua)) return 'https://addons.mozilla.org/firefox/addon/bgm-toolbox/';
+    if (/Edg\//.test(ua)) return 'https://microsoftedge.microsoft.com/addons/detail/bgm-toolbox/';
+    return 'https://chromewebstore.google.com/detail/bgm-toolbox/';
+  }
+
+  function createDashboardMoreWorkflow({
+    state,
+    bgmClient = typeof BgmClient !== 'undefined' ? BgmClient : null,
+    i18n,
+    doc = typeof document !== 'undefined' ? document : null,
+    chromeApi = typeof chrome !== 'undefined' ? chrome : null,
+    switchTab,
+    nav = typeof navigator !== 'undefined' ? navigator : null,
+    win = typeof window !== 'undefined' ? window : null,
+  } = {}) {
+    const helpers = resolveHelpers();
+    const playContexts = resolvePlaySiteContexts();
+    const tabsApi = chromeApi?.tabs || null;
+    const runtimeApi = chromeApi?.runtime || null;
+    const storageLocal = chromeApi?.storage?.local || null;
+
+    let initialized = false;
+    let unsubscribe = null;
+    const boundHandlers = [];
+    const flashTimers = [];
+
+    function defaultSwitchTab(tabId) {
+      if (!doc) return;
+      doc.querySelectorAll('.tab-pane').forEach((p) => p.classList.remove('active'));
+      doc.querySelectorAll('.bn-item').forEach((b) => b.classList.remove('active'));
+      doc.getElementById(`tab-${tabId}`)?.classList.add('active');
+      doc.getElementById(`bn-${tabId}`)?.classList.add('active');
+    }
+
+    const activeSwitchTab = typeof switchTab === 'function' ? switchTab : defaultSwitchTab;
+
+    function resolveBgmI18n() {
+      if (i18n && typeof i18n.setLocale === 'function') return i18n;
+      return win?.bgmI18n || globalThis.bgmI18n || null;
+    }
+
+    function t(key, substitutions, fallback = '') {
+      if (i18n && typeof i18n.getMessage === 'function' && key) {
+        const msg = i18n.getMessage(key, substitutions);
+        if (msg) return msg;
+      }
+      return helpers.translateMessage(chromeApi, key, substitutions, fallback);
+    }
+
+    function bind(el, event, handler) {
+      if (!el) return;
+      el.addEventListener(event, handler);
+      boundHandlers.push({ el, event, handler });
+    }
+
+    function createTab(url) {
+      if (tabsApi && typeof tabsApi.create === 'function') {
+        tabsApi.create({ url });
+      }
+    }
+
+    function renderManifestVersion() {
+      const el = doc?.getElementById('more-version');
+      const version = runtimeApi?.getManifest?.()?.version;
+      if (el && version) {
+        el.textContent = `BGM Companion v${version} · open source`;
+      }
+    }
+
+    function applyTheme(theme) {
+      if (!doc) return;
+      const icon = doc.getElementById('theme-icon');
+      if (theme === 'light') {
+        doc.body.classList.add('light');
+        if (icon) icon.innerHTML = '&#9788;';
+      } else {
+        doc.body.classList.remove('light');
+        if (icon) icon.innerHTML = '&#9790;';
+      }
+    }
+
+    async function loadTheme() {
+      const data = await helpers.storageGet(storageLocal, 'theme');
+      const theme = data?.theme || 'dark';
+      applyTheme(theme);
+      return theme;
+    }
+
+    function toggleTheme() {
+      if (!doc) return 'dark';
+      const isLight = doc.body.classList.contains('light');
+      const newTheme = isLight ? 'dark' : 'light';
+      helpers.storageSet(storageLocal, { theme: newTheme });
+      applyTheme(newTheme);
+      return newTheme;
+    }
+
+    function syncUiLocaleFromUser(user) {
+      const lang = user && user.preferred_language;
+      const bgmI18nApi = resolveBgmI18n();
+      if (!lang || !bgmI18nApi || typeof bgmI18nApi.setLocale !== 'function') return;
+      Promise.resolve(bgmI18nApi.setLocale(lang)).catch((err) => {
+        console.warn('Failed to sync UI locale from BGM profile:', err);
+      });
+    }
+
+    function renderAvatar(user) {
+      const avatar = doc?.getElementById('user-avatar');
+      if (!avatar) return;
+      const displayName = user.display_name || user.username || '';
+      const initial = (displayName || '?').charAt(0).toUpperCase();
+      avatar.textContent = '';
+      avatar.classList.remove('has-image');
+
+      if (user.avatar_url) {
+        const img = doc.createElement('img');
+        const url = /^https?:\/\//i.test(user.avatar_url)
+          ? user.avatar_url
+          : bgmClient.bgmUrl(user.avatar_url);
+        img.src = url;
+        img.alt = '';
+        img.addEventListener('error', () => {
+          avatar.textContent = initial;
+          avatar.classList.remove('has-image');
+        });
+        avatar.appendChild(img);
+        avatar.classList.add('has-image');
+      } else {
+        avatar.textContent = initial;
+      }
+
+      avatar.title = t('popupAvatarUserTooltip', [displayName], displayName);
+      avatar.style.display = '';
+      if (user.username) {
+        avatar.dataset.profileUrl = bgmClient.userProfileUrl(user.username, 'profile');
+      } else {
+        delete avatar.dataset.profileUrl;
+      }
+    }
+
+    async function loadBgaStats(user) {
+      if (!user || !doc) return;
+      const playsLink = doc.getElementById('bgaPlaysLink');
+      if (playsLink && user.username) {
+        playsLink.href = bgmClient.userProfileUrl(user.username, 'bga-plays-history');
+      }
+      try {
+        const res = await bgmClient.request('/api/plays/summary');
+        if (!res.ok) return;
+        const { total_plays, win_rate } = await res.json();
+        const statText = doc.getElementById('bgaStatText');
+        const statsRow = doc.getElementById('bgaStatsRow');
+        if (!statText || !statsRow) return;
+        const hasWinRate = win_rate !== null && win_rate !== undefined;
+        const key = hasWinRate ? 'popupBgaStats' : 'popupBgaStatsNoRate';
+        const args = hasWinRate ? [String(total_plays), String(win_rate)] : [String(total_plays)];
+        const fallback = hasWinRate
+          ? `${total_plays} plays · ${win_rate}% win rate`
+          : `${total_plays} plays`;
+        statText.textContent = t(key, args, fallback);
+        statsRow.style.display = '';
+      } catch (_e) {
+        // stats are optional
+      }
+    }
+
+    async function loadMsgBanner() {
+      const banner = doc?.getElementById('msg-banner');
+      if (!banner) return;
+      const { unreadMessages } = await helpers.storageGet(storageLocal, 'unreadMessages');
+      if (!unreadMessages || unreadMessages.count < 1) {
+        banner.style.display = 'none';
+        return;
+      }
+      const { count, senders } = unreadMessages;
+      let label;
+      if (senders && senders.length > 0) {
+        const names = senders.slice(0, 2).join(', ');
+        label =
+          count === 1
+            ? t('msgBannerNewMessageFrom', [names], `New message from ${names}`)
+            : t(
+                'msgBannerNewMessagesFrom',
+                [String(count), names],
+                `${count} new messages from ${names}`
+              );
+      } else {
+        label =
+          count === 1
+            ? t('msgBannerNewMessage', [], '1 new message')
+            : t('msgBannerNewMessages', [String(count)], `${count} new messages`);
+      }
+      const textEl = doc.getElementById('msg-banner-text');
+      if (textEl) textEl.textContent = label;
+      const msgUrl = bgmClient.bgmUrl('/messages', 'msg-banner');
+      banner.href = msgUrl;
+      banner.onclick = (e) => {
+        e.preventDefault();
+        createTab(msgUrl);
+      };
+      banner.style.display = '';
+    }
+
+    function setDashHref(id, url) {
+      const el = doc?.getElementById(id);
+      if (el) el.dataset.href = url;
+    }
+
+    async function loadDashMatches() {
+      const sub = doc?.getElementById('dash-matches-sub');
+      try {
+        const res = await bgmClient.request('/api/matches/new');
+        if (!res.ok) return;
+        const data = await res.json();
+        const matches = data.matches || [];
+        if (!sub) return;
+        if (matches.length > 0) {
+          const badge = doc.getElementById('dash-matches-badge');
+          if (badge) {
+            badge.textContent = String(matches.length);
+            badge.style.display = '';
+          }
+          doc.getElementById('dash-matches')?.classList.add('has-badge');
+          const names = matches
+            .slice(0, 2)
+            .map((m) => m.username)
+            .join(', ');
+          sub.textContent = `${names}${matches.length > 2 ? ` +${matches.length - 2}` : ''}`;
+        } else {
+          sub.textContent = t('dashMatchesNone', [], 'No new matches');
+        }
+      } catch (_e) {
+        if (sub) sub.textContent = t('dashMatchesFallback', [], 'Find players');
+      }
+    }
+
+    async function loadDashNotifications() {
+      const sub = doc?.getElementById('dash-notifs-sub');
+      try {
+        const res = await bgmClient.request('/api/notifications/count');
+        if (!res.ok) return;
+        const text = (await res.text()).trim();
+        const count = parseInt(text, 10) || 0;
+        if (!sub) return;
+        if (count > 0) {
+          const badge = doc.getElementById('dash-notifs-badge');
+          if (badge) {
+            badge.textContent = String(count);
+            badge.style.display = '';
+          }
+          doc.getElementById('dash-notifs')?.classList.add('has-badge');
+          sub.textContent = t(
+            count === 1 ? 'dashNotifsUnread' : 'dashNotifsUnreadPlural',
+            [String(count)],
+            `${count} unread`
+          );
+        } else {
+          sub.textContent = t('dashNotifsNone', [], 'All caught up');
+        }
+      } catch (_e) {
+        if (sub) sub.textContent = '';
+      }
+    }
+
+    async function loadDashboard(user) {
+      if (!doc) return;
+      const loggedOutEl = doc.getElementById('dash-logged-out');
+      const loggedInEl = doc.getElementById('dash-logged-in');
+      if (loggedOutEl) loggedOutEl.style.display = 'none';
+      if (loggedInEl) loggedInEl.style.display = '';
+
+      if (user?.username) {
+        const u = encodeURIComponent(user.username);
+        setDashHref('dash-link-home', bgmClient.bgmUrl('/', 'dash-home'));
+        setDashHref(
+          'dash-link-collections',
+          bgmClient.bgmUrl(`/collections/${u}`, 'dash-collections')
+        );
+        setDashHref(
+          'dash-link-want-to-play',
+          bgmClient.bgmUrl('/collections/me/want-to-play', 'dash-want-to-play')
+        );
+        setDashHref(
+          'dash-link-wishlist',
+          bgmClient.bgmUrl(`/collections/${u}?tab=wishlist`, 'dash-wishlist')
+        );
+      }
+
+      setDashHref('dash-messages', bgmClient.bgmUrl('/messages', 'dash-messages'));
+      setDashHref('dash-matches', bgmClient.bgmUrl('/friends/suggestions', 'dash-matches'));
+      setDashHref('dash-notifs', bgmClient.bgmUrl('/notifications', 'dash-notifs'));
+
+      const { unreadMessages } = await helpers.storageGet(storageLocal, 'unreadMessages');
+      const msgBadge = doc.getElementById('dash-messages-badge');
+      const msgRow = doc.getElementById('dash-messages');
+      const msgSub = doc.getElementById('dash-messages-sub');
+
+      if (unreadMessages && unreadMessages.count > 0) {
+        const { count, senders } = unreadMessages;
+        if (msgBadge) {
+          msgBadge.textContent = String(count);
+          msgBadge.style.display = '';
+        }
+        msgRow?.classList.add('has-badge');
+        if (msgSub) {
+          const names = senders && senders.length > 0 ? senders.slice(0, 2).join(', ') : '';
+          msgSub.textContent = names
+            ? t('dashMsgFrom', [names], `From ${names}`)
+            : t(
+                count === 1 ? 'dashMsgUnread' : 'dashMsgUnreadPlural',
+                [String(count)],
+                `${count} unread`
+              );
+        }
+      } else {
+        if (msgBadge) msgBadge.style.display = 'none';
+        msgRow?.classList.remove('has-badge');
+        if (msgSub) msgSub.textContent = t('dashMsgNone', [], 'No unread messages');
+      }
+
+      await Promise.all([loadDashMatches(), loadDashNotifications()]);
+    }
+
+    function applyLoggedInUi(user) {
+      if (!doc) return;
+      renderAvatar(user);
+      const bgaTeaserRow = doc.getElementById('bgaTeaserRow');
+      if (bgaTeaserRow) bgaTeaserRow.style.display = 'none';
+      loadBgaStats(user);
+      loadMsgBanner();
+      loadDashboard(user);
+    }
+
+    function applyLoggedOutUi() {
+      if (doc) {
+        const avatar = doc.getElementById('user-avatar');
+        const banner = doc.getElementById('msg-banner');
+        const bgaTeaserRow = doc.getElementById('bgaTeaserRow');
+        const bgaStatsRow = doc.getElementById('bgaStatsRow');
+        const dashOut = doc.getElementById('dash-logged-out');
+        const dashIn = doc.getElementById('dash-logged-in');
+        if (avatar) avatar.style.display = 'none';
+        if (banner) banner.style.display = 'none';
+        if (bgaTeaserRow) bgaTeaserRow.style.display = '';
+        if (bgaStatsRow) bgaStatsRow.style.display = 'none';
+        if (dashOut) dashOut.style.display = '';
+        if (dashIn) dashIn.style.display = 'none';
+      }
+
+      // Clear any web-profile locale override so logged-out users keep browser default (BGM-1016).
+      const bgmI18nApi = resolveBgmI18n();
+      if (bgmI18nApi && typeof bgmI18nApi.setLocale === 'function') {
+        Promise.resolve(bgmI18nApi.setLocale(null)).catch(() => {});
+      }
+    }
+
+    async function checkAuth() {
+      try {
+        const response = await bgmClient.request('/api/me');
+        if (response.ok) {
+          const user = await response.json();
+          state.setUser(user);
+          applyLoggedInUi(user);
+          syncUiLocaleFromUser(user);
+          return user;
+        }
+        state.setUser(null);
+        applyLoggedOutUi();
+        return null;
+      } catch (error) {
+        console.warn('Auth check failed:', error);
+        state.setUser(null);
+        applyLoggedOutUi();
+        return null;
+      }
+    }
+
+    function handleLogin() {
+      createTab(bgmClient.bgmUrl('/auth/login', 'auth-login'));
+    }
+
+    function handleSignup(e) {
+      e?.preventDefault?.();
+      createTab(bgmClient.bgmUrl('/auth/register', 'auth-signup'));
+    }
+
+    function handleSettings() {
+      if (runtimeApi && typeof runtimeApi.openOptionsPage === 'function') {
+        runtimeApi.openOptionsPage();
+      }
+    }
+
+    function handleAvatarClick(e) {
+      const url = e.currentTarget.dataset.profileUrl;
+      if (url) createTab(url);
+    }
+
+    function flashElement(id) {
+      const el = doc?.getElementById(id);
+      if (!el) return;
+      el.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      el.classList.add('flash-highlight');
+      const timer = setTimeout(() => el.classList.remove('flash-highlight'), 1600);
+      flashTimers.push(timer);
+    }
+
+    function handleMoreImportPlays() {
+      activeSwitchTab('extract');
+      const timer = setTimeout(() => flashElement('strip-play'), 50);
+      flashTimers.push(timer);
+    }
+
+    function handleMoreRate() {
+      createTab(rateUrl(nav?.userAgent));
+    }
+
+    function handleMoreWhatsNew() {
+      createTab(bgmClient.bgmUrl('/news?tag=extension-release', 'extension-whatsnew'));
+    }
+
+    function syncNavFromState(next, prev) {
+      if (!doc || !next) return;
+      const bnExtract = doc.getElementById('bn-extract');
+      const stripPlay = doc.getElementById('strip-play');
+      const isPlay = playContexts.has(next.siteContext);
+      const isCompatible = next.siteContext === 'shop' || isPlay;
+
+      if (bnExtract) bnExtract.classList.toggle('compatible', isCompatible);
+      if (stripPlay) stripPlay.classList.toggle('active', isPlay);
+
+      if (!prev || prev.siteContext !== next.siteContext) {
+        if (next.siteContext === 'shop' || isPlay) {
+          activeSwitchTab('extract');
+        } else if (next.siteContext === 'bgg-game') {
+          activeSwitchTab('games');
+        }
+      }
+    }
+
+    function init() {
+      if (initialized) return;
+      initialized = true;
+      loadTheme();
+      renderManifestVersion();
+
+      if (doc) {
+        bind(doc.getElementById('settings-btn'), 'click', handleSettings);
+        bind(doc.getElementById('settings-more-btn'), 'click', handleSettings);
+        bind(doc.getElementById('theme-toggle-btn'), 'click', toggleTheme);
+        bind(doc.getElementById('user-avatar'), 'click', handleAvatarClick);
+
+        for (const id of [
+          'login-btn',
+          'shop-signin-btn',
+          'bgaTeaserSignin',
+          'dash-signin-btn',
+          'wl-strip-signin',
+        ]) {
+          bind(doc.getElementById(id), 'click', handleLogin);
+        }
+
+        for (const id of [
+          'signup-link',
+          'shop-signup-link',
+          'dash-signup-link',
+          'wl-strip-signup',
+        ]) {
+          bind(doc.getElementById(id), 'click', handleSignup);
+        }
+
+        bind(doc.getElementById('bn-extract'), 'click', () => activeSwitchTab('extract'));
+        bind(doc.getElementById('bn-games'), 'click', () => activeSwitchTab('games'));
+        bind(doc.getElementById('bn-dashboard'), 'click', () => activeSwitchTab('dashboard'));
+        bind(doc.getElementById('bn-more'), 'click', () => activeSwitchTab('more'));
+
+        bind(doc.getElementById('more-import-plays-btn'), 'click', handleMoreImportPlays);
+        bind(doc.getElementById('more-rate-btn'), 'click', handleMoreRate);
+        bind(doc.getElementById('more-whats-new-btn'), 'click', handleMoreWhatsNew);
+
+        for (const id of [
+          'dash-messages',
+          'dash-matches',
+          'dash-notifs',
+          'dash-link-home',
+          'dash-link-collections',
+          'dash-link-want-to-play',
+          'dash-link-wishlist',
+        ]) {
+          bind(doc.getElementById(id), 'click', (e) => {
+            e.preventDefault();
+            const url = e.currentTarget.dataset.href;
+            if (url) createTab(url);
+          });
+        }
+      }
+
+      if (state && typeof state.subscribe === 'function') {
+        unsubscribe = state.subscribe(syncNavFromState);
+        syncNavFromState(state.getState(), null);
+      }
+    }
+
+    function destroy() {
+      for (const timer of flashTimers) {
+        clearTimeout(timer);
+      }
+      flashTimers.length = 0;
+      if (unsubscribe) {
+        unsubscribe();
+        unsubscribe = null;
+      }
+      for (const { el, event, handler } of boundHandlers) {
+        el.removeEventListener(event, handler);
+      }
+      boundHandlers.length = 0;
+      initialized = false;
+    }
+
+    return {
+      init,
+      destroy,
+      checkAuth,
+      syncUiLocaleFromUser,
+      loadTheme,
+      toggleTheme,
+      applyTheme,
+      loadMsgBanner,
+      loadBgaStats,
+      loadDashboard,
+      handleMoreImportPlays,
+      handleMoreRate,
+      handleMoreWhatsNew,
+      switchTab: activeSwitchTab,
+    };
+  }
+
+  root.rateUrl = rateUrl;
+  root.createDashboardMoreWorkflow = createDashboardMoreWorkflow;
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { rateUrl, createDashboardMoreWorkflow };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : window);

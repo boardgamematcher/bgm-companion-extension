@@ -127,6 +127,7 @@
 
   function createPlayImportController({
     platforms = DEFAULT_PLATFORMS,
+    state = null,
     getCurrentUser,
     bgmClient = typeof BgmClient !== 'undefined' ? BgmClient : null,
     tabsApi = typeof chrome !== 'undefined' ? chrome.tabs : null,
@@ -369,7 +370,12 @@
       hideSigninCta(desc);
       setStatus(desc, '');
 
-      const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+      const user =
+        state && typeof state.getUser === 'function'
+          ? state.getUser()
+          : typeof getCurrentUser === 'function'
+            ? getCurrentUser()
+            : null;
       if (!user) {
         const msg = t(
           desc.i18n?.needsBgmKey || 'importBgaNeedsBgm',
