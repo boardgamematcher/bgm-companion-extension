@@ -85,3 +85,84 @@ test('Veepee catalog: non-game sale (shoes/fashion) injects zero badges and make
   await expect(page.locator('.bgm-cat-badge, .bgm-cat-inline')).toHaveCount(0);
   expect(searchCalls).toBe(0);
 });
+
+test('Veepee catalog: badges translated title via matched_name (6 qui prend ! Anniversaire -> Take 5) and skips Ultra Pro accessory', async ({
+  context,
+}) => {
+  const GIGAMIC_CATALOG_URL = 'https://www.veepee.fr/gr/catalog/908040/25760699';
+  const html = `<!doctype html>
+<html lang="fr-fr">
+<head><meta charset="utf-8"><title>Gigamic - Jeux de société | Veepee</title></head>
+<body>
+<script id="__NEXT_DATA__" type="application/json">
+{"props":{"initialState":{
+  "Sale":{"result":{"name":"Gigamic - Jeux de société"}},
+  "CatalogItems":{"result":{"items":[
+    {"name":"Gigamic - 6 qui prend ! Anniversaire - 2 à 10 joueurs - dès 10 ans","medias":[{"url":"https://media.veepee.com/v1/media/take5-30th"}]},
+    {"name":"Ultra Pro - Classeur Ultra Pro 9 cases","medias":[{"url":"https://media.veepee.com/v1/media/ultrapro-9"}]}
+  ]}}
+}}}
+</script>
+<div id="__next">
+  <article data-testid="card-take5" style="width:361px">
+    <div class="PicturesContainer"><img src="https://media.veepee.com/v1/media/take5-30th" alt="Gigamic - 6 qui prend ! Anniversaire - 2 à 10 joueurs - dès 10 ans" width="300" height="300"></div>
+    <p class="title">Gigamic - 6 qui prend ! Anniversaire - 2 à 10 joueurs - dès 10 ans</p>
+  </article>
+  <article data-testid="card-ultrapro" style="width:361px">
+    <div class="PicturesContainer"><img src="https://media.veepee.com/v1/media/ultrapro-9" alt="Ultra Pro - Classeur Ultra Pro 9 cases" width="300" height="300"></div>
+    <p class="title">Ultra Pro - Classeur Ultra Pro 9 cases</p>
+  </article>
+</div>
+</body>
+</html>`;
+
+  await context.route(GIGAMIC_CATALOG_URL, (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: html })
+  );
+
+  await context.route('https://boardgamematcher.com/api/games/search**', (route) => {
+    const q = new URL(route.request().url()).searchParams.get('q') || '';
+    const games = q.toLowerCase().includes('prend')
+      ? [
+          {
+            id: 'a032a2c4-3000-4000-8000-000000000030',
+            name: 'Take 5: 30th Anniversary Edition',
+            slug: 'take-5-30th-anniversary-edition',
+            matched_name: '6 Qui Prend: Édition Spéciale 30 ans',
+            display_rating: 3.6,
+            users_rated: 741,
+          },
+        ]
+      : [
+          {
+            id: 'b032a2c4-3000-4000-8000-000000000099',
+            name: 'Chasseur de tête',
+            slug: 'chasseur-de-tete',
+            matched_name: 'Chasseur de tête',
+            display_rating: 3.1,
+            users_rated: 53,
+          },
+        ];
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ games }),
+    });
+  });
+
+  let [worker] = context.serviceWorkers();
+  if (!worker) worker = await context.waitForEvent('serviceworker');
+  await worker.evaluate(() => chrome.storage.local.set({ catalogDisplayMode: 'inline' }));
+
+  const page = await context.newPage();
+  await page.goto(GIGAMIC_CATALOG_URL);
+
+  const take5Strip = page.locator('[data-testid="card-take5"] .bgm-cat-inline');
+  await expect(take5Strip).toHaveCount(1, { timeout: 6000 });
+  await expect(take5Strip).toContainText('3.6');
+  await expect(take5Strip.locator('.bgm-cat-inline-link')).toHaveAttribute(
+    'href',
+    /\/game\/take-5-30th-anniversary-edition/
+  );
+  await expect(page.locator('[data-testid="card-ultrapro"] .bgm-cat-inline')).toHaveCount(0);
+});
