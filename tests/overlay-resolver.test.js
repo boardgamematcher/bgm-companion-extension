@@ -1,0 +1,247 @@
+const { describe, test, expect } = require('@jest/globals');
+const { createBgmClient } = require('../src/lib/bgm-client.js');
+const {
+  COLLECTIONS_CACHE_TTL,
+  buildTitleCandidates,
+  createOverlayResolver,
+} = require('../src/background/overlay-resolver.js');
+
+function createBgmHarness(searchMap = {}, { collectionResponse, ratingResponse } = {}) {
+  const requestedPaths = [];
+  const bgmClient = createBgmClient({
+    fetchImpl: async (url) => {
+      const parsed = new URL(url);
+      requestedPaths.push(parsed.pathname + parsed.search);
+
+      if (parsed.pathname === '/api/games/search') {
+        const q = parsed.searchParams.get('q') || '';
+        const entry = searchMap[q];
+        if (entry instanceof Error) throw entry;
+        if (entry && typeof entry.status === 'number') {
+          return {
+            ok: entry.status >= 200 && entry.status < 300,
+            status: entry.status,
+            json: async () => entry.body || { games: [] },
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ games: Array.isArray(entry) ? entry : [] }),
+        };
+      }
+
+      if (parsed.pathname.startsWith('/api/collections/')) {
+        const res =
+          typeof collectionResponse === 'function'
+            ? collectionResponse(parsed.pathname)
+            : collectionResponse || { status: 200, body: { collection_types: ['own'] } };
+        return {
+          ok: (res.status ?? 200) >= 200 && (res.status ?? 200) < 300,
+          status: res.status ?? 200,
+          json: async () => res.body,
+        };
+      }
+
+      if (parsed.pathname.startsWith('/api/ratings/')) {
+        const res =
+          typeof ratingResponse === 'function'
+            ? ratingResponse(parsed.pathname)
+            : ratingResponse || { status: 200, body: { user_score: 8 } };
+        return {
+          ok: (res.status ?? 200) >= 200 && (res.status ?? 200) < 300,
+          status: res.status ?? 200,
+          json: async () => res.body,
+        };
+      }
+
+      return { ok: false, status: 404, json: async () => ({}) };
+    },
+  });
+
+  return { bgmClient, requestedPaths };
+}
+
+describe('OverlayResolver', () => {
+  test('buildTitleCandidates progressively strips rightmost subtitles and parentheticals', () => {
+    expect(buildTitleCandidates('Ark Nova: Marine Worlds - Expansion')).toEqual([
+      'Ark Nova: Marine Worlds - Expansion',
+      'Ark Nova: Marine Worlds',
+      'Ark Nova',
+    ]);
+    expect(buildTitleCandidates('Dune: Imperium (French Edition)')).toEqual([
+      'Dune: Imperium (French Edition)',
+      'Dune: Imperium',
+      'Dune',
+    ]);
+  });
+
+  test('searchGameByTitle resolves via progressive title truncation', async () => {
+    const { bgmClient, requestedPaths } = createBgmHarness({
+      'Ark Nova': [
+        { id: 42, name: 'Ark Nova', slug: 'ark-nova', display_rating: 4.3 },
+        { id: 99, name: 'Ark Nova: Marine Worlds', slug: 'ark-nova-marine-worlds' },
+      ],
+    });
+
+    const resolver = createOverlayResolver({ bgmClient });
+    const result = await resolver.searchGameByTitle('Ark Nova: Marine Worlds - Expansion');
+
+    expect(result.game).toMatchObject({ id: 42, name: 'Ark Nova' });
+    expect(result.related).toEqual(['Ark Nova: Marine Worlds']);
+    expect(requestedPaths).toEqual([
+      '/api/games/search?q=Ark%20Nova%3A%20Marine%20Worlds%20-%20Expansion',
+      '/api/games/search?q=Ark%20Nova%3A%20Marine%20Worlds',
+      '/api/games/search?q=Ark%20Nova',
+    ]);
+  });
+
+  test('searchGameByTitle stops immediately on HTTP error or invalid title', async () => {
+    const { bgmClient, requestedPaths } = createBgmHarness({
+      'Ark Nova: Expansion': { status: 503 },
+    });
+    const resolver = createOverlayResolver({ bgmClient });
+
+    expect(await resolver.searchGameByTitle('')).toEqual({ error: 'invalid_title' });
+    expect(await resolver.searchGameByTitle('Ark Nova: Expansion')).toEqual({
+      error: 'search_503',
+    });
+    expect(requestedPaths).toHaveLength(1);
+  });
+
+  test('caches collections & rating for 60s and invalidates immediately on mutation or TTL expiry', async () => {
+    let clock = 100_000;
+    let collectionTypes = ['wishlist'];
+    let userScore = 7;
+
+    const { bgmClient, requestedPaths } = createBgmHarness(
+      {
+        Catan: [{ id: 13, name: 'Catan', slug: 'catan', display_rating: 3.6 }],
+      },
+      {
+        collectionResponse: () => ({ status: 200, body: { collection_types: collectionTypes } }),
+        ratingResponse: () => ({ status: 200, body: { user_score: userScore } }),
+      }
+    );
+
+    const resolver = createOverlayResolver({
+      bgmClient,
+      now: () => clock,
+    });
+
+    const first = await resolver.resolveOverlay({ title: 'Catan' });
+    expect(first.collectionTypes).toEqual(['wishlist']);
+    expect(first.userRating).toBe(3.5); // 7 / 2 on 0-5 scale
+    expect(
+      requestedPaths.filter(
+        (p) => p.startsWith('/api/collections/') || p.startsWith('/api/ratings/')
+      )
+    ).toHaveLength(2);
+
+    // Within 60s TTL: collections & rating served from cache
+    clock += COLLECTIONS_CACHE_TTL - 1000;
+    collectionTypes = ['own'];
+    const cached = await resolver.resolveOverlay({ title: 'Catan' });
+    expect(cached.collectionTypes).toEqual(['wishlist']);
+    expect(
+      requestedPaths.filter(
+        (p) => p.startsWith('/api/collections/') || p.startsWith('/api/ratings/')
+      )
+    ).toHaveLength(2);
+
+    // Mutation invalidation forces fresh fetch immediately
+    collectionTypes = ['own', 'played'];
+    userScore = 4.5;
+    resolver.invalidateCollectionsCache(13);
+    const afterMutation = await resolver.resolveOverlay({ title: 'Catan' });
+    expect(afterMutation.collectionTypes).toEqual(['own', 'played']);
+    expect(afterMutation.userRating).toBe(4.5);
+    expect(
+      requestedPaths.filter(
+        (p) => p.startsWith('/api/collections/') || p.startsWith('/api/ratings/')
+      )
+    ).toHaveLength(4);
+
+    // TTL expiry after 60s also triggers fresh fetch
+    clock += COLLECTIONS_CACHE_TTL;
+    collectionTypes = ['wanttoplay'];
+    const expired = await resolver.resolveOverlay({ title: 'Catan' });
+    expect(expired.collectionTypes).toEqual(['wanttoplay']);
+    expect(
+      requestedPaths.filter(
+        (p) => p.startsWith('/api/collections/') || p.startsWith('/api/ratings/')
+      )
+    ).toHaveLength(6);
+  });
+
+  test('injects CSP-safe Base64 cover CSS and degrades gracefully when image fetch or insertCSS fails', async () => {
+    const { bgmClient } = createBgmHarness({
+      Wingspan: [
+        {
+          id: 55,
+          name: 'Wingspan',
+          slug: 'wingspan',
+          image_url: 'https://images.boardgamematcher.com/wingspan.png',
+        },
+      ],
+    });
+
+    const cssCalls = [];
+    let imageMode = 'ok';
+    const resolver = createOverlayResolver({
+      bgmClient,
+      fetchImpl: async () => {
+        if (imageMode === 'error') throw new Error('image network error');
+        if (imageMode === '404') return { ok: false, status: 404 };
+        const bytes = new Uint8Array([137, 80, 78, 71]);
+        return {
+          ok: true,
+          status: 200,
+          headers: { get: () => 'image/png' },
+          arrayBuffer: async () => bytes.buffer,
+        };
+      },
+      scriptingApi: {
+        insertCSS: async (arg) => {
+          cssCalls.push(arg);
+          if (imageMode === 'css-fail') throw new Error('no host permission');
+        },
+      },
+    });
+
+    const okRes = await resolver.resolveOverlay({
+      title: 'Wingspan',
+      tabId: 12,
+      coverSelector: '.custom-cover',
+    });
+    expect(okRes.imageFetched).toBe(true);
+    expect(okRes.coverInjected).toBe(true);
+    expect(okRes.imageDataUrl).toBeNull();
+    expect(cssCalls).toHaveLength(1);
+    expect(cssCalls[0].target).toEqual({ tabId: 12 });
+    expect(cssCalls[0].css).toBe(
+      `.custom-cover{background-image:url("data:image/png;base64,${btoa('\x89PNG')}") !important}`
+    );
+
+    // Image fetch throws -> non-fatal, no CSS injected
+    imageMode = 'error';
+    const errRes = await resolver.resolveOverlay({ title: 'Wingspan', tabId: 12 });
+    expect(errRes).toMatchObject({
+      game: { id: 55, name: 'Wingspan' },
+      imageFetched: false,
+      coverInjected: false,
+      imageDataUrl: null,
+    });
+    expect(cssCalls).toHaveLength(1);
+
+    // Image 404 -> non-fatal, no CSS injected
+    imageMode = '404';
+    const notFoundImgRes = await resolver.resolveOverlay({ title: 'Wingspan', tabId: 12 });
+    expect(notFoundImgRes).toMatchObject({ imageFetched: false, coverInjected: false });
+
+    // insertCSS rejects -> imageFetched true, coverInjected false
+    imageMode = 'css-fail';
+    const cssFailRes = await resolver.resolveOverlay({ title: 'Wingspan', tabId: 12 });
+    expect(cssFailRes).toMatchObject({ imageFetched: true, coverInjected: false });
+  });
+});
