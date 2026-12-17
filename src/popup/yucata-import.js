@@ -1,3 +1,4 @@
+/* global currentUser */
 /**
  * Yucata Import UI Logic
  * Handles the import button click and status display
@@ -17,6 +18,7 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
 // Get the import button
 const yucataImportBtn = document.getElementById('yucataImportBtn');
 const yucataStatus = document.getElementById('yucataStatus');
+const yucataSigninCta = document.getElementById('yucataSigninCta');
 
 function setYucataStatus(text, variant) {
   if (!yucataStatus) return;
@@ -25,9 +27,20 @@ function setYucataStatus(text, variant) {
   if (variant) yucataStatus.classList.add(variant);
 }
 
-// Listen for progress updates from the service worker
+function hideYucataSigninCta() {
+  if (yucataSigninCta) yucataSigninCta.style.display = 'none';
+}
+
+function showYucataSigninCta(label, url) {
+  if (!yucataSigninCta) return;
+  yucataSigninCta.textContent = label;
+  yucataSigninCta.href = url;
+  yucataSigninCta.style.display = '';
+}
+
+// Listen for progress updates from the service worker (only when this panel's import is active)
 chrome.runtime.onMessage.addListener((message) => {
-  if (message.action === 'playsImportProgress' && yucataStatus) {
+  if (message.action === 'playsImportProgress' && yucataStatus && yucataImportBtn?.disabled) {
     setYucataStatus(
       chrome.i18n.getMessage('importSendingProgress', [
         String(message.current),
@@ -39,6 +52,18 @@ chrome.runtime.onMessage.addListener((message) => {
 
 if (yucataImportBtn) {
   yucataImportBtn.addEventListener('click', () => {
+    hideYucataSigninCta();
+    setYucataStatus('');
+
+    if (typeof currentUser === 'undefined' || !currentUser) {
+      setYucataStatus(chrome.i18n.getMessage('importBgaNeedsBgm'), 'is-error');
+      showYucataSigninCta(
+        chrome.i18n.getMessage('importBgaSigninBgm'),
+        BgmClient.bgmUrl('/auth/login')
+      );
+      return;
+    }
+
     yucataImportBtn.disabled = true;
     setYucataStatus(chrome.i18n.getMessage('importYucataFetching'));
 

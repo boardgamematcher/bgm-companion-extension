@@ -86,3 +86,33 @@ test('BGA page: clicking import while logged out shows BGM sign-in CTA', async (
   await expect(popup.locator('#bgaSigninCta')).toBeVisible({ timeout: 3000 });
   await expect(popup.locator('#bgaStatus')).toContainText(/sign in|BGM/i);
 });
+
+test('BGG page: clicking import while logged out shows BGM sign-in CTA', async ({
+  context,
+  extensionId,
+}) => {
+  const popup = await openPopupAt(context, extensionId, 'https://boardgamegeek.com/user/julien');
+  await expect(popup.locator('#bggImportBtn')).toBeVisible({ timeout: 5000 });
+  await popup.click('#bggImportBtn');
+  await expect(popup.locator('#bggSigninCta')).toBeVisible({ timeout: 3000 });
+  await expect(popup.locator('#bggSigninCta')).toHaveAttribute(
+    'href',
+    /https:\/\/boardgamematcher\.com\/auth\/login/
+  );
+  await expect(popup.locator('#bggStatus')).toHaveClass(/is-error/);
+});
+
+test('Yucata page: clicking import while logged out shows BGM sign-in CTA', async ({
+  context,
+  extensionId,
+}) => {
+  const popup = await openPopupAt(context, extensionId, 'https://www.yucata.de/en/GameHistory');
+  await expect(popup.locator('#yucataImportBtn')).toBeVisible({ timeout: 5000 });
+  await popup.click('#yucataImportBtn');
+  await expect(popup.locator('#yucataSigninCta')).toBeVisible({ timeout: 3000 });
+  await expect(popup.locator('#yucataSigninCta')).toHaveAttribute(
+    'href',
+    /https:\/\/boardgamematcher\.com\/auth\/login/
+  );
+  await expect(popup.locator('#yucataStatus')).toHaveClass(/is-error/);
+});
