@@ -159,5 +159,69 @@ function LudopediaScraper(fetchFn) {
   };
 }
 
+async function scrapeLudopediaPlays(ctx = {}) {
+  const scraper = ctx.scraper || LudopediaScraper(ctx.fetchImpl);
+  const rawPlays = await scraper.extractPlays();
+
+  if (rawPlays.length === 0) {
+    const err = new Error(
+      'No plays found. Make sure you are logged in to Ludopedia and have recorded plays.'
+    );
+    err.code = 'NO_PLAYS_FOUND';
+    throw err;
+  }
+
+  const mappedPlays = [];
+  let skippedNoBgg = 0;
+
+  for (const play of rawPlays) {
+    if (!play.bggId) {
+      console.warn(`Ludopedia import: no BGG ID for "${play.gameName}" — skipping`);
+      skippedNoBgg++;
+      continue;
+    }
+    mappedPlays.push({
+      gameName: play.gameName,
+      boardgame_id: play.bggId,
+      played_at: play.date,
+      player_count: play.playerCount,
+      outcome: play.outcome,
+    });
+  }
+
+  if (mappedPlays.length === 0) {
+    const err = new Error(
+      `None of your ${rawPlays.length} Ludopedia plays have a BGG ID. They cannot be matched to BGM games.`
+    );
+    err.code = 'NO_MAPPED_PLAYS';
+    throw err;
+  }
+
+  return {
+    plays: mappedPlays,
+    totalScraped: rawPlays.length,
+    preSkipped: skippedNoBgg,
+  };
+}
+
+function registerLudopediaPlayScraper(registry = globalThis) {
+  registry.__bgmPlayScrapers = registry.__bgmPlayScrapers || {};
+  registry.__bgmPlayScrapers.ludopedia = {
+    platform: 'ludopedia',
+    platformSlug: 'ludopedia',
+    mappingFile: null,
+    scrapePlays: scrapeLudopediaPlays,
+  };
+  return registry.__bgmPlayScrapers.ludopedia;
+}
+
+registerLudopediaPlayScraper();
+
 if (typeof window !== 'undefined') window.LudopediaScraper = LudopediaScraper;
-if (typeof module !== 'undefined' && module.exports) module.exports = { LudopediaScraper };
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    LudopediaScraper,
+    scrapeLudopediaPlays,
+    registerLudopediaPlayScraper,
+  };
+}

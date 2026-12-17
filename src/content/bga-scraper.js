@@ -168,32 +168,8 @@ function BGAScraper(fetchFn, tokenOverride) {
         const gameResults = newsItems.filter((item) => String(item.news_type) === '2');
 
         for (const item of gameResults) {
-          const parsed = this.parseResultHtml(item.html || '', playerId);
-          if (!parsed.gameName) continue;
-
-          // Extract BGA game slug from image URL (language-independent key)
-          // e.g., "https://x.boardgamearena.net/data/gamemedia/skyteam/icon/default.png" → "skyteam"
-          const imgUrl = item.img || '';
-          const slugMatch = imgUrl.match(/gamemedia\/([^/]+)\//);
-          const bgaSlug = slugMatch ? slugMatch[1] : '';
-
-          // Convert unix timestamp to YYYY-MM-DD
-          const date = new Date(item.timestamp * 1000);
-          const dateStr =
-            date.getFullYear() +
-            '-' +
-            String(date.getMonth() + 1).padStart(2, '0') +
-            '-' +
-            String(date.getDate()).padStart(2, '0');
-
-          plays.push({
-            bgaTableId: parsed.bgaTableId,
-            bgaSlug,
-            gameName: parsed.gameName,
-            date: dateStr,
-            playerCount: parsed.playerCount,
-            outcome: parsed.outcome,
-          });
+          const play = parseBgaNewsPlay(item, this, playerId);
+          if (play) plays.push(play);
         }
 
         // Set up pagination cursor from the last item
@@ -338,6 +314,205 @@ function extractLabel(text) {
   return raw.trim().replace(/\s+/g, ' ');
 }
 
+/**
+ * Resolve the current player's BGA ID from whatever logged-in page they're
+ * looking at. The import only needs the ID + auth (both available
+ * everywhere on BGA), so the user never needs to be on a stats page.
+ *
+ * Resolution order (cheapest, most-specific first):
+ *   1. `?player=` URL param — only set on /gamestats; unambiguous.
+ *   2. `?id=` URL param — only set on /player profiles; unambiguous.
+ *   3. `<body data-current-user-id="…">` — on every BGA page once logged in.
+ *   4. Inline `bgaConfig` / `globaluserinfos` script blocks — fallback if
+ *      the body attribute hasn't rendered yet (e.g. transient pages).
+ *   5. `TournoiEnLigne_sso_user` cookie — works on every logged-in page.
+ *   6. `<meta name="player_id">` — historical fallback.
+ *
+ * @returns {string|null}
+ */
+function extractPlayerId() {
+  const url = new URL(window.location.href);
+  const playerParam = url.searchParams.get('player');
+  if (playerParam) return playerParam;
+  const idParam = url.searchParams.get('id');
+  if (idParam) return idParam;
+
+  if (document.body) {
+    const bodyId = document.body.getAttribute('data-current-user-id');
+    if (bodyId && bodyId !== '0') return bodyId;
+  }
+
+  const scripts = document.querySelectorAll('script:not([src])');
+  for (const script of scripts) {
+    const text = script.textContent || '';
+    if (!text.includes('bgaConfig') && !text.includes('globaluserinfos')) continue;
+    const m = text.match(
+      /(?:bgaConfig|globaluserinfos)[\s\S]{0,500}?["']?id["']?\s*:\s*["']?(\d+)/
+    );
+    if (m) return m[1];
+  }
+
+  const cookieId = readPlayerIdFromCookie(document.cookie || '');
+  if (cookieId) return cookieId;
+
+  const playerIdMeta = document.querySelector('meta[name="player_id"]');
+  if (playerIdMeta) {
+    const v = playerIdMeta.getAttribute('content');
+    if (v) return v;
+  }
+
+  return null;
+}
+
+/**
+ * Pull a numeric BGA player ID out of a cookie header string.
+ * BGA's `TournoiEnLigne_sso_user` cookie value is sometimes a bare integer
+ * and sometimes URL-encoded JSON like `%7B%22id%22%3A%2284147370%22%7D`;
+ * be defensive about both shapes.
+ * @param {string} cookieStr
+ * @returns {string|null}
+ */
+function readPlayerIdFromCookie(cookieStr) {
+  const m = cookieStr.match(/TournoiEnLigne_sso_user=([^;]+)/);
+  if (!m) return null;
+  const raw = m[1];
+  if (/^\d+$/.test(raw)) return raw;
+  let decoded;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    decoded = raw;
+  }
+  const idMatch = decoded.match(/"?id"?\s*[:=]\s*"?(\d+)/);
+  return idMatch ? idMatch[1] : null;
+}
+
+/**
+ * Convert a BGA news item (from playerresult or playerstat lastresult) into
+ * the normalized play shape expected by the BGM import pipeline.
+ */
+function parseBgaNewsPlay(item, scraper, playerId) {
+  const parsed = scraper.parseResultHtml(item.html || '', playerId);
+  if (!parsed.gameName) return null;
+
+  const imgUrl = item.img || '';
+  const slugMatch = imgUrl.match(/gamemedia\/([^/]+)\//);
+  const bgaSlug = slugMatch ? slugMatch[1] : '';
+
+  const date = new Date(item.timestamp * 1000);
+  const dateStr =
+    date.getFullYear() +
+    '-' +
+    String(date.getMonth() + 1).padStart(2, '0') +
+    '-' +
+    String(date.getDate()).padStart(2, '0');
+
+  return {
+    bgaTableId: parsed.bgaTableId,
+    bgaSlug,
+    gameName: parsed.gameName,
+    date: dateStr,
+    playerCount: parsed.playerCount,
+    outcome: parsed.outcome,
+  };
+}
+
+/**
+ * Pure scraper adapter consumed by play-import-bridge.js.
+ * Preserves BGM-1461 table-ID deduplication and exposes an optional
+ * BGAPlayerStatScraper fallback/supplement hook when loaded.
+ */
+async function scrapeBgaPlays(ctx = {}) {
+  const playerId = extractPlayerId();
+  if (!playerId) {
+    const err = new Error('Sign in to BoardGameArena and try again.');
+    err.code = 'NOT_LOGGED_IN_BGA';
+    throw err;
+  }
+
+  const mappings = ctx.mappingData?.mappings || {};
+  const scraper = ctx.scraper || BGAScraper(ctx.fetchImpl, ctx.tokenOverride);
+  let plays = await scraper.extractPlays(playerId);
+
+  const playerstatOptions = ctx.playerstatOptions || ctx.options?.playerstat;
+  const PlayerStatCtor =
+    ctx.playerStatScraper ||
+    (typeof globalThis !== 'undefined' ? globalThis.BGAPlayerStatScraper : null);
+  let playerStats = null;
+
+  if (typeof PlayerStatCtor === 'function' && playerstatOptions) {
+    const statScraper = PlayerStatCtor(ctx.fetchImpl, ctx.tokenOverride);
+    if (plays.length === 0 && Array.isArray(playerstatOptions.gameIds)) {
+      const recovered = [];
+      for (const gameId of playerstatOptions.gameIds) {
+        const news = await statScraper.getLastResults(playerId, gameId, playerstatOptions.perPage);
+        for (const item of news) {
+          const play = parseBgaNewsPlay(item, scraper, playerId);
+          if (play && play.bgaTableId) recovered.push(play);
+        }
+      }
+      plays = recovered;
+    }
+    if (playerstatOptions.rankGameId != null) {
+      playerStats = await statScraper.getRankEvolution(playerId, playerstatOptions.rankGameId);
+    }
+  }
+
+  if (plays.length === 0) {
+    const err = new Error('No plays found. Make sure you are on the correct BGA profile page.');
+    err.code = 'NO_PLAYS_FOUND';
+    throw err;
+  }
+
+  const mappedPlays = [];
+  let unmapped = 0;
+  let missingTableId = 0;
+
+  for (const play of plays) {
+    if (!play.bgaTableId) {
+      missingTableId++;
+      continue;
+    }
+    const bggId = mappings[play.bgaSlug] || mappings[play.gameName];
+    if (!bggId) {
+      unmapped++;
+      continue;
+    }
+    mappedPlays.push({
+      gameName: play.gameName,
+      boardgame_id: bggId,
+      bga_table_id: play.bgaTableId,
+      played_at: play.date,
+      player_count: play.playerCount,
+      outcome: play.outcome,
+    });
+  }
+
+  return {
+    plays: mappedPlays,
+    totalScraped: plays.length,
+    preSkipped: unmapped,
+    missingTableId,
+    legacyReviewTableIds: [],
+    allowEmptySummary: true,
+    playerStats,
+  };
+}
+
+function registerBgaPlayScraper(registry = globalThis) {
+  registry.__bgmPlayScrapers = registry.__bgmPlayScrapers || {};
+  registry.__bgmPlayScrapers.bga = {
+    platform: 'bga',
+    platformSlug: 'board-game-arena',
+    mappingFile: 'patterns/bga-mapping.json',
+    requireBgaTableId: true,
+    scrapePlays: scrapeBgaPlays,
+  };
+  return registry.__bgmPlayScrapers.bga;
+}
+
+registerBgaPlayScraper();
+
 // Export to global scope for use in content scripts
 if (typeof window !== 'undefined') {
   window.BGAScraper = BGAScraper;
@@ -346,6 +521,8 @@ if (typeof window !== 'undefined') {
   window.isLossLabel = isLossLabel;
   window.coopOutcomeFromLabel = coopOutcomeFromLabel;
   window.resolveOutcome = resolveOutcome;
+  window.extractPlayerId = extractPlayerId;
+  window.readPlayerIdFromCookie = readPlayerIdFromCookie;
 }
 
 // Export for Node.js/Jest tests (CommonJS)
@@ -357,5 +534,9 @@ if (typeof module !== 'undefined' && module.exports) {
     isLossLabel,
     coopOutcomeFromLabel,
     resolveOutcome,
+    extractPlayerId,
+    readPlayerIdFromCookie,
+    scrapeBgaPlays,
+    registerBgaPlayScraper,
   };
 }

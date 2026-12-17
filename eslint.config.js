@@ -23,6 +23,7 @@ export default [
         ProfileExtractor: 'readonly',
         BgmClient: 'readonly',
         createBgmClient: 'readonly',
+        createPlayImportController: 'readonly',
         YucataMapper: 'writable',
         module: 'readonly',
         importScripts: 'readonly',

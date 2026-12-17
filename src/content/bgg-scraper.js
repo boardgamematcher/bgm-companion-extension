@@ -221,6 +221,55 @@ function resolveOutcomeFromXml(inner, username) {
   return winnerCount > 1 ? 'draw' : 'win';
 }
 
+async function scrapeBggPlays(ctx = {}) {
+  const scraper = ctx.scraper || BGGScraper(ctx.fetchImpl);
+  const username = scraper.getUsername();
+  if (!username) {
+    const err = new Error(
+      'Could not detect your BGG username. Navigate to boardgamegeek.com/user/YOUR_USERNAME and try again.'
+    );
+    err.code = 'NOT_LOGGED_IN_BGG';
+    throw err;
+  }
+
+  const plays = await scraper.extractPlays(username, (fetched, total) => {
+    if (typeof ctx.onProgress === 'function') {
+      ctx.onProgress({ phase: 'fetching', fetched, current: fetched, total });
+    }
+  });
+
+  if (plays.length === 0) {
+    const err = new Error('No plays recorded on this BGG account yet.');
+    err.code = 'NO_PLAYS_FOUND';
+    throw err;
+  }
+
+  return {
+    plays: plays.map((play) => ({
+      gameName: play.gameName,
+      boardgame_id: play.bggId,
+      played_at: play.date,
+      player_count: play.playerCount,
+      outcome: play.outcome,
+    })),
+    totalScraped: plays.length,
+    preSkipped: 0,
+  };
+}
+
+function registerBggPlayScraper(registry = globalThis) {
+  registry.__bgmPlayScrapers = registry.__bgmPlayScrapers || {};
+  registry.__bgmPlayScrapers.bgg = {
+    platform: 'bgg',
+    platformSlug: 'boardgamegeek',
+    mappingFile: null,
+    scrapePlays: scrapeBggPlays,
+  };
+  return registry.__bgmPlayScrapers.bgg;
+}
+
+registerBggPlayScraper();
+
 // Export to global scope for content scripts
 if (typeof window !== 'undefined') {
   window.BGGScraper = BGGScraper;
@@ -229,5 +278,11 @@ if (typeof window !== 'undefined') {
 
 // Export for Node.js/Jest tests (CommonJS)
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { BGGScraper, parseAttrs, resolveOutcomeFromXml };
+  module.exports = {
+    BGGScraper,
+    parseAttrs,
+    resolveOutcomeFromXml,
+    scrapeBggPlays,
+    registerBggPlayScraper,
+  };
 }

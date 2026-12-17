@@ -1224,5 +1224,17 @@
   },
   "optionsProfilesFailed": {
     "message": "GitHub est injoignable : les profils enregistrés sont utilisés."
+  },
+  "importNotOnYucataHistory": {
+    "message": "Aucune partie trouvée sur la page. Assurez-vous d'être sur votre historique de parties Yucata."
+  },
+  "importNoPlaysFound": {
+    "message": "Aucune partie trouvée sur ce compte ou cette page."
+  },
+  "importNotLoggedInBgg": {
+    "message": "Impossible de détecter votre pseudo BGG. Rendez-vous sur boardgamegeek.com/user/VOTRE_PSEUDO et réessayez."
+  },
+  "importNoMappedPlays": {
+    "message": "Aucune de ces parties n'a pu être associée à un jeu sur BGM."
   }
 }
