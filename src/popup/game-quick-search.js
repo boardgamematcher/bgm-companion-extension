@@ -269,12 +269,22 @@
         renderGameDetail(game);
       });
 
-      const thumb = doc.createElement('img');
-      thumb.className = 'wl-thumb';
-      thumb.alt = '';
+      let thumb;
       if (game.image_url) {
+        thumb = doc.createElement('img');
+        thumb.className = 'wl-thumb';
+        thumb.alt = '';
         thumb.src = game.image_url;
-        thumb.onerror = () => thumb.removeAttribute('src');
+        thumb.onerror = () => {
+          const placeholder = doc.createElement('div');
+          placeholder.className = 'wl-thumb';
+          placeholder.setAttribute('aria-hidden', 'true');
+          thumb.replaceWith(placeholder);
+        };
+      } else {
+        thumb = doc.createElement('div');
+        thumb.className = 'wl-thumb';
+        thumb.setAttribute('aria-hidden', 'true');
       }
 
       const info = doc.createElement('div');
