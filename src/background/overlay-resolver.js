@@ -1,0 +1,269 @@
+// Overlay game resolver: progressive title truncation search, 60s collections/rating
+// cache with mutation invalidation, and CSP-safe Base64 cover CSS injection.
+// Loaded in service-worker (importScripts) and Jest (CommonJS).
+
+const OVERLAY_GAME_CACHE_TTL = 24 * 60 * 60 * 1000;
+const COLLECTIONS_CACHE_TTL = 60 * 1000;
+const OVERLAY_RATING_MAX = 5;
+
+function normalizeForMatch(name) {
+  return String(name || '')
+    .toLowerCase()
+    .replace(/[''`]/g, '')
+    .replace(/[^\w\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function buildTitleCandidates(rawTitle) {
+  const trimmed = String(rawTitle || '').trim();
+  if (!trimmed) return [];
+
+  const candidates = [trimmed];
+  const seen = new Set([trimmed]);
+  let current = trimmed;
+
+  for (let step = 0; step < 10; step += 1) {
+    let cutIndex = -1;
+
+    const bracketMatch = current.match(/\s+[([][^()[\]]*[)\]]\s*$/);
+    if (bracketMatch && typeof bracketMatch.index === 'number') {
+      cutIndex = Math.max(cutIndex, bracketMatch.index);
+    }
+
+    const sepRegex = /\s*:\s+|\s+[-–—|]\s+/g;
+    let sepMatch;
+    while ((sepMatch = sepRegex.exec(current)) !== null) {
+      cutIndex = Math.max(cutIndex, sepMatch.index);
+    }
+
+    if (cutIndex <= 0) break;
+
+    const next = current.slice(0, cutIndex).trim();
+    if (!next || next.length < 2 || next === current) break;
+
+    if (!seen.has(next)) {
+      seen.add(next);
+      candidates.push(next);
+    }
+    current = next;
+  }
+
+  return candidates;
+}
+
+function createOverlayResolver({
+  bgmClient,
+  fetchImpl,
+  scriptingApi = globalThis.chrome?.scripting,
+  storageSession,
+  now = Date.now,
+} = {}) {
+  const client = bgmClient || globalThis.BgmClient;
+  const collectionsCache = new Map();
+
+  function doFetch(...args) {
+    if (typeof fetchImpl === 'function') {
+      return fetchImpl(...args);
+    }
+    return globalThis.fetch(...args);
+  }
+
+  async function readSessionCache(cacheKey) {
+    if (!storageSession || typeof storageSession.get !== 'function') return null;
+    try {
+      const cached = await storageSession.get(cacheKey);
+      const entry = cached?.[cacheKey];
+      if (entry && now() - entry.timestamp < OVERLAY_GAME_CACHE_TTL) {
+        return { game: entry.game, related: entry.related || [] };
+      }
+    } catch {
+      // Ignore session cache read failures
+    }
+    return null;
+  }
+
+  async function writeSessionCache(cacheKey, game, related) {
+    if (!storageSession || typeof storageSession.set !== 'function') return;
+    try {
+      await storageSession.set({
+        [cacheKey]: { game, related, timestamp: now() },
+      });
+    } catch {
+      // Ignore session cache write failures
+    }
+  }
+
+  async function searchGameByTitle(rawTitle, { bggId } = {}) {
+    if (!rawTitle || typeof rawTitle !== 'string' || !rawTitle.trim()) {
+      return { error: 'invalid_title' };
+    }
+
+    const trimmed = rawTitle.trim();
+    const cacheKey = `bgmOverlayGame:${normalizeForMatch(trimmed)}`;
+    const cached = await readSessionCache(cacheKey);
+    if (cached?.game) {
+      return cached;
+    }
+
+    const candidates = buildTitleCandidates(trimmed);
+    try {
+      for (const candidate of candidates) {
+        const path = `/api/games/search?q=${encodeURIComponent(candidate)}`;
+        const res = await client.request(path);
+        if (!res.ok) {
+          return { error: `search_${res.status}` };
+        }
+
+        const data = await res.json();
+        const games = Array.isArray(data?.games) ? data.games : [];
+        if (games.length === 0) continue;
+
+        const wanted = normalizeForMatch(candidate);
+        const game =
+          (bggId != null ? games.find((g) => g.bgg_id === bggId) : null) ||
+          games.find((g) => normalizeForMatch(g.name) === wanted) ||
+          games[0];
+        const related = games
+          .filter((g) => g !== game)
+          .slice(0, 5)
+          .map((g) => g.name);
+
+        await writeSessionCache(cacheKey, game, related);
+        return { game, related };
+      }
+      return { error: 'not_found' };
+    } catch (e) {
+      console.warn('[BGM overlay] search failed:', e.message);
+      return { error: `network: ${e.message}` };
+    }
+  }
+
+  async function loadUserGameState(gameId) {
+    const cacheKey = String(gameId);
+    const cached = collectionsCache.get(cacheKey);
+    if (cached && now() - cached.timestamp < COLLECTIONS_CACHE_TTL) {
+      return { collectionTypes: cached.collectionTypes, userRating: cached.userRating };
+    }
+
+    let collectionTypes = [];
+    let userRating = null;
+    try {
+      const [collRes, ratingRes] = await Promise.all([
+        client.request(`/api/collections/${encodeURIComponent(gameId)}`),
+        client.request(`/api/ratings/${encodeURIComponent(gameId)}/summary`),
+      ]);
+      if (collRes.ok) {
+        const data = await collRes.json();
+        collectionTypes = data?.collection_types || [];
+      }
+      if (ratingRes.ok) {
+        const data = await ratingRes.json();
+        if (data?.user_score) {
+          userRating = data.user_score > OVERLAY_RATING_MAX ? data.user_score / 2 : data.user_score;
+        }
+      }
+      if (collRes.ok) {
+        collectionsCache.set(cacheKey, {
+          collectionTypes,
+          userRating,
+          timestamp: now(),
+        });
+      }
+    } catch {
+      // Ignore collection/rating errors (e.g. logged out)
+    }
+
+    return { collectionTypes, userRating };
+  }
+
+  async function fetchCoverDataUrl(imageUrl) {
+    if (!imageUrl) return null;
+    try {
+      const imgRes = await doFetch(imageUrl);
+      if (!imgRes.ok) return null;
+
+      const buffer = await imgRes.arrayBuffer();
+      const ct = imgRes.headers?.get?.('content-type') || 'image/jpeg';
+      const bytes = new Uint8Array(buffer);
+      let binary = '';
+      const CHUNK = 8192;
+      for (let i = 0; i < bytes.length; i += CHUNK) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
+      }
+      return `data:${ct};base64,${btoa(binary)}`;
+    } catch {
+      return null;
+    }
+  }
+
+  async function resolveOverlay(opts = {}) {
+    const { title, bggId, tabId, coverSelector } =
+      typeof opts === 'string' ? { title: opts } : opts || {};
+
+    const found = await searchGameByTitle(title, { bggId });
+    if (found.error) return { error: found.error };
+    const game = found.game;
+
+    const [{ collectionTypes, userRating }, imageDataUrl] = await Promise.all([
+      loadUserGameState(game.id),
+      fetchCoverDataUrl(game.image_url),
+    ]);
+
+    let coverInjected = false;
+    if (
+      imageDataUrl &&
+      tabId != null &&
+      scriptingApi &&
+      typeof scriptingApi.insertCSS === 'function'
+    ) {
+      const selector =
+        coverSelector ||
+        `#bgm-overlay .bgm-overlay-cover,#bgm-cat-tooltip .bgm-ct-cover[data-game-id="${game.id}"],#bgm-ct-product-card .bgm-ct-cover[data-game-id="${game.id}"]`;
+      try {
+        await scriptingApi.insertCSS({
+          target: { tabId },
+          css: `${selector}{background-image:url("${imageDataUrl}") !important}`,
+        });
+        coverInjected = true;
+      } catch {
+        // insertCSS can fail if the tab navigated away or lacks host permission
+      }
+    }
+
+    return {
+      game,
+      collectionTypes,
+      userRating,
+      imageDataUrl: null,
+      imageFetched: !!imageDataUrl,
+      coverInjected,
+    };
+  }
+
+  function invalidateCollectionsCache(gameId) {
+    if (gameId != null) {
+      collectionsCache.delete(String(gameId));
+      return;
+    }
+    collectionsCache.clear();
+  }
+
+  return {
+    searchGameByTitle,
+    resolveOverlay,
+    invalidateCollectionsCache,
+  };
+}
+
+globalThis.createOverlayResolver = createOverlayResolver;
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    COLLECTIONS_CACHE_TTL,
+    OVERLAY_GAME_CACHE_TTL,
+    normalizeForMatch,
+    buildTitleCandidates,
+    createOverlayResolver,
+  };
+}

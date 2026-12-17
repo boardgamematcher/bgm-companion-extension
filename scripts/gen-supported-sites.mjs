@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Regenerate docs/supported-sites.md from manifest + patterns + service-worker.
+// Regenerate docs/supported-sites.md from manifest + notification-poller + service-worker.
 //
 // Modes:
 //   node scripts/gen-supported-sites.mjs           # write
@@ -25,6 +25,12 @@ const docPath = join(repoRoot, 'docs/supported-sites.md');
 
 const manifest = JSON.parse(readFileSync(join(repoRoot, 'manifest.json'), 'utf8'));
 const swSource = readFileSync(join(repoRoot, 'src/background/service-worker.js'), 'utf8');
+
+await import('../src/background/notification-poller.js');
+const POLL_FEEDS = globalThis.POLL_FEEDS;
+if (!Array.isArray(POLL_FEEDS)) {
+  throw new Error('Could not load POLL_FEEDS from src/background/notification-poller.js.');
+}
 
 // ---------------------------------------------------------------------------
 // Hand-curated metadata. Each map is keyed by something stable from the source
@@ -74,13 +80,6 @@ const SITE_META = {
     exampleUrl: 'https://ludopedia.com.br/usuario/...',
     action: 'Popup → "Import Ludopedia Plays"',
     mechanism: 'Calls Ludopedia `/api/v1/plays`; BGG IDs already in payload',
-  },
-  'src/content/spielbyweb-scraper.js': {
-    site: 'SpielByWeb',
-    pageType: 'Finished games list',
-    exampleUrl: 'https://www.spielbyweb.de/GameList.php',
-    action: 'Popup → "Import SpielByWeb Plays"',
-    mechanism: 'DOM table parser, mapping via `spielbyweb-mapping.json`',
   },
   'src/content/bgg-scraper.js': {
     site: 'BoardGameGeek',
@@ -184,46 +183,34 @@ const CONTEXT_MENU_BEHAVIOR = {
   },
 };
 
-// Background polls. The endpoint URL is extracted from the source so a typo
-// would surface in the diff, but the editorial labels (notification, click
-// destination) are kept here.
-const POLLS = [
-  {
-    alarmConst: 'NEWS_POLL_ALARM',
+// Editorial labels for each entry in POLL_FEEDS (src/background/notification-poller.js).
+const POLL_META = {
+  news: {
     label: 'News',
-    pollFn: 'pollNews',
     notification: '"New on BGM: …"',
     clickDest: '`/news/<slug>`',
   },
-  {
-    alarmConst: 'FRIEND_REQ_POLL_ALARM',
+  friendRequests: {
     label: 'Friend requests',
-    pollFn: 'pollFriendRequests',
     notification: '"X new friend request(s)"',
     clickDest: '`/friends`',
   },
-  {
-    alarmConst: 'MATCH_POLL_ALARM',
+  newMatches: {
     label: 'New matches',
-    pollFn: 'pollNewMatches',
     notification: '"X new match(es)"',
     clickDest: '`/play`',
   },
-  {
-    alarmConst: 'SESSION_INVITE_POLL_ALARM',
+  sessionInvites: {
     label: 'Session invites',
-    pollFn: 'pollSessionInvites',
     notification: '"Invited to <session>"',
     clickDest: '`/play/sessions/<id>`',
   },
-  {
-    alarmConst: 'MSG_POLL_ALARM',
+  unreadMessages: {
     label: 'Unread messages',
-    pollFn: 'pollUnreadMessages',
     notification: '"X unread message(s)"',
     clickDest: '`/messages`',
   },
-];
+};
 
 // ---------------------------------------------------------------------------
 // Renderers
@@ -348,42 +335,17 @@ function renderContextMenus() {
   return ['| Menu item | Visible on | Behavior |', '|---|---|---|', ...rows].join('\n');
 }
 
-// Pull the actual fetch URL out of a poll function so a typo at the source
-// surfaces in the generated diff. We anchor on `function pollX()` and grab
-// the first `/api/...` path inside BgmClient.request(...) or fetch(...).
-function findPollEndpoint(pollFn) {
-  const re = new RegExp(
-    `function\\s+${pollFn}\\s*\\([^)]*\\)\\s*\\{[\\s\\S]*?(?:fetch\\(\`\\$\\{(?:BGM_BASE_URL|apiUrl)\\}|BgmClient\\.request\\(['"\`])(/api/[^'"\`]+)['"\`]`,
-    'm'
-  );
-  const m = swSource.match(re);
-  if (!m) {
-    throw new Error(
-      `Could not extract endpoint for ${pollFn} from service-worker.js. Did the function rename or fetch shape change?`
-    );
-  }
-  return m[1];
-}
-
-// Pull the alarm period (in minutes) for a given alarm constant from the
-// `chrome.alarms.create(NAME, { periodInMinutes: N })` call site.
-function findAlarmPeriod(alarmConst) {
-  const re = new RegExp(
-    `chrome\\.alarms\\.create\\(${alarmConst},\\s*\\{\\s*periodInMinutes:\\s*(\\d+)\\s*\\}`
-  );
-  const m = swSource.match(re);
-  if (!m) {
-    throw new Error(`Could not find alarm period for ${alarmConst}.`);
-  }
-  return parseInt(m[1], 10);
-}
-
 function renderBgPolls() {
-  const rows = POLLS.map((p) => {
-    const endpoint = findPollEndpoint(p.pollFn);
-    const period = findAlarmPeriod(p.alarmConst);
+  const rows = POLL_FEEDS.map((feed) => {
+    const meta = POLL_META[feed.id];
+    if (!meta) {
+      throw new Error(
+        `Missing POLL_META entry for feed "${feed.id}". Add a row to scripts/gen-supported-sites.mjs.`
+      );
+    }
+    const period = feed.periodInMinutes;
     const periodLabel = period === 1 ? '1 min' : period < 60 ? `${period} min` : `${period / 60} h`;
-    return `| ${p.label} | every ${periodLabel} | \`GET ${endpoint}\` | ${p.notification} | ${p.clickDest} |`;
+    return `| ${meta.label} | every ${periodLabel} | \`GET ${feed.endpoint}\` | ${meta.notification} | ${meta.clickDest} |`;
   });
   return [
     '| Alarm | Period | Endpoint | Notification on hit | Click destination |',
