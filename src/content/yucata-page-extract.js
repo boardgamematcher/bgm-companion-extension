@@ -52,6 +52,7 @@
     function sendPlays(rows) {
       var plays = rows.map(function (row) {
         return {
+          GameId: row.GameId ?? row.ID ?? row.Id ?? null,
           GameTypeId: row.GameTypeId,
           GameTypeName: row.GameTypeName,
           FinishedOnString: row.FinishedOnString,

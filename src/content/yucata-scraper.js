@@ -55,13 +55,18 @@ function YucataScraper() {
             outcome = 'loss';
           }
 
-          return {
+          const rawGameId = row.GameId ?? row.ID ?? row.Id ?? null;
+          const play = {
             yucataId: String(row.GameTypeId),
             gameName: row.GameTypeName,
             date,
             playerCount: row.NumPlayers,
             outcome,
           };
+          if (rawGameId !== null && rawGameId !== undefined && String(rawGameId).trim()) {
+            play.external_play_id = `yucata:${String(rawGameId).trim()}`;
+          }
+          return play;
         })
         .filter((play) => play !== null);
     },

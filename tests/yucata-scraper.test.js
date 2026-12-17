@@ -40,6 +40,22 @@ describe('YucataScraper', () => {
     });
   });
 
+  test('emits external_play_id when GameId is present', () => {
+    const scraper = YucataScraper();
+    const plays = scraper.parseDataTableRows([
+      {
+        GameId: 987654,
+        GameTypeId: 57,
+        GameTypeName: 'Maori',
+        FinishedOnString: '09.04.2026',
+        NumPlayers: 2,
+        FinalPosition: 1,
+      },
+    ]);
+    expect(plays).toHaveLength(1);
+    expect(plays[0].external_play_id).toBe('yucata:987654');
+  });
+
   test('handles empty rows', () => {
     const scraper = YucataScraper();
     const plays = scraper.parseDataTableRows([]);

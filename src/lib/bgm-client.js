@@ -222,6 +222,8 @@ function createBgmClient({
         throw new Error('BGA table ID is missing or invalid.');
       }
       payload.bga_table_id = play.bga_table_id;
+    } else if (typeof play.external_play_id === 'string' && play.external_play_id.trim()) {
+      payload.external_play_id = play.external_play_id.trim();
     }
     return payload;
   }
@@ -273,6 +275,7 @@ function createBgmClient({
       const body = { plays: chunk };
       if (resolvedPlatformSlug) body.digital_platform_slug = resolvedPlatformSlug;
       if (normalizedSource) body.source = normalizedSource;
+      if (!isBgaKeyed) body.skip_duplicates = true;
 
       const res = await request(targetEndpoint, {
         method: 'POST',

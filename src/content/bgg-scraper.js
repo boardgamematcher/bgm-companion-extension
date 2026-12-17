@@ -104,14 +104,19 @@ function BGGScraper(fetchFn) {
         const outcome = resolveOutcomeFromXml(inner, username);
 
         // BGG allows quantity > 1 for the same session; emit one play per unit
+        const playId = attrs.id ? String(attrs.id).trim() : '';
         for (let q = 0; q < quantity; q++) {
-          plays.push({
+          const entry = {
             bggId,
             gameName,
             date,
             playerCount: playerCount || null,
             outcome,
-          });
+          };
+          if (playId) {
+            entry.external_play_id = q === 0 ? `bgg:${playId}` : `bgg:${playId}:${q}`;
+          }
+          plays.push(entry);
         }
       }
 
