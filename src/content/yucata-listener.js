@@ -90,6 +90,7 @@ async function importYucataPlays() {
   chrome.runtime
     .sendMessage({
       action: 'playsImportProgress',
+      current: 0,
       total: mappedPlays.length,
     })
     .catch(() => {});

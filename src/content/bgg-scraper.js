@@ -71,10 +71,12 @@ function BGGScraper(fetchFn) {
       const total = totalMatch ? parseInt(totalMatch[1], 10) : 0;
 
       const plays = [];
+      let rawCount = 0;
       const playRegex = /<play\s([^>]*)>([\s\S]*?)<\/play>/g;
       let m;
 
       while ((m = playRegex.exec(xml)) !== null) {
+        rawCount++;
         const attrs = parseAttrs(m[1]);
         const inner = m[2];
 
@@ -93,7 +95,10 @@ function BGGScraper(fetchFn) {
 
         const date = attrs.date || '';
         const quantity = parseInt(attrs.quantity || '1', 10) || 1;
-        const playerCount = itemAttrs.numplayers ? parseInt(itemAttrs.numplayers, 10) : null;
+        const playerTags = inner.match(/<player\s/g);
+        const playerCount = itemAttrs.numplayers
+          ? parseInt(itemAttrs.numplayers, 10)
+          : playerTags?.length || null;
 
         // Determine outcome from <player> elements
         const outcome = resolveOutcomeFromXml(inner, username);
@@ -110,7 +115,7 @@ function BGGScraper(fetchFn) {
         }
       }
 
-      return { plays, total };
+      return { plays, total, rawCount };
     },
 
     /**
@@ -126,15 +131,16 @@ function BGGScraper(fetchFn) {
       const allPlays = [];
       let page = 1;
       let total = null;
+      let rawSeen = 0;
 
       while (true) {
         const url = `/xmlapi2/plays?username=${encodeURIComponent(username)}&page=${page}`;
         let res;
 
-        // Retry on 202 (BGG queues requests when data isn't ready)
+        // Retry on 202 (BGG queues requests when data isn't ready) or 429 (rate limit)
         for (let attempt = 0; attempt < 5; attempt++) {
           res = await _fetch(url, { credentials: 'include' });
-          if (res.status !== 202) break;
+          if (res.status !== 202 && res.status !== 429) break;
           await new Promise((r) => setTimeout(r, 2000));
         }
 
@@ -146,15 +152,17 @@ function BGGScraper(fetchFn) {
         }
 
         const xml = await res.text();
-        const { plays, total: pageTotal } = this.parsePlaysXml(xml, username);
+        const { plays, total: pageTotal, rawCount } = this.parsePlaysXml(xml, username);
 
         if (total === null) total = pageTotal;
+        rawSeen += rawCount;
         allPlays.push(...plays);
 
-        if (onProgress) onProgress(allPlays.length, total);
+        if (onProgress) onProgress(rawSeen, total);
 
-        // BGG returns 100 plays per page
-        if (plays.length < 100 || allPlays.length >= total) break;
+        // BGG returns up to 100 <play> elements per page; use rawCount/rawSeen
+        // so skipped subtypes or quantity > 1 never stop pagination prematurely.
+        if (rawCount < 100 || rawSeen >= total) break;
         page++;
       }
 

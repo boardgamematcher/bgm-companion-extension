@@ -1,3 +1,4 @@
+/* global currentUser */
 /**
  * BGG Import UI Logic
  * Handles the import button click and status display for BoardGameGeek
@@ -16,12 +17,24 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
 
 const bggImportBtn = document.getElementById('bggImportBtn');
 const bggStatus = document.getElementById('bggStatus');
+const bggSigninCta = document.getElementById('bggSigninCta');
 
 function setBggStatus(text, variant) {
   if (!bggStatus) return;
   bggStatus.textContent = text;
   bggStatus.classList.remove('is-error', 'is-success');
   if (variant) bggStatus.classList.add(variant);
+}
+
+function hideBggSigninCta() {
+  if (bggSigninCta) bggSigninCta.style.display = 'none';
+}
+
+function showBggSigninCta(label, url) {
+  if (!bggSigninCta) return;
+  bggSigninCta.textContent = label;
+  bggSigninCta.href = url;
+  bggSigninCta.style.display = '';
 }
 
 // Listen for progress updates from the service worker
@@ -38,6 +51,18 @@ chrome.runtime.onMessage.addListener((message) => {
 
 if (bggImportBtn) {
   bggImportBtn.addEventListener('click', () => {
+    hideBggSigninCta();
+    setBggStatus('');
+
+    if (typeof currentUser === 'undefined' || !currentUser) {
+      setBggStatus(chrome.i18n.getMessage('importBgaNeedsBgm'), 'is-error');
+      showBggSigninCta(
+        chrome.i18n.getMessage('importBgaSigninBgm'),
+        BgmClient.bgmUrl('/auth/login')
+      );
+      return;
+    }
+
     bggImportBtn.disabled = true;
     setBggStatus(chrome.i18n.getMessage('importBggFetching'));
 
