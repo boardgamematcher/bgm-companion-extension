@@ -57,3 +57,52 @@ test('Veepee product page: no card when BGM does not know the product', async ({
   await page.waitForTimeout(1500);
   await expect(page.locator('#bgm-ct-product-card')).toHaveCount(0);
 });
+
+test('Veepee product page: non-game product injects no card and makes zero BGM lookups', async ({
+  context,
+}) => {
+  const NON_GAME_PRODUCT_URL = 'https://www.veepee.fr/gr/product/999001/22222222';
+  const html = `<!doctype html>
+<html lang="fr-fr">
+<head><meta charset="utf-8"><title>Nike - Escape Run - Homme | Veepee</title></head>
+<body>
+<script id="__NEXT_DATA__" type="application/json">
+{"props":{"initialState":{"Sale":{"result":{"name":"Nike Running","brandInfo":"Chaussures de sport"}}}}}
+</script>
+<div id="__next">
+  <section data-facil-iti="product-sheet--product-section">
+    <div data-facil-iti="product-sheet--infos">
+      <div data-facil-iti="product-sheet--price-container">
+        <h1><span>Nike - Escape Run - Homme</span></h1>
+        <div data-facil-iti="product-sheet--price"><span>59,99 €</span></div>
+      </div>
+      <div data-facil-iti="product-sheet--add-to-cart"><button>Ajouter au panier</button></div>
+    </div>
+  </section>
+</div>
+</body>
+</html>`;
+
+  await context.route(NON_GAME_PRODUCT_URL, (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: html })
+  );
+
+  let searchCalls = 0;
+  await context.route('https://boardgamematcher.com/api/games/search**', (route) => {
+    searchCalls += 1;
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        games: [{ id: 42, name: 'Escape Run', slug: 'escape-run', display_rating: 3.5 }],
+      }),
+    });
+  });
+
+  const page = await context.newPage();
+  await page.goto(NON_GAME_PRODUCT_URL);
+  await page.waitForTimeout(1500);
+
+  await expect(page.locator('#bgm-ct-product-card')).toHaveCount(0);
+  expect(searchCalls).toBe(0);
+});

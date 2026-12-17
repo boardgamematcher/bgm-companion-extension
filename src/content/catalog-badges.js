@@ -128,8 +128,39 @@ function readSaleText() {
   return [sale?.name, sale?.brandInfo].filter((t) => typeof t === 'string').join(' ');
 }
 
-// Veepee's own typos ("sociète") and the other site languages are covered.
-const GAME_SALE_RE = /jeux|jeu\b|soci[eè]t|puzzle|game|spiel|juego|giochi|gioco/i;
+// Board-game sale keywords (FR/EN/DE/ES/IT/NL, including Veepee's "sociète" typo)
+// and major board-game publishers commonly featured in Veepee flash sales.
+const VEEPEE_PUBLISHERS =
+  'asmodee|gigamic|iello|blackrock\\s+games|matagot|libellud|repos\\s+production|space\\s+cowboys|days\\s+of\\s+wonder|ravensburger|kosmos|smartgames|blue\\s+orange|cocktail\\s+games|catch\\s+up\\s+games|dujardin|bioviva|hasbro\\s+gaming|haba|pegasus\\s+spiele|schmidt\\s+spiele|stonemaier|czech\\s+games|z-man\\s+games|fantasy\\s+flight|cmon|devir';
+
+const VEEPEE_GAME_SALE_RE = new RegExp(
+  `\\b(?:jeux|jeu|soci[eéè]t[eé]?|puzzles?|board\\s*games?|card\\s*games?|tabletop|brettspiel(?:e)?|gesellschaftsspiel(?:e)?|kartenspiel(?:e)?|spiele?|juegos?\\s+de\\s+mesa|giochi\\s+da\\s+tavolo|gioco\\s+da\\s+tavolo|bordspel(?:len)?|${VEEPEE_PUBLISHERS})\\b`,
+  'i'
+);
+
+// Stricter item-level markers used when sale metadata is absent (e.g. direct
+// product-page loads or brand-only sales). Avoids matching generic words like
+// "game" on apparel or accessories.
+const VEEPEE_GAME_ITEM_RE = new RegExp(
+  `(?:\\b(?:jeu(?:x)?\\s+de\\s+(?:soci[eéè]t[eé]?|cartes?|plateau|strat[eé]gie|r[oô]le(?:s)?)|board\\s*game|card\\s*game|brettspiel|gesellschaftsspiel|juego\\s+de\\s+mesa|gioco\\s+da\\s+tavolo|${VEEPEE_PUBLISHERS})\\b|\\b\\d+(?:\\s*(?:[àa–-]|to|bis)\\s*(?:plus\\s+de\\s+)?\\d+)?\\s*(?:joueurs?|players?|spieler|jugadores?|giocatori)\\b|jusqu'[àa]\\s*\\d+\\s*joueurs?)`,
+  'i'
+);
+
+function isVeepeeBoardGameSale(rawNames = []) {
+  const saleContext = `${readSaleText()} ${document.title || ''}`.trim();
+  if (saleContext && VEEPEE_GAME_SALE_RE.test(saleContext)) return true;
+  if (!rawNames.length) return false;
+  const matched = rawNames.filter((n) => VEEPEE_GAME_ITEM_RE.test(n)).length;
+  const minMatches = Math.min(2, rawNames.length);
+  return matched >= minMatches && matched / rawNames.length >= 0.3;
+}
+
+function isVeepeeBoardGameProduct(title) {
+  const saleText = readSaleText();
+  if (saleText && VEEPEE_GAME_SALE_RE.test(saleText)) return true;
+  const productContext = `${title || ''} ${document.title || ''}`.trim();
+  return Boolean(productContext && VEEPEE_GAME_ITEM_RE.test(productContext));
+}
 
 function readNextDataGames(pattern) {
   const script = document.getElementById('__NEXT_DATA__');
@@ -160,7 +191,7 @@ function readNextDataGames(pattern) {
     const name = cleanup(rawName);
     if (!name || seen.has(name)) continue;
     seen.add(name);
-    results.push({ name, imageUrl: getPath(item, 'medias[0].url') || null });
+    results.push({ name, rawName, imageUrl: getPath(item, 'medias[0].url') || null });
   }
 
   return results;
@@ -552,13 +583,14 @@ function inlineAnchor(el) {
 
 // ── Main badge injection ───────────────────────────────────────────────────
 
-// Veepee: badge every <img> whose URL is listed in __NEXT_DATA__.
+// Veepee: badge every <img> whose URL is listed in __NEXT_DATA__, strictly on
+// board-game sales (never on fashion, wine, home, or travel sales).
 function injectNextDataBadges(games) {
-  const imageToName = new Map();
+  const imageToGame = new Map();
   for (const g of games) {
-    if (g.imageUrl) imageToName.set(normalizeImgUrl(g.imageUrl), g.name);
+    if (g.imageUrl) imageToGame.set(normalizeImgUrl(g.imageUrl), g);
   }
-  if (!imageToName.size) return;
+  if (!imageToGame.size) return;
 
   injectBadges(async () => {
     // The product page gets one card instead (watchVeepeeProductPage)
@@ -566,32 +598,27 @@ function injectNextDataBadges(games) {
     const targets = [];
     for (const img of document.querySelectorAll('img')) {
       const src = getImgSrc(img);
-      const name = src && imageToName.get(normalizeImgUrl(src));
-      if (name) targets.push({ img, name });
+      const g = src && imageToGame.get(normalizeImgUrl(src));
+      if (g) targets.push({ img, name: g.name, rawName: g.rawName });
     }
+    if (!targets.length) return [];
 
-    // Veepee sells far more than board games: only badge titles BGM knows.
-    // A sale named after games is taken as such; otherwise probe a few titles
-    // first so a shoe or wine sale costs a handful of lookups, not one per
-    // product.
+    // Veepee sells far more than board games: stay completely silent (zero
+    // lookups, zero badges) unless the sale itself is a board-game sale.
+    const rawNames = [...new Set(targets.map((t) => t.rawName || t.name))];
+    if (!isVeepeeBoardGameSale(rawNames)) return [];
+
     const names = [...new Set(targets.map((t) => t.name))];
-    const seenGame = GAME_SALE_RE.test(readSaleText()) || [...knownTitles.values()].some(Boolean);
-    if (!seenGame) {
-      await lookupKnownGames(names.slice(0, VEEPEE_PROBE_SIZE));
-      if (!names.slice(0, VEEPEE_PROBE_SIZE).some((n) => knownTitles.get(n))) return [];
-    }
     await lookupKnownGames(names);
     return targets.filter((t) => knownTitles.get(t.name));
   });
 }
 
-const VEEPEE_PROBE_SIZE = 10;
-
 // ── Veepee product page ────────────────────────────────────────────────────
 
 // One BGM card between the price and the add-to-cart button, when the product
-// is a game BGM knows. The page is a SPA: it is created, refreshed or removed
-// as the visitor navigates.
+// is a board game BGM knows. The page is a SPA: it is created, refreshed or
+// removed as the visitor navigates.
 const PRODUCT_CARD_ID = 'bgm-ct-product-card';
 let productCardTitle = null;
 let productCardBusy = false;
@@ -616,6 +643,11 @@ async function syncProductCard() {
   const anchor = document.querySelector('[data-facil-iti="product-sheet--price-container"]');
   const title = anchor?.querySelector('h1')?.textContent.trim();
   if (!anchor || !title) return;
+  if (!isVeepeeBoardGameProduct(title)) {
+    existing?.remove();
+    productCardTitle = title;
+    return;
+  }
   if (title === productCardTitle && (existing || !knownTitles.get(title))) return;
 
   productCardBusy = true;
