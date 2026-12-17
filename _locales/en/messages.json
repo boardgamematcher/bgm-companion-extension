@@ -576,8 +576,8 @@
     "description": "Badge injected next to a game title on a retailer page when the game is in the user's BGM wishlist."
   },
   "optionsTabNotifications": {
-    "message": "Notifications",
-    "description": "Tab label for the Notifications settings tab."
+    "message": "General",
+    "description": "Tab label for the General settings tab."
   },
   "optionsLangTitle": {
     "message": "Language",
@@ -1130,7 +1130,7 @@
     "description": "Quick link to user's collections page."
   },
   "dashLinkWantToPlay": {
-    "message": "Want to play"
+    "message": "🎯 Want to play"
   },
   "dashLinkWishlist": {
     "message": "⭐ Wishlist",
@@ -1281,8 +1281,8 @@
     "description": "More tab row — opens the extension's options page."
   },
   "moreSettingsSub": {
-    "message": "Notifications",
-    "description": "Subtitle for the settings row. Reflects what's visible to non-dev users in the options page (custom patterns hidden behind a dev-mode flag — BGM-1017; no language picker yet — BGM-1016)."
+    "message": "Language, shop display & notifications",
+    "description": "Subtitle for the settings row."
   },
   "morePrivacy": {
     "message": "Privacy",

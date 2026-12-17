@@ -562,7 +562,7 @@
     "description": "Status shown immediately after clicking Import BGG Plays."
   },
   "optionsTabNotifications": {
-    "message": "Benachrichtigungen"
+    "message": "Allgemein"
   },
   "optionsLangTitle": {
     "message": "Sprache"
@@ -952,7 +952,7 @@
     "description": "Quick link to user's collections page."
   },
   "dashLinkWantToPlay": {
-    "message": "Möchte ich spielen"
+    "message": "🎯 Möchte ich spielen"
   },
   "dashLinkWishlist": {
     "message": "⭐ Wunschliste",
@@ -1169,7 +1169,7 @@
     "message": "Einstellungen"
   },
   "moreSettingsSub": {
-    "message": "Benachrichtigungen"
+    "message": "Sprache, Shops & Benachrichtigungen"
   },
   "morePrivacy": {
     "message": "Datenschutz"
