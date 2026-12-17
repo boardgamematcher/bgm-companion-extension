@@ -28,6 +28,38 @@
   --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+body.light {
+  --bg-base: #f4f5f7;
+  --bg-surface: #ffffff;
+  --bg-elevated: #eceff2;
+  --bg-hover: #e2e6ea;
+
+  --text-primary: #1a1a1a;
+  --text-secondary: #4a4a4a;
+  --text-muted: #59616b;
+
+  --amber: #a86200;
+  --amber-dim: #8a5000;
+  --amber-bright: #8c5200;
+  --amber-glow: rgba(168, 98, 0, 0.1);
+  --amber-on-btn: #ffffff;
+
+  --green: #0c7c26;
+  --red: #d43b2e;
+  --blue: #3a7fc4;
+
+  --border: rgba(0, 0, 0, 0.08);
+  --border-hover: rgba(0, 0, 0, 0.16);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
 /* ── Reset & Base ── */
 * {
   margin: 0;
@@ -207,15 +239,20 @@ body:not(.dev-mode) .dev-only {
   font-family: inherit;
 }
 
-.primary-btn:hover {
+.primary-btn:hover:not(:disabled) {
   background: var(--amber-bright);
+}
+
+.primary-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .secondary-btn {
   padding: 9px 20px;
   background: transparent;
   color: var(--amber);
-  border: 1px solid rgba(245, 166, 35, 0.3);
+  border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent);
   border-radius: var(--radius);
   font-size: 13px;
   font-weight: 700;
@@ -224,9 +261,35 @@ body:not(.dev-mode) .dev-only {
   font-family: inherit;
 }
 
-.secondary-btn:hover {
+.secondary-btn:hover:not(:disabled) {
   background: var(--amber-glow);
   border-color: var(--amber);
+}
+
+.secondary-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.options-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.options-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  background: var(--amber);
+  color: var(--amber-on-btn);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
 }
 
 /* ── Pattern cards ── */

@@ -4,6 +4,7 @@ let editingIndex = null;
 
 // Initialize
 document.addEventListener('DOMContentLoaded', async () => {
+  await loadTheme();
   await loadDevMode();
   await loadPatterns();
   await loadNotifSettings();
@@ -14,6 +15,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderCustomPatterns();
   await handleScrollTo();
 });
+
+async function loadTheme() {
+  const { theme = 'dark' } = await chrome.storage.local.get('theme');
+  document.body.classList.toggle('light', theme === 'light');
+  chrome.storage.onChanged?.addListener((changes, area) => {
+    if (area === 'local' && changes.theme) {
+      document.body.classList.toggle('light', changes.theme.newValue === 'light');
+    }
+  });
+}
 
 async function handleScrollTo() {
   const { optionsScrollTo } = await chrome.storage.session.get('optionsScrollTo');
