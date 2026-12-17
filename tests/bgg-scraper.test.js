@@ -33,7 +33,9 @@ describe('BGGScraper', () => {
       date: '2026-12-01',
       playerCount: 3,
       outcome: 'win',
+      external_play_id: 'bgg:1',
     });
+    expect(plays[1].external_play_id).toBe('bgg:1:1');
   });
 
   test('extractPlays paginates past page 1 even when skipped subtypes reduce plays.length below 100', async () => {

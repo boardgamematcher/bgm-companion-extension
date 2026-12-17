@@ -82,6 +82,11 @@
       record.bga_table_id = tableId;
     }
 
+    const externalPlayId = play.external_play_id ?? play.externalPlayId;
+    if (typeof externalPlayId === 'string' && externalPlayId.trim()) {
+      record.external_play_id = externalPlayId.trim();
+    }
+
     return { valid: true, record };
   }
 
