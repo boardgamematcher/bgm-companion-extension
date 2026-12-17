@@ -7,6 +7,11 @@ const path = require('path');
 
 const { createBgmClient } = require('../src/lib/bgm-client.js');
 const {
+  createPopupState,
+  classifyTabUrl,
+  detectSiteContext,
+} = require('../src/popup/popup-state.js');
+const {
   DEFAULT_PLATFORMS,
   matchPlatformForUrl,
   createPlayImportController,
@@ -237,13 +242,40 @@ describe('Platform URL matching & popup.js checkSiteSupport detection', () => {
     expect(matchPlatformForUrl(url)).toBeNull();
   });
 
-  test('popup.js checkSiteSupport handles tabletopia.com and ludopedia.com.br', () => {
-    const popupJs = fs.readFileSync(path.resolve(__dirname, '../src/popup/popup.js'), 'utf8');
-    expect(popupJs).toContain("siteContext = 'tabletopia'");
-    expect(popupJs).toContain("siteContext = 'ludopedia'");
-    expect(popupJs).toContain('tabletopia.com');
-    expect(popupJs).toContain('ludopedia.com.br');
-    expect(popupJs).toContain('createPlayImportController');
+  test('detectSiteContext handles tabletopia.com and ludopedia.com.br via popupState', async () => {
+    expect(classifyTabUrl('https://tabletopia.com/games/catan')).toMatchObject({
+      context: 'tabletopia',
+      domain: 'tabletopia.com',
+    });
+    expect(classifyTabUrl('https://www.ludopedia.com.br/partidas')).toMatchObject({
+      context: 'ludopedia',
+      domain: 'www.ludopedia.com.br',
+    });
+
+    const popupState = createPopupState();
+    await detectSiteContext({
+      state: popupState,
+      tabsApi: { query: async () => [{ id: 1, url: 'https://tabletopia.com/profile/alice' }] },
+    });
+    expect(popupState.getState().siteContext).toBe('tabletopia');
+
+    await detectSiteContext({
+      state: popupState,
+      tabsApi: { query: async () => [{ id: 2, url: 'https://ludopedia.com.br/usuario/alice' }] },
+    });
+    expect(popupState.getState().siteContext).toBe('ludopedia');
+
+    const controller = createPlayImportController({
+      state: popupState,
+      bgmClient: createBgmClient({ defaultBaseUrl: 'https://boardgamematcher.com' }),
+      tabsApi: { query: async () => [{ id: 2, url: 'https://ludopedia.com.br/usuario/alice' }] },
+      runtimeApi: createRuntimeMock(),
+      i18nApi: makeI18n(),
+    });
+    await controller.init();
+    const res = await controller.runImport(DEFAULT_PLATFORMS.find((p) => p.id === 'ludopedia'));
+    expect(res).toEqual({ success: false, reason: 'bgm_auth_required' });
+    controller.destroy();
   });
 });
 
