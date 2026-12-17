@@ -648,7 +648,10 @@
         const pattern = snap.matchedPattern;
         if (stripShop) stripShop.classList.add('active');
         if (shopNameEl) shopNameEl.textContent = pattern.name || '';
-        if (stripSub && pattern.name) stripSub.textContent = pattern.name;
+        if (stripSub && pattern.name) {
+          stripSub.removeAttribute('data-i18n');
+          stripSub.textContent = pattern.name;
+        }
         if (extractBtn) extractBtn.disabled = false;
         const hasPagination = pattern.data_source !== 'next_data';
         if (bulkBtn) {
@@ -673,6 +676,14 @@
         }
       } else {
         if (stripShop) stripShop.classList.remove('active');
+        if (stripSub) {
+          stripSub.setAttribute('data-i18n', 'popupShopScannerIdleSub');
+          stripSub.textContent = t(
+            'popupShopScannerIdleSub',
+            null,
+            'Visit a supported shop to activate'
+          );
+        }
         if (extractBtn) extractBtn.disabled = true;
         if (bulkBtn) {
           bulkBtn.style.display = 'none';
