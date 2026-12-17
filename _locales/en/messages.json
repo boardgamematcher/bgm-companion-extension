@@ -1331,5 +1331,17 @@
   },
   "optionsProfilesFailed": {
     "message": "Could not reach GitHub: using the saved profiles."
+  },
+  "importNotOnYucataHistory": {
+    "message": "No plays found on the page. Make sure you are on the Yucata Game History page."
+  },
+  "importNoPlaysFound": {
+    "message": "No plays found on this account or page."
+  },
+  "importNotLoggedInBgg": {
+    "message": "Could not detect your BGG username. Navigate to boardgamegeek.com/user/YOUR_USERNAME and try again."
+  },
+  "importNoMappedPlays": {
+    "message": "None of these plays could be matched to BGM games."
   }
 }

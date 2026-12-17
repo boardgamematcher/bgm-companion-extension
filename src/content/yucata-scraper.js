@@ -102,6 +102,72 @@ function YucataScraper() {
   };
 }
 
+async function scrapeYucataPlays(ctx = {}) {
+  const mapper =
+    ctx.mapper || (typeof YucataMapper === 'function' ? YucataMapper(ctx.mappingData || {}) : null);
+  if (!mapper) {
+    throw new Error('YucataMapper is unavailable.');
+  }
+
+  const scraper = ctx.scraper || YucataScraper();
+  const rawPlays = await scraper.extractPlays();
+
+  if (rawPlays.length === 0) {
+    const err = new Error(
+      'No plays found on the page. Make sure you are on the Yucata Game History page.'
+    );
+    err.code = 'NOT_ON_YUCATA_HISTORY';
+    throw err;
+  }
+
+  const mappedPlays = [];
+  let unmapped = 0;
+
+  for (const play of rawPlays) {
+    const bggId = mapper.mapGameId(play.yucataId);
+    if (!bggId) {
+      console.warn(`Skipping unmapped Yucata game: ${play.gameName} (ID: ${play.yucataId})`);
+      unmapped++;
+      continue;
+    }
+    mappedPlays.push({
+      gameName: play.gameName,
+      boardgame_id: bggId,
+      played_at: play.date,
+      player_count: play.playerCount,
+      outcome: play.outcome,
+    });
+  }
+
+  if (mappedPlays.length === 0) {
+    const err = new Error('No plays could be mapped to BGG. Check the mapping table.');
+    err.code = 'NO_MAPPED_PLAYS';
+    throw err;
+  }
+
+  return {
+    plays: mappedPlays,
+    totalScraped: rawPlays.length,
+    preSkipped: unmapped,
+  };
+}
+
+function registerYucataPlayScraper(registry = globalThis) {
+  registry.__bgmPlayScrapers = registry.__bgmPlayScrapers || {};
+  registry.__bgmPlayScrapers.yucata = {
+    platform: 'yucata',
+    platformSlug: 'yucata',
+    mappingFile: 'patterns/yucata-mapping.json',
+    scrapePlays: scrapeYucataPlays,
+  };
+  return registry.__bgmPlayScrapers.yucata;
+}
+
+registerYucataPlayScraper();
+
+YucataScraper.scrapeYucataPlays = scrapeYucataPlays;
+YucataScraper.registerYucataPlayScraper = registerYucataPlayScraper;
+
 // Export to global scope for use in content scripts
 if (typeof window !== 'undefined') {
   window.YucataScraper = YucataScraper;

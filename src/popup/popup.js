@@ -2,7 +2,7 @@
 let currentDomain = null;
 let currentPattern = null;
 let currentUser = null;
-let siteContext = 'neutral'; // 'shop' | 'bga' | 'yucata' | 'bgg' | 'bgg-game' | 'neutral'
+let siteContext = 'neutral'; // 'shop' | 'bga' | 'yucata' | 'bgg' | 'bgg-game' | 'tabletopia' | 'ludopedia' | 'neutral'
 let bggGameName = null;
 let bggGameAutoSelect = false; // true on BGG game pages — auto-jump to detail card on first search result
 
@@ -38,6 +38,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   await checkSiteSupport();
   await loadStats();
   setupEventListeners();
+  if (typeof createPlayImportController === 'function') {
+    createPlayImportController({
+      getCurrentUser: () => currentUser,
+      bgmClient: BgmClient,
+    }).init();
+  }
   // On BGG game pages, applyCardLayout() pre-fills the input before the listener
   // is attached — re-fire the event now that the handler is live.
   if (siteContext === 'bgg-game' && bggGameName) {
@@ -394,6 +400,16 @@ async function checkSiteSupport() {
       } else {
         siteContext = 'bgg';
       }
+      applyCardLayout();
+      return;
+    }
+    if (url.hostname === 'tabletopia.com' || url.hostname.endsWith('.tabletopia.com')) {
+      siteContext = 'tabletopia';
+      applyCardLayout();
+      return;
+    }
+    if (url.hostname === 'ludopedia.com.br' || url.hostname.endsWith('.ludopedia.com.br')) {
+      siteContext = 'ludopedia';
       applyCardLayout();
       return;
     }

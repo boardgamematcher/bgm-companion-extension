@@ -1224,5 +1224,17 @@
   },
   "optionsHelpDevModeLabel": {
     "message": "Activar el modo desarrollador"
+  },
+  "importNotOnYucataHistory": {
+    "message": "No se encontraron partidas en la página. Asegúrate de estar en tu historial de partidas de Yucata."
+  },
+  "importNoPlaysFound": {
+    "message": "No se encontraron partidas en esta cuenta o página."
+  },
+  "importNotLoggedInBgg": {
+    "message": "No se pudo detectar tu usuario de BGG. Ve a boardgamegeek.com/user/TU_USUARIO e inténtalo de nuevo."
+  },
+  "importNoMappedPlays": {
+    "message": "Ninguna de estas partidas pudo vincularse a un juego en BGM."
   }
 }

@@ -218,13 +218,15 @@ const POLL_META = {
 
 // Identify the per-platform scraper (or overlay) inside a content_scripts
 // entry. Library helpers (`src/lib/*`), the retail catchall pair
-// (`content-script.js` + `wishlist-badge.js`), and per-platform listeners
-// (`*-listener.js`) are filtered out. What remains is the file we name in §1.1.
+// (`content-script.js` + `wishlist-badge.js`), and the unified play import
+// bridge (`play-import-bridge.js`) are filtered out. What remains is the file
+// we name in §1.1.
 function findScraperFile(jsList) {
   for (const f of jsList) {
     if (f.startsWith('src/lib/')) continue;
     if (f === 'src/content/content-script.js') continue;
     if (f === 'src/content/wishlist-badge.js') continue;
+    if (f === 'src/content/play-import-bridge.js') continue;
     if (/-listener\.js$/.test(f)) continue;
     return f;
   }
