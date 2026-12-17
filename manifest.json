@@ -142,7 +142,11 @@
         "*://*.veepee.lu/*",
         "*://*.veepee.nl/*"
       ],
-      "js": ["src/lib/pattern-matcher.js", "src/content/content-script.js"]
+      "js": [
+        "src/lib/profile-extractor.js",
+        "src/lib/pattern-matcher.js",
+        "src/content/content-script.js"
+      ]
     },
     {
       "matches": [
@@ -210,7 +214,11 @@
         "*://*.veepee.lu/*",
         "*://*.veepee.nl/*"
       ],
-      "js": ["src/lib/normalize.js", "src/content/wishlist-badge.js"],
+      "js": [
+        "src/lib/profile-extractor.js",
+        "src/lib/normalize.js",
+        "src/content/wishlist-badge.js"
+      ],
       "css": ["src/content/bgm-tokens.css", "src/content/wishlist-badge.css"],
       "run_at": "document_idle"
     },
@@ -280,7 +288,12 @@
         "*://*.veepee.lu/*",
         "*://*.veepee.nl/*"
       ],
-      "js": ["src/lib/normalize.js", "src/lib/bgm-client.js", "src/content/catalog-badges.js"],
+      "js": [
+        "src/lib/profile-extractor.js",
+        "src/lib/normalize.js",
+        "src/lib/bgm-client.js",
+        "src/content/catalog-badges.js"
+      ],
       "css": ["src/content/bgm-tokens.css", "src/content/catalog-badges.css"],
       "run_at": "document_idle"
     }

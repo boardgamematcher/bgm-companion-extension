@@ -426,72 +426,9 @@ async function checkSiteSupport() {
 }
 
 async function countGames(tabId, pattern) {
-  if (pattern.data_source === 'next_data') {
-    const itemsPath = pattern.next_data?.items_path;
-    if (!itemsPath) return;
-    const paths = Array.isArray(itemsPath) ? itemsPath : [itemsPath];
-    try {
-      const results = await chrome.scripting.executeScript({
-        target: { tabId },
-        func: (paths) => {
-          const script = document.getElementById('__NEXT_DATA__');
-          if (!script) return 0;
-          let data;
-          try {
-            data = JSON.parse(script.textContent || '');
-          } catch {
-            return 0;
-          }
-          const walk = (obj, path) => {
-            if (!path || obj == null) return undefined;
-            const parts = path.split('.');
-            let cur = obj;
-            for (const part of parts) {
-              const m = part.match(/^([^[\]]+)((?:\[\d+\])*)$/);
-              if (!m) return undefined;
-              cur = cur == null ? undefined : cur[m[1]];
-              if (m[2]) {
-                const idxs = m[2].match(/\d+/g) || [];
-                for (const idx of idxs) {
-                  if (!Array.isArray(cur)) return undefined;
-                  cur = cur[parseInt(idx, 10)];
-                }
-              }
-              if (cur === undefined) return undefined;
-            }
-            return cur;
-          };
-          let total = 0;
-          for (const p of paths) {
-            const items = walk(data, p);
-            if (Array.isArray(items)) total += items.length;
-          }
-          return total;
-        },
-        args: [paths],
-      });
-      const count = results?.[0]?.result;
-      if (count > 0) {
-        document.getElementById('extract-btn').textContent = chrome.i18n.getMessage(
-          'popupExtractCount',
-          [String(count)]
-        );
-      }
-    } catch (_e) {
-      // Can't inject (e.g. chrome:// URLs)
-    }
-    return;
-  }
-
-  const selector = pattern.card_selector || pattern.selector;
-  if (!selector) return;
   try {
-    const results = await chrome.scripting.executeScript({
-      target: { tabId },
-      func: (sel) => document.querySelectorAll(sel).length,
-      args: [selector],
-    });
-    const count = results?.[0]?.result;
+    const response = await sendContentScriptMessage(tabId, { action: 'countGames', pattern });
+    const count = response?.count;
     if (count > 0) {
       document.getElementById('extract-btn').textContent = chrome.i18n.getMessage(
         'popupExtractCount',
@@ -499,7 +436,7 @@ async function countGames(tabId, pattern) {
       );
     }
   } catch (_e) {
-    // Can't inject (e.g. chrome:// URLs)
+    // Can't reach or inject tab (e.g. chrome:// URLs)
   }
 }
 
@@ -517,16 +454,29 @@ function setupBottomNav(user) {
 
 // ── Extraction ──
 
-async function injectContentScript(tabId) {
-  await chrome.scripting.executeScript({
-    target: { tabId },
-    files: ['src/lib/pattern-matcher.js', 'src/content/content-script.js'],
-  });
+const pendingInjections = new Map();
+
+function injectContentScript(tabId) {
+  if (pendingInjections.has(tabId)) return pendingInjections.get(tabId);
+  const promise = chrome.scripting
+    .executeScript({
+      target: { tabId },
+      files: [
+        'src/lib/profile-extractor.js',
+        'src/lib/pattern-matcher.js',
+        'src/content/content-script.js',
+      ],
+    })
+    .finally(() => {
+      pendingInjections.delete(tabId);
+    });
+  pendingInjections.set(tabId, promise);
+  return promise;
 }
 
-function sendExtractMessage(tabId, pattern) {
+function sendTabMessage(tabId, message) {
   return new Promise((resolve) => {
-    chrome.tabs.sendMessage(tabId, { action: 'extractGames', pattern }, (response) => {
+    chrome.tabs.sendMessage(tabId, message, (response) => {
       if (chrome.runtime.lastError) {
         resolve({ error: chrome.runtime.lastError.message });
       } else if (response) {
@@ -536,6 +486,19 @@ function sendExtractMessage(tabId, pattern) {
       }
     });
   });
+}
+
+async function sendContentScriptMessage(tabId, message) {
+  let response = await sendTabMessage(tabId, message);
+  if (response.error) {
+    try {
+      await injectContentScript(tabId);
+      response = await sendTabMessage(tabId, message);
+    } catch (_e) {
+      return { error: response.error };
+    }
+  }
+  return response;
 }
 
 function openFallbackExtraction(url) {
@@ -563,17 +526,10 @@ async function handleExtract() {
       return;
     }
 
-    let response = await sendExtractMessage(tab.id, currentPattern);
-    if (response.error) {
-      try {
-        await injectContentScript(tab.id);
-        response = await sendExtractMessage(tab.id, currentPattern);
-      } catch (_e) {
-        openFallbackExtraction(tab.url);
-        return;
-      }
-    }
-
+    const response = await sendContentScriptMessage(tab.id, {
+      action: 'extractGames',
+      pattern: currentPattern,
+    });
     if (response.error || !response.success || !response.games?.length) {
       openFallbackExtraction(tab.url);
       return;
@@ -712,13 +668,10 @@ async function handleBulkExtract() {
 
   try {
     while (page <= maxPages && !_bulkCancelRequested) {
-      try {
-        await injectContentScript(_activeTabId);
-      } catch (_e) {
-        break;
-      }
-
-      const response = await sendExtractMessage(_activeTabId, currentPattern);
+      const response = await sendContentScriptMessage(_activeTabId, {
+        action: 'extractGames',
+        pattern: currentPattern,
+      });
       if (response.error || !response.success) break;
 
       for (const g of response.games || []) {
@@ -898,96 +851,14 @@ function updateStatsDisplay(stats) {
   }
 }
 
-// Extract cleaned game title strings from the active tab.
-// Works for both CSS-selector and next_data profiles, applying name_cleanup
-// so that titles match against BGM wishlist entries.
+// Extract cleaned game title strings from the active tab via ProfileExtractor.
 async function extractPageNames(tabId, pattern) {
   try {
-    if (pattern.data_source === 'next_data') {
-      const cfg = pattern.next_data;
-      if (!cfg || !cfg.items_path) return [];
-      const paths = Array.isArray(cfg.items_path) ? cfg.items_path : [cfg.items_path];
-      const fieldsName = (cfg.fields && cfg.fields.name) || null;
-      const nameCleanup = cfg.name_cleanup || null;
-      const results = await chrome.scripting.executeScript({
-        target: { tabId },
-        func: (paths, fieldsName, nameCleanup) => {
-          const script = document.getElementById('__NEXT_DATA__');
-          if (!script) return [];
-          let data;
-          try {
-            data = JSON.parse(script.textContent || '');
-          } catch {
-            return [];
-          }
-          const walk = (obj, path) => {
-            if (!path || obj == null) return undefined;
-            for (const part of path.split('.')) {
-              const m = part.match(/^([^[\]]+)((?:\[\d+\])*)$/);
-              if (!m) return undefined;
-              obj = obj == null ? undefined : obj[m[1]];
-              if (m[2]) {
-                for (const idx of m[2].match(/\d+/g) || []) {
-                  if (!Array.isArray(obj)) return undefined;
-                  obj = obj[parseInt(idx, 10)];
-                }
-              }
-              if (obj === undefined) return undefined;
-            }
-            return obj;
-          };
-          const applyCleanup = (name, cleanup) => {
-            if (!cleanup || typeof name !== 'string') return name;
-            let c = name;
-            if (cleanup.strip_prefix_pattern)
-              c = c.replace(new RegExp(cleanup.strip_prefix_pattern), '');
-            if (cleanup.strip_suffix_pattern)
-              c = c.replace(new RegExp(cleanup.strip_suffix_pattern), '');
-            return c.trim();
-          };
-          const names = [];
-          for (const p of paths) {
-            const items = walk(data, p);
-            if (!Array.isArray(items)) continue;
-            for (const item of items) {
-              const raw = fieldsName ? walk(item, fieldsName) : null;
-              if (!raw || typeof raw !== 'string') continue;
-              const name = applyCleanup(raw, nameCleanup);
-              if (name) names.push(name);
-            }
-          }
-          return names;
-        },
-        args: [paths, fieldsName, nameCleanup],
-      });
-      return results?.[0]?.result || [];
-    }
-
-    // CSS-selector path
-    const titleSelector = pattern.card_selector
-      ? `${pattern.card_selector} ${pattern.selector}`
-      : pattern.selector;
-    if (!titleSelector) return [];
-    const nameCleanup = pattern.name_cleanup || null;
-    const results = await chrome.scripting.executeScript({
-      target: { tabId },
-      func: (sel, nameCleanup) => {
-        const applyCleanup = (name, cleanup) => {
-          if (!cleanup || typeof name !== 'string') return name;
-          let c = name;
-          if (cleanup.strip_prefix_pattern)
-            c = c.replace(new RegExp(cleanup.strip_prefix_pattern), '');
-          if (cleanup.strip_suffix_pattern)
-            c = c.replace(new RegExp(cleanup.strip_suffix_pattern), '');
-          return c.trim();
-        };
-        return Array.from(document.querySelectorAll(sel))
-          .map((el) => applyCleanup(el.textContent.trim(), nameCleanup))
-          .filter(Boolean);
-      },
-      args: [titleSelector, nameCleanup],
+    const response = await sendContentScriptMessage(tabId, {
+      action: 'extractPageNames',
+      pattern,
     });
-    return results?.[0]?.result || [];
+    return Array.isArray(response?.names) ? response.names : [];
   } catch (_e) {
     return [];
   }

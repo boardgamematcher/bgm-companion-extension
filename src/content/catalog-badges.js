@@ -63,65 +63,20 @@ function isVeepeeProductPage() {
   return isVeepeeHost() && /\/product\/\d+\/\d+/.test(location.pathname);
 }
 
-function getPath(obj, path) {
-  if (!path || obj == null) return undefined;
-  for (const part of path.split('.')) {
-    const m = part.match(/^([^[\]]+)((?:\[\d+\])*)$/);
-    if (!m) return undefined;
-    obj = obj[m[1]];
-    if (obj == null) return undefined;
-    for (const idx of m[2].match(/\d+/g) || []) {
-      if (!Array.isArray(obj)) return undefined;
-      obj = obj[parseInt(idx, 10)];
-    }
-  }
-  return obj;
-}
-
-function buildCleanupFn(cfg) {
-  if (!cfg) return (s) => s;
-  const pre = cfg.strip_prefix_pattern ? new RegExp(cfg.strip_prefix_pattern) : null;
-  const suf = cfg.strip_suffix_pattern ? new RegExp(cfg.strip_suffix_pattern) : null;
-  return (name) => {
-    if (typeof name !== 'string') return name;
-    if (suf) name = name.replace(suf, '');
-    if (pre) name = name.replace(pre, '');
-    return name.trim();
-  };
-}
-
-// Walk the React fiber tree to find the live Redux store state.
-// Mirrors the same logic in content-script.js for SPA navigation.
-function findReduxState() {
-  const root = document.getElementById('__next');
-  if (!root) return null;
-  const key = Object.keys(root).find(
-    (k) => k.startsWith('__reactFiber') || k.startsWith('__reactInternalInstance')
-  );
-  if (!key) return null;
-  let fiber = root[key];
-  for (let i = 0; fiber && i < 200; i++, fiber = fiber.return) {
-    const store =
-      fiber.memoizedProps?.store ||
-      fiber.pendingProps?.store ||
-      fiber.memoizedProps?.value?.store ||
-      fiber.pendingProps?.value?.store;
-    if (store && typeof store.getState === 'function') return store.getState();
-  }
-  return null;
-}
-
 // Name and blurb of the current sale (Veepee: initialState.Sale.result), e.g.
 // "Jeux de sociète et puzzles". Prefers the live Redux store over __NEXT_DATA__
 // because Next.js leaves __NEXT_DATA__ frozen on client-side SPA navigation.
 function readSaleText() {
   const path = 'props.initialState.Sale.result';
   let sale;
-  const redux = findReduxState();
-  if (redux) sale = getPath({ props: { initialState: redux } }, path);
+  const redux = ProfileExtractor.findReactReduxState(document);
+  if (redux) sale = ProfileExtractor.walkPath({ props: { initialState: redux } }, path);
   if (!sale) {
     try {
-      sale = getPath(JSON.parse(document.getElementById('__NEXT_DATA__')?.textContent || ''), path);
+      sale = ProfileExtractor.walkPath(
+        JSON.parse(document.getElementById('__NEXT_DATA__')?.textContent || ''),
+        path
+      );
     } catch {
       // ignore malformed __NEXT_DATA__
     }
@@ -166,38 +121,13 @@ function isVeepeeBoardGameProduct(title) {
 }
 
 function readNextDataGames(pattern) {
-  const script = document.getElementById('__NEXT_DATA__');
-  if (!script) return [];
-  let data;
-  try {
-    data = JSON.parse(script.textContent || '');
-  } catch {
-    return [];
-  }
-
-  const ITEMS_PATH = 'props.initialState.CatalogItems.result.items';
-  let items = getPath(data, ITEMS_PATH);
-
-  if (!Array.isArray(items)) {
-    const redux = findReduxState();
-    if (redux) items = getPath({ props: { initialState: redux } }, ITEMS_PATH);
-  }
-  if (!Array.isArray(items)) return [];
-
-  const cleanup = buildCleanupFn(pattern?.next_data?.name_cleanup);
-  const seen = new Set();
-  const results = [];
-
-  for (const item of items) {
-    const rawName = getPath(item, 'name');
-    if (!rawName) continue;
-    const name = cleanup(rawName);
-    if (!name || seen.has(name)) continue;
-    seen.add(name);
-    results.push({ name, rawName, imageUrl: getPath(item, 'medias[0].url') || null });
-  }
-
-  return results;
+  return ProfileExtractor.extractShopItems(document, pattern, { includeRawName: true }).map(
+    (item) => ({
+      name: item.name,
+      rawName: item.rawName,
+      imageUrl: item.image,
+    })
+  );
 }
 
 // Cards on the page as { img, name, game }, from the profile's selectors. Only
@@ -205,15 +135,12 @@ function readNextDataGames(pattern) {
 const knownTitles = new Map();
 
 async function readDomGames(pattern) {
-  const cleanup = buildCleanupFn(pattern.name_cleanup);
-  const targets = [];
-  for (const card of document.querySelectorAll(pattern.card_selector)) {
-    // Some shops (Ludiprix) put the cover in the cell before the card
-    const imgRoot = pattern.image_in_previous_sibling ? card.previousElementSibling : card;
-    const img = imgRoot?.querySelector(pattern.image_selector);
-    const name = cleanup(card.querySelector(pattern.selector)?.textContent.trim() || '');
-    if (img && name) targets.push({ img, name });
-  }
+  const targets = ProfileExtractor.extractShopItems(document, pattern, {
+    includeElements: true,
+    deduplicate: false,
+  })
+    .filter((item) => item.imageElement)
+    .map((item) => ({ img: item.imageElement, name: item.name }));
   await lookupKnownGames(targets.map((t) => t.name));
   return targets
     .filter((t) => knownTitles.get(t.name))
