@@ -13,10 +13,24 @@ function escapeAttr(str) {
   return escapeHtml(str).replace(/"/g, '&quot;');
 }
 
+function overlayMsg(key, fallback) {
+  return chrome.i18n?.getMessage(key) || fallback;
+}
+
+function formatOverlayError(code) {
+  if (code === 'no_game' || code === 'not_found') {
+    return overlayMsg('overlayErrNotFound', 'Game not found on BoardGameMatcher');
+  }
+  if (code === 'timeout') {
+    return overlayMsg('overlayErrTimeout', 'Request timed out. Please try again.');
+  }
+  return overlayMsg('overlayErrGeneric', 'Could not load game details');
+}
+
 function showOverlayError(overlay, code) {
   const loadingEl = overlay.querySelector('.bgm-overlay-loading');
   if (!loadingEl) return;
-  loadingEl.outerHTML = `<div class="bgm-overlay-error">${escapeHtml(code)}</div>`;
+  loadingEl.outerHTML = `<div class="bgm-overlay-error">${escapeHtml(formatOverlayError(code))}</div>`;
 }
 
 function cleanText(raw, config) {

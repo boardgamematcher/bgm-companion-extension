@@ -389,8 +389,8 @@
         if (response.ok) {
           const user = await response.json();
           state.setUser(user);
+          await syncUiLocaleFromUser(user);
           applyLoggedInUi(user);
-          syncUiLocaleFromUser(user);
           return user;
         }
         state.setUser(null);

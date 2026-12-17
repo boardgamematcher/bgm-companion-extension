@@ -38,31 +38,32 @@ chrome.runtime.onInstalled.addListener(async () => {
   notificationPoller.registerAlarms(chrome.alarms);
   notificationPoller.pollAll();
 
+  const t = (key, fallback) => chrome.i18n?.getMessage(key) || fallback;
   chrome.contextMenus.removeAll();
   chrome.contextMenus.create({
     id: 'bgm-extract-page',
-    title: 'Extract Board Games from this page',
+    title: t('ctxMenuExtractPage', 'Extract Board Games from this page'),
     contexts: ['page'],
   });
   chrome.contextMenus.create({
     id: 'bgm-extract-link',
-    title: 'Extract Board Games from this link',
+    title: t('ctxMenuExtractLink', 'Extract Board Games from this link'),
     contexts: ['link'],
   });
   chrome.contextMenus.create({
     id: 'bgm-search-game',
-    title: 'Search "%s" on BoardGameMatcher',
+    title: t('ctxMenuSearchGame', 'Search "%s" on BoardGameMatcher'),
     contexts: ['selection'],
   });
   chrome.contextMenus.create({
     id: 'bgm-extract-url-selection',
-    title: 'Extract Board Games from this URL',
+    title: t('ctxMenuExtractSelection', 'Extract Board Games from this URL'),
     contexts: ['selection'],
     visible: false,
   });
   chrome.contextMenus.create({
     id: 'bgm-search-game-popup',
-    title: 'Find "%s" in BGM extension',
+    title: t('ctxMenuFindInPopup', 'Find "%s" in BGM extension'),
     contexts: ['selection'],
   });
 });

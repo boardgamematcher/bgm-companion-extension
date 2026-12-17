@@ -315,10 +315,11 @@ function renderRetailBrands() {
 }
 
 function renderContextMenus() {
-  // Title strings can contain inner quotes (e.g. `'Search "%s" on …'`), so
-  // match the outer delimiter via backreference and non-greedy body.
+  // Title strings can be plain literals or `t('i18nKey', 'fallback')` and may
+  // contain inner quotes (e.g. `'Search "%s" on …'`), so match the outer
+  // delimiter via backreference and non-greedy body.
   const re =
-    /chrome\.contextMenus\.create\(\{\s*id:\s*(['"])([\s\S]+?)\1,\s*title:\s*(['"])([\s\S]+?)\3,\s*contexts:\s*\[([^\]]+)\]/g;
+    /chrome\.contextMenus\.create\(\{\s*id:\s*(['"])([\s\S]+?)\1,\s*title:\s*(?:t\(\s*['"][^'"]+['"]\s*,\s*)?(['"])([\s\S]+?)\3\s*\)?,\s*contexts:\s*\[([^\]]+)\]/g;
   const rows = [];
   let m;
   while ((m = re.exec(swSource)) !== null) {

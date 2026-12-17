@@ -117,6 +117,8 @@ async function applyLanguageChange(locale) {
     }
   }
 
+  renderCustomPatterns();
+
   if (!locale) return; // "auto" — nothing to push to the server.
 
   try {

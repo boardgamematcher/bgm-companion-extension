@@ -26,6 +26,9 @@
   // no override is active (use native chrome.i18n.getMessage).
   let overrides = null;
 
+  // Active locale code (updated on loadOverride / init).
+  let activeLocale = nativeUiLanguage();
+
   // Monotonic token for in-flight loadOverride calls. init() and setLocale()
   // can race (init reads storage, setLocale fires from checkAuth right after).
   // Without a token, a slower stale fetch could clobber a faster fresh one.
@@ -59,7 +62,8 @@
           const idx = parseInt(n, 10) - 1;
           return idx >= 0 && idx < args.length ? args[idx] : '';
         });
-        out = out.split('$' + name + '$').join(resolved);
+        const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        out = out.replace(new RegExp('\\$' + escaped + '\\$', 'gi'), () => resolved);
       }
     }
 
@@ -123,11 +127,18 @@
       const msg = t(el.getAttribute('data-i18n-title'));
       if (msg) el.title = msg;
     }
+    for (const el of root.querySelectorAll('[data-i18n-aria-label]')) {
+      const msg = t(el.getAttribute('data-i18n-aria-label'));
+      if (msg) el.setAttribute('aria-label', msg);
+    }
     for (const el of root.querySelectorAll('[data-i18n-html]')) {
       // Allow markup-bearing strings (use sparingly, only with strings the
       // extension itself authors — never user input).
       const msg = t(el.getAttribute('data-i18n-html'));
       if (msg) el.innerHTML = msg;
+    }
+    if (root === document && document.documentElement && activeLocale) {
+      document.documentElement.lang = activeLocale;
     }
   }
 
@@ -135,7 +146,10 @@
     const token = ++loadToken;
 
     if (!locale || !SUPPORTED_LOCALES.includes(locale)) {
-      if (token === loadToken) overrides = null;
+      if (token === loadToken) {
+        overrides = null;
+        activeLocale = nativeUiLanguage();
+      }
       return;
     }
     if (locale === nativeUiLanguage()) {
@@ -146,7 +160,10 @@
       // translations could differ from the bundle for the same locale, drop
       // this branch — otherwise users on a matching browser locale would
       // silently miss the remote translations.
-      if (token === loadToken) overrides = null;
+      if (token === loadToken) {
+        overrides = null;
+        activeLocale = locale;
+      }
       return;
     }
     try {
@@ -157,9 +174,13 @@
       // A newer load won the race — drop this stale result.
       if (token !== loadToken) return;
       overrides = data;
+      activeLocale = locale;
     } catch (err) {
       console.warn('bgmI18n: failed to load override locale', locale, err);
-      if (token === loadToken) overrides = null;
+      if (token === loadToken) {
+        overrides = null;
+        activeLocale = nativeUiLanguage();
+      }
     }
   }
 
@@ -172,6 +193,7 @@
       ++loadToken;
       await chrome.storage.local.remove(STORAGE_KEY);
       overrides = null;
+      activeLocale = nativeUiLanguage();
     } else {
       await chrome.storage.local.set({ [STORAGE_KEY]: locale });
       await loadOverride(locale);

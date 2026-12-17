@@ -26,9 +26,6 @@
       }
     }
   },
-  "popupExtractTitle": {
-    "message": "Juegos de mesa en esta página"
-  },
   "popupExtractButton": {
     "message": "Extraer todo"
   },
@@ -40,9 +37,6 @@
         "example": "73"
       }
     }
-  },
-  "popupReviewTitle": {
-    "message": "Revisar juegos encontrados"
   },
   "popupReviewLoading": {
     "message": "Cargando vista previa…"
@@ -82,39 +76,6 @@
   },
   "popupReviewStatusUnrecognised": {
     "message": "?"
-  },
-  "popupSiteDetected": {
-    "message": "$site$ detectado",
-    "placeholders": {
-      "site": {
-        "content": "$1",
-        "example": "Veepee Catalog"
-      }
-    }
-  },
-  "popupUnsupportedTitle": {
-    "message": "No se detectaron juegos en esta página"
-  },
-  "popupUnsupportedNoTab": {
-    "message": "Abre una pestaña del navegador para usar BGM Companion."
-  },
-  "popupUnsupportedDefault": {
-    "message": "Abre una tienda de juegos de mesa compatible para extraer juegos."
-  },
-  "popupUnsupportedDomain": {
-    "message": "$domain$ aún no es un sitio compatible.",
-    "placeholders": {
-      "domain": {
-        "content": "$1",
-        "example": "example.com"
-      }
-    }
-  },
-  "popupStatsTitle": {
-    "message": "Última extracción"
-  },
-  "popupStatsEmpty": {
-    "message": "Sin extracciones aún"
   },
   "popupStatsLast": {
     "message": "Último: $count$ juegos de $domain$",
@@ -165,50 +126,14 @@
   "popupWishlistSearchError": {
     "message": "No se pudo buscar en este momento."
   },
-  "popupLoginTitle": {
-    "message": "Saca más partido a tus juegos"
-  },
-  "popupLoginBody": {
-    "message": "Registra partidas, sincroniza tu colección, encuentra jugadores cerca de ti."
-  },
   "popupLoginButton": {
     "message": "Iniciar sesión en BoardGameMatcher"
   },
   "popupLoginSignup": {
     "message": "Crear una cuenta gratuita →"
   },
-  "popupTeaserTitle": {
-    "message": "Una cuenta BGM gratuita desbloquea"
-  },
-  "popupTeaserPlays": {
-    "message": "Registro automático de partidas de BGA y Yucata"
-  },
-  "popupTeaserWishlist": {
-    "message": "Guardar juegos que quieres en una lista de deseos"
-  },
-  "popupTeaserBgg": {
-    "message": "Sincronizar tu colección de BoardGameGeek"
-  },
-  "popupTeaserStats": {
-    "message": "Seguir tasas de victorias y estadísticas"
-  },
-  "popupTeaserPlayers": {
-    "message": "Encontrar jugadores que tienen juegos que quieres jugar"
-  },
-  "popupYucataTitle": {
-    "message": "Importar Yucata"
-  },
-  "popupYucataBody": {
-    "message": "Importa tu historial de partidas de Yucata para desbloquear insignias y hacer seguimiento de estadísticas. Las partidas se guardan en tu cuenta de BoardGameMatcher; nada se devuelve a Yucata."
-  },
   "popupYucataButton": {
     "message": "Importar partidas de Yucata"
-  },
-  "popupBgaTitle": {
-    "message": "Importar Board Game Arena"
-  },
-  "popupBgaBody": {
-    "message": "Importa tu historial de partidas de BGA para desbloquear insignias y hacer seguimiento de estadísticas. Las partidas se guardan en tu cuenta de BoardGameMatcher; nada se devuelve a BGA."
   },
   "popupBgaButton": {
     "message": "Importar partidas de BGA"
@@ -240,12 +165,6 @@
   },
   "popupBgaTeaserCta": {
     "message": "Inicia sesión para ver tus estadísticas"
-  },
-  "popupBannerLoggedIn": {
-    "message": "Abrir BoardGameMatcher.com"
-  },
-  "popupBannerLoggedOut": {
-    "message": "Descubrir BoardGameMatcher.com"
   },
   "importYucataFetching": {
     "message": "Obteniendo todas las partidas de Yucata… por favor espera"
@@ -524,34 +443,6 @@
   },
   "optionsHelpSupportBody": {
     "message": "Problemas, comentarios y sugerencias de tiendas:"
-  },
-  "qlProfile": {
-    "message": "Perfil",
-    "description": "Quick-link label for the user profile page."
-  },
-  "qlMatches": {
-    "message": "Jugadores",
-    "description": "Quick-link label for the find players page."
-  },
-  "qlMessages": {
-    "message": "Mensajes",
-    "description": "Quick-link label for the messages page."
-  },
-  "qlCollection": {
-    "message": "Colección",
-    "description": "Quick-link label for the game collection page."
-  },
-  "qlWishlist": {
-    "message": "Deseos",
-    "description": "Quick-link label for the wishlist page."
-  },
-  "popupBggTitle": {
-    "message": "Importación de BoardGameGeek",
-    "description": "Title of the BGG import panel (visible only on boardgamegeek.com)."
-  },
-  "popupBggBody": {
-    "message": "Importa tu historial de partidas de BGG para desbloquear insignias y seguir tus estadísticas. Las partidas se guardan en tu cuenta de BoardGameMatcher; no se envía nada de vuelta a BGG.",
-    "description": "Body text on the BGG import panel."
   },
   "popupBggButton": {
     "message": "Importar partidas de BGG",
@@ -1366,5 +1257,17 @@
   },
   "ratingTierPoor": {
     "message": "Malo"
+  },
+  "ctxMenuFindInPopup": {
+    "message": "Buscar «%s» en la extensión BGM"
+  },
+  "overlayErrNotFound": {
+    "message": "Juego no encontrado en BoardGameMatcher"
+  },
+  "overlayErrTimeout": {
+    "message": "Tiempo de espera agotado. Inténtalo de nuevo."
+  },
+  "overlayErrGeneric": {
+    "message": "No se pudieron cargar los datos del juego"
   }
 }

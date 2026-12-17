@@ -1472,5 +1472,17 @@
   },
   "ratingTierPoor": {
     "message": "Poor"
+  },
+  "ctxMenuFindInPopup": {
+    "message": "Find \"%s\" in BGM extension"
+  },
+  "overlayErrNotFound": {
+    "message": "Game not found on BoardGameMatcher"
+  },
+  "overlayErrTimeout": {
+    "message": "Request timed out. Please try again."
+  },
+  "overlayErrGeneric": {
+    "message": "Could not load game details"
   }
 }
