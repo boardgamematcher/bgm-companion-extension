@@ -112,29 +112,32 @@ function findReduxState() {
 }
 
 // Name and blurb of the current sale (Veepee: initialState.Sale.result), e.g.
-// "Jeux de sociète et puzzles". Empty when the page doesn't expose it.
+// "Jeux de sociète et puzzles". Prefers the live Redux store over __NEXT_DATA__
+// because Next.js leaves __NEXT_DATA__ frozen on client-side SPA navigation.
 function readSaleText() {
   const path = 'props.initialState.Sale.result';
   let sale;
-  try {
-    sale = getPath(JSON.parse(document.getElementById('__NEXT_DATA__')?.textContent || ''), path);
-  } catch {
-    // fall through to the live store
-  }
+  const redux = findReduxState();
+  if (redux) sale = getPath({ props: { initialState: redux } }, path);
   if (!sale) {
-    const redux = findReduxState();
-    if (redux) sale = getPath({ props: { initialState: redux } }, path);
+    try {
+      sale = getPath(JSON.parse(document.getElementById('__NEXT_DATA__')?.textContent || ''), path);
+    } catch {
+      // ignore malformed __NEXT_DATA__
+    }
   }
   return [sale?.name, sale?.brandInfo].filter((t) => typeof t === 'string').join(' ');
 }
 
 // Board-game sale keywords (FR/EN/DE/ES/IT/NL, including Veepee's "sociète" typo)
 // and major board-game publishers commonly featured in Veepee flash sales.
+// Uses explicit board-game phrases rather than bare "jeu"/"jeux"/"spiel" so
+// fashion or beauty copy ("un jeu de matières", "jeu concours") never matches.
 const VEEPEE_PUBLISHERS =
   'asmodee|gigamic|iello|blackrock\\s+games|matagot|libellud|repos\\s+production|space\\s+cowboys|days\\s+of\\s+wonder|ravensburger|kosmos|smartgames|blue\\s+orange|cocktail\\s+games|catch\\s+up\\s+games|dujardin|bioviva|hasbro\\s+gaming|haba|pegasus\\s+spiele|schmidt\\s+spiele|stonemaier|czech\\s+games|z-man\\s+games|fantasy\\s+flight|cmon|devir';
 
 const VEEPEE_GAME_SALE_RE = new RegExp(
-  `\\b(?:jeux|jeu|soci[eéè]t[eé]?|puzzles?|board\\s*games?|card\\s*games?|tabletop|brettspiel(?:e)?|gesellschaftsspiel(?:e)?|kartenspiel(?:e)?|spiele?|juegos?\\s+de\\s+mesa|giochi\\s+da\\s+tavolo|gioco\\s+da\\s+tavolo|bordspel(?:len)?|${VEEPEE_PUBLISHERS})\\b`,
+  `\\b(?:jeux?\\s+de\\s+(?:soci[eéè]t[eé]?|cartes?|plateau|strat[eé]gie|r[oô]le(?:s)?|famille|ambiance|r[eé]flexion|construction)|jeux\\s+(?:et|&)\\s+jouets|soci[eéè]t[eé]|puzzles?|board\\s*games?|card\\s*games?|tabletop|brettspiel(?:e)?|gesellschaftsspiel(?:e)?|kartenspiel(?:e)?|familienspiel(?:e)?|kinderspiel(?:e)?|juegos?\\s+de\\s+mesa|giochi\\s+da\\s+tavolo|gioco\\s+da\\s+tavolo|bordspel(?:len)?|${VEEPEE_PUBLISHERS})\\b`,
   'i'
 );
 

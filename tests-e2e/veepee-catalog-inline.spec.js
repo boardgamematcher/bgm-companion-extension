@@ -42,7 +42,7 @@ test('Veepee catalog: non-game sale (shoes/fashion) injects zero badges and make
 <body>
 <script id="__NEXT_DATA__" type="application/json">
 {"props":{"initialState":{
-  "Sale":{"result":{"name":"Nike Running","brandInfo":"Chaussures et vêtements de sport"}},
+  "Sale":{"result":{"name":"Nike Running","brandInfo":"Un jeu de matières et de lumière — chaussures et vêtements de sport"}},
   "CatalogItems":{"result":{"items":[
     {"name":"Nike - Escape Run - Homme","medias":[{"url":"https://media.veepee.com/v1/media/shoe-1"}]},
     {"name":"Nike - Classic Paris - Femme","medias":[{"url":"https://media.veepee.com/v1/media/shoe-2"}]}
