@@ -267,8 +267,19 @@ function setLoading(tooltip) {
     '<div class="bgm-ct-loading"><div class="bgm-ct-spinner"></div></div>';
 }
 
+function formatTooltipError(code) {
+  if (code === 'not_found' || code === 'no_game') {
+    return msg('overlayErrNotFound', 'Game not found on BoardGameMatcher');
+  }
+  if (code === 'timeout') {
+    return msg('overlayErrTimeout', 'Request timed out. Please try again.');
+  }
+  return msg('overlayErrGeneric', 'Could not load game details');
+}
+
 function setError(tooltip, code) {
-  tooltip.querySelector('.bgm-ct-body').innerHTML = `<div class="bgm-ct-error">${esc(code)}</div>`;
+  tooltip.querySelector('.bgm-ct-body').innerHTML =
+    `<div class="bgm-ct-error">${esc(formatTooltipError(code))}</div>`;
 }
 
 function renderGame(tooltip, { game, collectionTypes, userRating, coverInjected, imageFetched }) {
