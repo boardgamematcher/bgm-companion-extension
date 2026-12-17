@@ -27,7 +27,8 @@
       "url_pattern": "^https?://(?:www\\.veepee\\.(?:fr|de|es|it|at|lu|nl)|(?:fr|nl)\\.veepee\\.be|(?:es|it)\\.privalia\\.com)/[a-z]+/catalog/"
     },
     {
-      "card_selector": ".wrapper_product",
+      "card_selector": ".product-card",
+      "catalog_badges": true,
       "domain": "philibertnet.com",
       "filters": {
         "deduplicate": true,
@@ -35,16 +36,17 @@
         "include": null,
         "trim": true
       },
-      "image_selector": ".wrapper_product_1 img",
+      "image_selector": ".product-card__thumb",
       "name": "Philibert Flash Sales",
-      "price_selector": ".price_container .price",
-      "sale_price_selector": ".old-price.product-price",
-      "selector": ".s_title_block a",
+      "price_selector": ".product-card__price",
+      "sale_price_selector": ".product-card__price--old",
+      "selector": ".product-card__title",
       "threshold": 0.8,
       "url_pattern": "philibertnet\\.com/.*/flash-sales"
     },
     {
-      "card_selector": ".wrapper_product",
+      "card_selector": ".product-card",
+      "catalog_badges": true,
       "domain": "philibertnet.com",
       "filters": {
         "deduplicate": true,
@@ -52,16 +54,17 @@
         "include": null,
         "trim": true
       },
-      "image_selector": ".wrapper_product_1 img",
+      "image_selector": ".product-card__thumb",
       "name": "Philibert Promotions",
-      "price_selector": ".price_container .price",
-      "sale_price_selector": ".old-price.product-price",
-      "selector": ".s_title_block a",
+      "price_selector": ".product-card__price",
+      "sale_price_selector": ".product-card__price--old",
+      "selector": ".product-card__title",
       "threshold": 0.8,
       "url_pattern": "philibertnet\\.com/.*/promotions"
     },
     {
-      "card_selector": ".wrapper_product",
+      "card_selector": ".product-card",
+      "catalog_badges": true,
       "domain": "philibertnet.com",
       "filters": {
         "deduplicate": true,
@@ -69,11 +72,11 @@
         "include": null,
         "trim": true
       },
-      "image_selector": ".wrapper_product_1 img",
+      "image_selector": ".product-card__thumb",
       "name": "Philibert Homepage",
-      "price_selector": ".price_container .price",
-      "sale_price_selector": ".old-price.product-price",
-      "selector": ".s_title_block a",
+      "price_selector": ".product-card__price",
+      "sale_price_selector": ".product-card__price--old",
+      "selector": ".product-card__title",
       "threshold": 0.8,
       "url_pattern": "philibertnet\\.com/(?:fr|en|de|es|it)/?$"
     },
@@ -90,12 +93,13 @@
       "name": "Philibert Product Page",
       "price_selector": "#our_price_display",
       "sale_price_selector": "#old_price_display",
-      "selector": "h1#product_name",
+      "selector": "h1.product-title",
       "threshold": 0.9,
       "url_pattern": "philibertnet\\.com/(?:fr|en|de|es|it)/[^/]+/\\d+-"
     },
     {
-      "card_selector": ".wrapper_product",
+      "card_selector": ".product-card",
+      "catalog_badges": true,
       "domain": "philibertnet.com",
       "filters": {
         "deduplicate": true,
@@ -103,11 +107,11 @@
         "include": null,
         "trim": true
       },
-      "image_selector": ".wrapper_product_1 img",
+      "image_selector": ".product-card__thumb",
       "name": "Philibert Search / Category",
-      "price_selector": ".price_container .price",
-      "sale_price_selector": ".old-price.product-price",
-      "selector": ".s_title_block a",
+      "price_selector": ".product-card__price",
+      "sale_price_selector": ".product-card__price--old",
+      "selector": ".product-card__title",
       "threshold": 0.8,
       "url_pattern": "philibertnet\\.com/"
     },
@@ -171,6 +175,7 @@
     },
     {
       "card_selector": "a[href^=\"/r/\"]",
+      "catalog_badges": true,
       "domain": "knapix.com",
       "filters": {
         "deduplicate": true,
@@ -220,6 +225,7 @@
     },
     {
       "card_selector": ".product_box",
+      "catalog_badges": true,
       "domain": "espritjeu.com",
       "filters": {
         "deduplicate": true,
@@ -252,6 +258,7 @@
     },
     {
       "card_selector": ".nq-c-ProductListItem",
+      "catalog_badges": true,
       "domain": "le-passe-temps.com",
       "filters": {
         "deduplicate": true,
@@ -284,6 +291,7 @@
     },
     {
       "card_selector": "li.product",
+      "catalog_badges": true,
       "domain": "lepion.com",
       "filters": {
         "deduplicate": true,
@@ -301,6 +309,7 @@
     },
     {
       "card_selector": ".product-card",
+      "catalog_badges": true,
       "domain": "gamersdream.shop",
       "filters": {
         "deduplicate": true,
@@ -318,6 +327,7 @@
     },
     {
       "card_selector": ".card",
+      "catalog_badges": true,
       "domain": "ludisphere.fr",
       "filters": {
         "deduplicate": true,
@@ -367,6 +377,7 @@
     },
     {
       "card_selector": ".searchinfocontainer",
+      "catalog_badges": true,
       "domain": "ludiprix.fr",
       "filters": {
         "deduplicate": true,
@@ -374,11 +385,30 @@
         "include": null,
         "trim": true
       },
+      "image_in_previous_sibling": true,
+      "image_selector": "img",
       "name": "Ludiprix Search",
       "price_selector": ".price",
       "selector": ".name a",
       "threshold": 0.8,
       "url_pattern": "ludiprix\\.fr/item/search"
+    },
+    {
+      "card_selector": ".searchinfocontainer",
+      "catalog_badges": true,
+      "domain": "ludiprix.fr",
+      "filters": {
+        "deduplicate": true,
+        "exclude": [],
+        "include": null,
+        "trim": true
+      },
+      "image_in_previous_sibling": true,
+      "image_selector": "img",
+      "name": "Ludiprix Price Drops",
+      "selector": ".name a",
+      "threshold": 0.8,
+      "url_pattern": "ludiprix\\.fr/item/pricedrops"
     },
     {
       "card_selector": ".product-search-row",
@@ -397,7 +427,8 @@
       "url_pattern": "coolstuffinc\\.com"
     },
     {
-      "card_selector": ".product-search-row",
+      "card_selector": ".card.product-box",
+      "catalog_badges": true,
       "domain": "miniaturemarket.com",
       "filters": {
         "deduplicate": true,
@@ -405,15 +436,16 @@
         "include": null,
         "trim": true
       },
-      "image_selector": "img",
+      "image_selector": ".product-image-wrapper img",
       "name": "Miniature Market",
-      "price_selector": ".price",
-      "selector": "a.productLink",
+      "price_selector": ".product-price",
+      "selector": "a.product-name",
       "threshold": 0.8,
       "url_pattern": "miniaturemarket\\.com"
     },
     {
       "card_selector": ".card",
+      "catalog_badges": true,
       "domain": "boardgamebliss.com",
       "filters": {
         "deduplicate": true,
@@ -430,6 +462,7 @@
     },
     {
       "card_selector": ".product-card",
+      "catalog_badges": true,
       "domain": "board-game.co.uk",
       "filters": {
         "deduplicate": true,
@@ -447,6 +480,7 @@
     },
     {
       "card_selector": ".store-pass-product",
+      "catalog_badges": true,
       "domain": "gamenerdz.com",
       "filters": {
         "deduplicate": true,
@@ -527,6 +561,7 @@
     },
     {
       "card_selector": "li.ala",
+      "catalog_badges": true,
       "domain": "spiele-offensive.de",
       "filters": {
         "deduplicate": true,
@@ -561,7 +596,8 @@
       "url_pattern": "thalia\\.de"
     },
     {
-      "card_selector": ".card, .product-card",
+      "card_selector": ".p-c",
+      "catalog_badges": true,
       "domain": "kutami.de",
       "filters": {
         "deduplicate": true,
@@ -569,15 +605,16 @@
         "include": null,
         "trim": true
       },
-      "image_selector": "img",
+      "image_selector": ".img-ct img",
       "name": "Kutami",
-      "price_selector": ".price-item--regular, .price",
-      "selector": ".card__heading a, .product-card__title",
+      "price_selector": ".price",
+      "selector": "a.title",
       "threshold": 0.8,
       "url_pattern": "kutami\\.de"
     },
     {
-      "card_selector": ".product-miniature",
+      "card_selector": ".productbox-inner",
+      "catalog_badges": true,
       "domain": "spieletaxi.de",
       "filters": {
         "deduplicate": true,
@@ -585,10 +622,10 @@
         "include": null,
         "trim": true
       },
-      "image_selector": "img",
+      "image_selector": ".productbox-image img",
       "name": "Spieletaxi",
       "price_selector": ".price",
-      "selector": ".product-title, h3 a",
+      "selector": ".productbox-title a",
       "threshold": 0.8,
       "url_pattern": "spieletaxi\\.de"
     },
@@ -625,19 +662,21 @@
       "url_pattern": "coolshop\\.(dk|de|se|no|fi|nl|pl|is|co|com)/"
     },
     {
-      "card_selector": ".MuiPaper-root:has(a[href^=\"/fr/0\"])",
+      "card_selector": ".MuiPaper-root:has(:is(a[href^=\"/fr/0\"],a[href^=\"/fr/1\"],a[href^=\"/fr/2\"],a[href^=\"/fr/3\"],a[href^=\"/fr/4\"],a[href^=\"/fr/5\"],a[href^=\"/fr/6\"],a[href^=\"/fr/7\"],a[href^=\"/fr/8\"],a[href^=\"/fr/9\"]))",
+      "catalog_badges": true,
       "domain": "parkage.com",
       "filters": {
         "deduplicate": true,
         "trim": true
       },
+      "image_selector": ":is(a[href^=\"/fr/0\"],a[href^=\"/fr/1\"],a[href^=\"/fr/2\"],a[href^=\"/fr/3\"],a[href^=\"/fr/4\"],a[href^=\"/fr/5\"],a[href^=\"/fr/6\"],a[href^=\"/fr/7\"],a[href^=\"/fr/8\"],a[href^=\"/fr/9\"]) > img",
       "name": "Parkage Search",
       "price_selector": "p.MuiTypography-body1",
       "sale_price_selector": ".MuiBadge-root > .MuiTypography-h3",
-      "selector": "a[href^=\"/fr/0\"] > span.MuiTypography-body1",
+      "selector": ":is(a[href^=\"/fr/0\"],a[href^=\"/fr/1\"],a[href^=\"/fr/2\"],a[href^=\"/fr/3\"],a[href^=\"/fr/4\"],a[href^=\"/fr/5\"],a[href^=\"/fr/6\"],a[href^=\"/fr/7\"],a[href^=\"/fr/8\"],a[href^=\"/fr/9\"]) > span.MuiTypography-body1",
       "threshold": 0.8,
       "url_pattern": "parkage\\.com/fr/recherche"
     }
   ],
-  "version": "1.3.2"
+  "version": "1.3.3"
 }
