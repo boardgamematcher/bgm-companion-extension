@@ -27,7 +27,23 @@ function normalizeExactTitle(name) {
 }
 
 function normalizeCatalogIdentity(name) {
-  return normalizeExactTitle(name).replace(/\bedition speciale (\d+) ans$/, 'anniversaire $1');
+  return (
+    String(name || '')
+      // Some catalog names give a romanized title in parentheses after a CJK title.
+      .replace(
+        /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\s]+\s+\(([a-z][^()]+)\)$/iu,
+        '$1'
+      )
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase()
+      .replace(/ß/g, 'ss')
+      .replace(/[:–—-]\s*extension\s+(?=[\p{L}\p{N}])/gu, ' ')
+      .replace(/['’`]/g, '')
+      .replace(/[^\p{L}\p{N}+]+/gu, ' ')
+      .trim()
+      .replace(/\bedition speciale (\d+) ans$/, 'anniversaire $1')
+  );
 }
 
 function findCatalogCandidate(games, name) {

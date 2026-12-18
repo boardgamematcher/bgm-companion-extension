@@ -1,5 +1,9 @@
 const { describe, test, expect } = require('@jest/globals');
-const { catalogSearchTitle, normalizeName } = require('../src/lib/normalize.js');
+const {
+  buildCatalogTitleCandidates,
+  catalogSearchTitle,
+  normalizeName,
+} = require('../src/lib/normalize.js');
 
 describe('normalizeName', () => {
   test('lowercases and strips punctuation', () => {
@@ -71,5 +75,25 @@ describe('catalogSearchTitle', () => {
     expect(catalogSearchTitle('PKGamePack Skyrift - En stock', 'ludiprix.fr')).toBe(
       'PKGamePack Skyrift - En stock'
     );
+  });
+});
+
+describe('buildCatalogTitleCandidates', () => {
+  test.each([
+    ['Mattel Games Phase 10 Kartenspiel ab 7 Jahren, 2-6 Spieler', 'Phase 10'],
+    ['Kosmos Flip 7 Voll Fies Kartenspiel mit noch mehr Risiko', 'Flip 7 Voll Fies'],
+    ['Mattel Games Blokus Strategiespiel für Kinder und Familien', 'Blokus'],
+    ['Snort Funny – Preisgekröntes Spiel für Groß und Klein', 'Snort Funny'],
+    [
+      "Great Western Trail : Seconde Edition - Nommé à l'As d'Or Expert 2018",
+      'Great Western Trail : Seconde Edition',
+    ],
+  ])('cleans %s to %s', (title, query) => {
+    expect(buildCatalogTitleCandidates(title).at(-1)).toBe(query);
+  });
+
+  test('retains the game in eco packaging and excludes products made of sleeves', () => {
+    expect(catalogSearchTitle('Dobble Classic (Eco-Sleeve)', 'amazon.de')).toBe('Dobble Classic');
+    expect(catalogSearchTitle('Dobble - Sleeves', 'amazon.de')).toBeNull();
   });
 });

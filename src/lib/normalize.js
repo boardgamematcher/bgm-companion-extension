@@ -19,15 +19,16 @@ const RETAIL_NON_GAME_RE = /^(?:puzzles?|livres?)\b|\b\d+\s*(?:pieces|pcs)\b/;
 const TCG_CARD_CODE_RE = /^[a-z0-9]+\/[a-z0-9]+-[a-z]*\d+[a-z]*\b/;
 
 function catalogSearchTitle(title, hostname) {
+  const product = title.replace(/\s+\(eco[- ]sleeve\)$/i, '');
   const name = /(?:^|\.)parkage\.com$/i.test(hostname)
-    ? title
+    ? product
         .replace(
-          /\s+(?:[-–—]\s*|[[(]\s*)?(?:en stock|rupture de stock|precommande|précommande|hors stock)[)\]]?$/i,
+          /\s+(?:[-–—]\s*|[[(]\s*)?(?:en stock|rupture de stock|precommande|précommande|hors stock|retour pr[ée]vu en [\p{L}]+ \d{4})[)\]]?$/iu,
           ''
         )
         .replace(/^PKGamePack\s+(.+?)(?:\s+\(jeux?\b[^()]*\))?$/i, '$1')
         .trim()
-    : title;
+    : product;
   const folded = name
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -44,13 +45,13 @@ function catalogSearchTitle(title, hostname) {
 }
 
 const CATALOG_PUBLISHER_RE =
-  /^(?:Official\s+)?(?:Blackrock Games|Blue Orange|CGE|Czech Games Edition|Asmodee|CMYK|Hasbro (?:Gaming|Games)|Ravensburger(?:\s+(?:Gesellschaftsspiel|Brettspiel|Kartenspiel))?(?:\s+\d{4,})?)(?:\s*[,|:]\s*|\s*[-–—]\s+|\s+)/i;
+  /^(?:Official\s+)?(?:Blackrock Games|Blue Orange|Mattel Games|Kosmos|Jumbo Spiele(?: Original)?|Schmidt Spiele(?:\s+\d{4,})?|CGE|Czech Games Edition|Asmodee|CMYK|Hasbro (?:Gaming|Games)|Ravensburger(?:\s+(?:Gesellschaftsspiel|Brettspiel|Kartenspiel))?(?:\s+\d{4,})?)(?:\s*[,|:]\s*|\s*[-–—]\s+|\s+)/i;
 const CATALOG_NOTE_RE =
   /\s+(?:[-–—|]\s*|[[(]\s*)?(?:en stock|rupture de stock|pr[ée]commande|hors stock|pre[- ]?order|see price in cart|deutsche version|version fran[çc]aise|version anglaise|english version|german edition)[)\]]?$|\s+[[(](?:fr|en|de|vf|vo|englisch|deutsch|fran[çc]ais)[)\]]$/i;
 const CATALOG_MARKETING_RE =
-  /\s*(?:[,;]|\s[-–—|])\s*(?:(?:board games?|party games?|family games?|familienspiel|gesellschaftsspiel|brettspiel|kartenspiel|silvesterspiel|schnelles partyspiel|digital die)\b|(?:award[- ]winning|spiel des jahres|d[eè]s \d+ ans|a mind reading|vibrant color guessing)\b).*$/i;
+  /\s*(?:[,;]|\s[-–—|])\s*(?:(?:board games?|party games?|family games?|familienspiel|gesellschaftsspiel|brettspiel|kartenspiel|partyspiel|w[uü]rfelspiel|silvesterspiel|schnelles partyspiel|digital die)\b|(?:award[- ]winning|preisgekr[oö]nt\p{L}*|(?:nomm[ée]|recommand[ée]) (?:à l['’]|au\s+)\p{L}+|spiel des jahres|d[eè]s \d+ ans|a mind reading|vibrant color guessing)\b).*$/iu;
 const CATALOG_GAME_DESCRIPTOR_RE =
-  /(?:\s+|\s*,\s*)(?:(?:classic )?board game|game(?=\s*\|)|brettspiel)(?=\s*(?:$|[,;|]|\([^)]*\)\s*(?:$|[-–—,;|])|[-–—]\s|for\b|f[uü]r\b|ages?\b|ab\b|\d+\b|:\s*(?:#\d+|award[- ]winning|gleich gedacht)\b)).*$/i;
+  /(?:\s+|\s*,\s*)(?:(?:classic )?board game|game(?=\s*\|)|(?:interaktives quizshow-)?brettspiel|karten-?spiel|w[uü]rfelspiel|strategiespiel|gesellschaftsspiel)(?=\s*(?:$|[,;|]|\([^)]*\)\s*(?:$|[-–—,;|])|[-–—]\s|for\b|f[uü]r\b|ages?\b|ab\b|aus der\b|in (?:der|einer|dose)\b|mit\b|\d+\b|:\s*(?:#\d+|award[- ]winning|gleich gedacht)\b)).*$/i;
 const CATALOG_PLAYERS_RE =
   /(?:\s*[,;|]\s*|\s+)(?:(?:for|f[uü]r|pour)\s+)?\d+(?:\s*(?:[-–—]|to|bis|[àa])\s*\d+)?\+?\s+(?:players?|spieler|joueurs?)\s*$/i;
 
@@ -64,8 +65,10 @@ function buildCatalogTitleCandidates(title) {
   const withoutNotes = stripCatalogNotes(title);
   const withoutPublisher = withoutNotes.replace(CATALOG_PUBLISHER_RE, '').trim();
   const withoutMarketing = withoutPublisher
+    .replace(/[™®]/g, '')
     .replace(CATALOG_MARKETING_RE, '')
     .replace(CATALOG_GAME_DESCRIPTOR_RE, '')
+    .replace(/[,;]\s*ab \d+ jahren?\b.*$/i, '')
     .replace(CATALOG_PLAYERS_RE, '')
     .replace(/^(.+?) Game$/i, /^Official Hasbro Games\b/i.test(withoutNotes) ? '$1' : '$&')
     .trim();
