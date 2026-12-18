@@ -284,3 +284,35 @@ describe('OverlayResolver', () => {
     ]);
   });
 });
+
+describe('Catalog candidate identity', () => {
+  const { catalogSearchTitle } = require('../src/lib/normalize.js');
+  const cases = require('./fixtures/catalog-candidate-identity.json');
+
+  test.each(cases)('$shop resolves $title to an expected catalog ID', async (entry) => {
+    const responses = new Map(
+      Object.entries(entry.responses).map(([query, games]) => [query.toLowerCase(), games])
+    );
+    const resolver = createOverlayResolver({
+      bgmClient: {
+        async request(path) {
+          const query = new URL(path, 'https://boardgamematcher.com').searchParams.get('q');
+          return {
+            ok: true,
+            json: async () => ({ games: responses.get(query.toLowerCase()) || [] }),
+          };
+        },
+      },
+    });
+
+    const query = catalogSearchTitle(entry.title, new URL(entry.source).hostname);
+    const match = query
+      ? await resolver.searchGameByTitle(query, { catalog: true })
+      : { error: 'not_found' };
+    if (entry.expectedId) {
+      expect(match.game?.id).toBe(entry.expectedId);
+    } else {
+      expect(match).toEqual({ error: 'not_found' });
+    }
+  });
+});

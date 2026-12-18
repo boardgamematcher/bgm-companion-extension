@@ -7,6 +7,11 @@
 > Before you roll the dice: **CI must be green** (`npm test` + `npm run test:e2e`).  
 > Each checkbox = 10 XP. Boss fights = 30 XP each. Full clear = 900 XP + achievement unlocked.
 
+**Shop matching release gate (BGM-1416)**
+
+- [ ] Verify the selected catalog ID for a representative sample of game listings, expansions, and accessories. Count each wrong game or accessory candidate as a false positive, and each eligible listing without the correct game as a miss.
+- [ ] Reach at least 95% precision and 92% recall across the benchmark. Include the actual Amazon extraction preview and verify live badge rendering on Game Nerdz, Spiele-Offensive, and signed-in Veepee before submitting to the store.
+
 ---
 
 ## LEVEL 1 · Boot Sequence `[___ / 80 XP]`

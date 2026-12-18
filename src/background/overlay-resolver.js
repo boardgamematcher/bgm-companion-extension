@@ -26,6 +26,27 @@ function normalizeExactTitle(name) {
     .trim();
 }
 
+function normalizeCatalogIdentity(name) {
+  return normalizeExactTitle(name).replace(/\bedition speciale (\d+) ans$/, 'anniversaire $1');
+}
+
+function findCatalogCandidate(games, name) {
+  const identities = (game) => [
+    normalizeCatalogIdentity(game.name),
+    normalizeCatalogIdentity(game.matched_name),
+  ];
+  const exact =
+    games.find((game) => normalizeCatalogIdentity(game.name) === name) ||
+    games.find((game) => normalizeCatalogIdentity(game.matched_name) === name);
+  if (exact || !name.endsWith(' anniversaire')) return exact;
+  const editions = games.filter((game) =>
+    identities(game).some(
+      (identity) => /^\d+$/.test(identity.slice(name.length + 1)) && identity.startsWith(`${name} `)
+    )
+  );
+  return editions.length === 1 ? editions[0] : null;
+}
+
 function buildTitleCandidates(rawTitle) {
   const trimmed = String(rawTitle || '').trim();
   if (!trimmed) return [];
@@ -62,6 +83,13 @@ function buildTitleCandidates(rawTitle) {
 
   return candidates;
 }
+
+const catalogTitleCandidates =
+  typeof buildCatalogTitleCandidates === 'function'
+    ? buildCatalogTitleCandidates
+    : typeof module !== 'undefined'
+      ? module.require('../lib/normalize.js').buildCatalogTitleCandidates
+      : null;
 
 function createOverlayResolver({
   bgmClient,
@@ -105,21 +133,25 @@ function createOverlayResolver({
     }
   }
 
-  async function searchGameByTitle(rawTitle, { bggId } = {}) {
+  async function searchGameByTitle(rawTitle, { bggId, catalog = false } = {}) {
     if (!rawTitle || typeof rawTitle !== 'string' || !rawTitle.trim()) {
       return { error: 'invalid_title' };
     }
 
     const trimmed = rawTitle.trim();
-    const cacheKey = `bgmOverlayGame:${normalizeForMatch(trimmed)}`;
+    const cacheKey = catalog
+      ? `bgmCatalogGame:${trimmed}`
+      : `bgmOverlayGame:${normalizeForMatch(trimmed)}`;
     const cached = await readSessionCache(cacheKey);
     if (cached?.game) {
       return cached;
     }
 
-    const candidates = buildTitleCandidates(trimmed);
+    const candidates = catalog ? catalogTitleCandidates(trimmed) : buildTitleCandidates(trimmed);
+    const catalogNames = catalog ? candidates.map(normalizeCatalogIdentity) : [];
+    let bestCatalogMatch = null;
     try {
-      for (const candidate of candidates) {
+      for (const [index, candidate] of candidates.entries()) {
         const path = `/api/games/search?q=${encodeURIComponent(candidate)}`;
         const res = await client.request(path);
         if (!res.ok) {
@@ -128,23 +160,38 @@ function createOverlayResolver({
 
         const data = await res.json();
         const games = Array.isArray(data?.games) ? data.games : [];
-        if (games.length === 0) continue;
+        if (games.length === 0 && !catalog) continue;
 
         const wanted = normalizeForMatch(candidate);
         const wantedExact = normalizeExactTitle(candidate);
-        const game =
-          (bggId != null ? games.find((g) => g.bgg_id === bggId) : null) ||
-          games.find(
-            (g) =>
-              normalizeExactTitle(g.name) === wantedExact || normalizeForMatch(g.name) === wanted
-          ) ||
-          games.find(
-            (g) => g.matched_name && normalizeExactTitle(g.matched_name) === wantedExact
-          ) ||
-          games[0];
+        let game;
+        if (catalog) {
+          for (const [rank, name] of catalogNames.entries()) {
+            if (bestCatalogMatch && rank >= bestCatalogMatch.rank) break;
+            if (!name) continue;
+            game = findCatalogCandidate(games, name);
+            if (game) {
+              bestCatalogMatch = { rank, game, games };
+              break;
+            }
+          }
+          if (!bestCatalogMatch || bestCatalogMatch.rank > index) continue;
+        } else {
+          game =
+            (bggId != null ? games.find((g) => g.bgg_id === bggId) : null) ||
+            games.find(
+              (g) =>
+                normalizeExactTitle(g.name) === wantedExact || normalizeForMatch(g.name) === wanted
+            ) ||
+            games.find(
+              (g) => g.matched_name && normalizeExactTitle(g.matched_name) === wantedExact
+            ) ||
+            games[0];
+        }
+        if (catalog) game = bestCatalogMatch.game;
         const related = [
           ...new Set(
-            games
+            (catalog ? bestCatalogMatch.games : games)
               .filter((g) => g !== game)
               .slice(0, 5)
               .flatMap((g) => [g.name, g.matched_name])
@@ -221,10 +268,10 @@ function createOverlayResolver({
   }
 
   async function resolveOverlay(opts = {}) {
-    const { title, bggId, tabId, coverSelector } =
+    const { title, bggId, tabId, coverSelector, catalog } =
       typeof opts === 'string' ? { title: opts } : opts || {};
 
-    const found = await searchGameByTitle(title, { bggId });
+    const found = await searchGameByTitle(title, { bggId, catalog });
     if (found.error) return { error: found.error };
     const game = found.game;
 

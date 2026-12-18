@@ -193,6 +193,27 @@
       if ('domain' in ctx) reviewDomain = ctx.domain;
       else if (!reviewDomain) reviewDomain = snap.domain;
 
+      const amazon = /^(?:www\.)?amazon\.(?:com|de)$/i.test(reviewDomain);
+      if (amazon) {
+        const normalize =
+          typeof catalogSearchTitle === 'function'
+            ? { catalogSearchTitle, buildCatalogTitleCandidates }
+            : module.require('../lib/normalize.js');
+        const cleaned = new Map();
+        for (const game of games) {
+          const title = normalize.catalogSearchTitle(game.name, reviewDomain);
+          if (!title) continue;
+          const name = normalize.buildCatalogTitleCandidates(title).at(-1);
+          if (name && !cleaned.has(name)) cleaned.set(name, { ...game, name });
+        }
+        games = [...cleaned.values()];
+        if (!games.length) {
+          restoreExtractButton();
+          showToast(t('popupScanNoGames', [], 'No games found across pages'), 'error');
+          return;
+        }
+      }
+
       reviewGames = games;
 
       const domainEl = doc.getElementById('review-domain');
@@ -248,7 +269,7 @@
       const newNames = new Set(
         previewGames.filter((pg) => pg.status === 'new').map((pg) => pg.name)
       );
-      if (newNames.size > 0) {
+      if (!amazon && newNames.size > 0) {
         const toExtract = games.filter((g) => newNames.has(g.name));
         const tab = reviewTab;
         const domain = reviewDomain;
@@ -284,12 +305,15 @@
         cb.className = 'review-game-cb';
         cb.dataset.name = g.name;
         cb.dataset.slug = g.slug || '';
-        cb.checked = g.status === 'new';
+        cb.checked = !amazon && g.status === 'new';
         cb.addEventListener('change', updateReviewCount);
 
         const nameSpan = doc.createElement('span');
         nameSpan.className = 'review-game-name';
-        nameSpan.textContent = g.bgm_name || g.name;
+        nameSpan.textContent =
+          amazon && g.bgm_name && g.bgm_name !== g.name
+            ? `${g.name} → ${g.bgm_name}`
+            : g.bgm_name || g.name;
 
         const badge = doc.createElement('span');
         const statusKey =

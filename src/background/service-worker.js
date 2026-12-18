@@ -2,6 +2,7 @@
 // Background service worker — thin MV3 event-wiring adapter.
 importScripts(
   '../lib/bgm-client.js',
+  '../lib/normalize.js',
   './profile-repository.js',
   './notification-poller.js',
   './overlay-resolver.js'
@@ -207,6 +208,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       .resolveOverlay({
         title: message.title,
         bggId: message.bggId,
+        catalog: message.catalog === true,
         tabId: sender.tab?.id,
         coverSelector: message.coverSelector,
       })
@@ -223,7 +225,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const worker = async () => {
         while (next < titles.length) {
           const title = titles[next++];
-          const res = await overlayResolver.searchGameByTitle(title);
+          const res = await overlayResolver.searchGameByTitle(title, {
+            catalog: message.catalog === true,
+          });
           if (res.game)
             matches.push({ title, name: res.game.name, game: res.game, related: res.related });
         }

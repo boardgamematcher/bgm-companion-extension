@@ -12,6 +12,7 @@ test('Veepee product page: one BGM card between price and cart, no bars on image
       {
         id: 7,
         name: 'Investigation Express',
+        matched_name: 'Enquêtes Express',
         slug: 'investigation-express',
         display_rating: 3.3,
         users_rated: 57,
