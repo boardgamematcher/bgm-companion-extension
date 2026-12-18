@@ -153,26 +153,30 @@ const searchTitles = new Map();
 // Resolve titles to BGM games (cached in knownTitles: game, or null when
 // BGM doesn't know the title / the match isn't confident).
 async function lookupKnownGames(names) {
-  const unchecked = [...new Set(names)].filter((n) => !knownTitles.has(n));
-  if (!unchecked.length) return;
-  const found = await findMatches(unchecked);
+  const queries = new Map();
+  for (const name of new Set(names)) {
+    if (knownTitles.has(name)) continue;
+    const query = catalogSearchTitle(name, location.hostname);
+    if (query) queries.set(name, query);
+    else knownTitles.set(name, null);
+  }
+  if (!queries.size) return;
+  const found = await findMatches([...new Set(queries.values())]);
   if (!found) return;
   const scores = new Map();
-  for (const name of unchecked) {
-    const m = found.get(name);
-    const score = m ? titleMatchScore(name, m.game, m.related) : 0;
+  for (const [name, query] of queries) {
+    const m = found.get(query);
+    const score = m ? titleMatchScore(query, m.game, m.related) : 0;
     scores.set(name, score);
     knownTitles.set(name, score ? m.game : null);
+    if (score && query !== name) searchTitles.set(name, query);
   }
 
-  // A title often leads with the publisher ("Blackrock Games - Enquêtes Express
-  // - dès 10 ans"), which BGM's search then follows. Unless the full title is
-  // already a solid match, also search what follows its first " - " and keep
-  // whichever title shares more words with its result.
+  // Also try dropping a leading publisher when the first match is weak.
   const tails = new Map(
-    unchecked
-      .filter((n) => scores.get(n) < 2 && n.includes(' - '))
-      .map((n) => [n, n.slice(n.indexOf(' - ') + 3)])
+    [...queries]
+      .filter(([name, query]) => scores.get(name) < 2 && query.includes(' - '))
+      .map(([name, query]) => [name, query.slice(query.indexOf(' - ') + 3)])
   );
   if (!tails.size) return;
   const foundTails = await findMatches([...new Set(tails.values())]);

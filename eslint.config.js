@@ -14,6 +14,7 @@ export default [
         normalizeName: 'readonly',
         isConfidentTitleMatch: 'readonly',
         titleMatchScore: 'readonly',
+        catalogSearchTitle: 'readonly',
         normalizeBgg: 'readonly',
         ratingTier: 'readonly',
         ratingFillPercent: 'readonly',
