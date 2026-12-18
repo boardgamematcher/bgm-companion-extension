@@ -10,6 +10,36 @@ function normalizeName(name) {
     .trim();
 }
 
+// Retailer product types that fuzzy search can confuse with the underlying game.
+const RETAIL_ACCESSORY_RE =
+  /\b(?:sleeves?|protege[ -]cartes?|boosters?|deck box|playmat|tapis de jeu|boite de rangement|(?:insert|rangement) (?:[\w-]+ )?compatible|rangement pour boite|supply set|trial deck|starter deck|deck de demarrage|figurine pop)\b/;
+const RETAIL_NON_GAME_RE = /^(?:puzzles?|livres?)\b|\b\d+\s*(?:pieces|pcs)\b/;
+const TCG_CARD_CODE_RE = /^[a-z0-9]+\/[a-z0-9]+-[a-z]*\d+[a-z]*\b/;
+
+function catalogSearchTitle(title, hostname) {
+  const name = /(?:^|\.)parkage\.com$/i.test(hostname)
+    ? title
+        .replace(
+          /\s+(?:[-–—]\s*|[[(]\s*)?(?:en stock|rupture de stock|precommande|précommande|hors stock)[)\]]?$/i,
+          ''
+        )
+        .replace(/^PKGamePack\s+(.+?)(?:\s+\(jeux?\b[^()]*\))?$/i, '$1')
+        .trim()
+    : title;
+  const folded = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  if (
+    RETAIL_ACCESSORY_RE.test(folded) ||
+    RETAIL_NON_GAME_RE.test(folded) ||
+    TCG_CARD_CODE_RE.test(folded)
+  ) {
+    return null;
+  }
+  return name;
+}
+
 // BGM's title search is fuzzy: it returns *something* for almost any query
 // (accessories, sleeves, ...). Decide whether the top result really is the
 // retailer's product, from the shared distinctive words of the two titles.
@@ -71,5 +101,5 @@ function titleMatchScore(retailerTitle, gameOrName, related = []) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { normalizeName, isConfidentTitleMatch, titleMatchScore };
+  module.exports = { catalogSearchTitle, normalizeName, isConfidentTitleMatch, titleMatchScore };
 }

@@ -1,5 +1,6 @@
 const { describe, test, expect } = require('@jest/globals');
 const {
+  catalogSearchTitle,
   normalizeName,
   isConfidentTitleMatch,
   titleMatchScore,
@@ -131,5 +132,43 @@ describe('titleMatchScore', () => {
         matched_name: 'Chasseur de tête',
       })
     ).toBe(0);
+  });
+});
+
+describe('catalogSearchTitle', () => {
+  test.each([
+    'UAPR/JJK-AP05 Action Point',
+    'Mindbug - Sleeves',
+    'Disney Lorcana : Protège-Cartes Scar',
+    'Insert 3-en-1 compatible avec Mindbug',
+    'Harmonies - Boîte de Rangement',
+    'Disney Lorcana : Booster Chapitre 3',
+    'Puzzle Disney - Vaiana - 1000 Pièces',
+    'Livre Escape Game : Le Manoir Maudit',
+  ])('excludes %s before the search or publisher fallback', (title) => {
+    expect(catalogSearchTitle(title, 'www.parkage.com')).toBeNull();
+  });
+
+  test.each([
+    ['PKGamePack Skyrift (Jeux  + Sleeves)', 'Skyrift'],
+    ['PKGamePack Ironwood (Jeu de base + Steel & Spirit) - En stock', 'Ironwood'],
+    [
+      'PKGamePack Tricky Time Crisis (Jeu + Call of Heroes + Sleeves) [Précommande]',
+      'Tricky Time Crisis',
+    ],
+    [
+      'PKGamePack Unmatched Adventured - Tortues Ninja (Jeu + Extension)',
+      'Unmatched Adventured - Tortues Ninja',
+    ],
+    ['Exit Puzzle - Le Phare Solitaire', 'Exit Puzzle - Le Phare Solitaire'],
+    ['20 Strong: Tainted Grail Deck', '20 Strong: Tainted Grail Deck'],
+  ])('uses %s as retailer input and searches for %s', (title, query) => {
+    expect(catalogSearchTitle(title, 'www.parkage.com')).toBe(query);
+  });
+
+  test('only applies bundle and stock cleanup on Parkage', () => {
+    expect(catalogSearchTitle('PKGamePack Skyrift - En stock', 'ludiprix.fr')).toBe(
+      'PKGamePack Skyrift - En stock'
+    );
   });
 });
