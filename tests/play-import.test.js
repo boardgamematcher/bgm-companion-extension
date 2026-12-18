@@ -176,14 +176,16 @@ describe('BGA extractPlayerId & readPlayerIdFromCookie', () => {
   });
 
   test('returns null when no source can resolve the ID (logged out)', () => {
-    setUrl('/');
+    setUrl('/table?id=84147370');
     expect(extractPlayerId()).toBeNull();
   });
 
-  test('respects priority order and ignores unrelated inline scripts', () => {
+  test('prefers the signed-in player on a different profile and ignores unrelated scripts', () => {
     setUrl('/gamestats?player=11111');
     document.body.setAttribute('data-current-user-id', '22222');
-    expect(extractPlayerId()).toBe('11111');
+    expect(extractPlayerId()).toBe('22222');
+    setUrl('/player?id=11111');
+    expect(extractPlayerId()).toBe('22222');
 
     setUrl('/');
     expect(extractPlayerId()).toBe('22222');
@@ -890,7 +892,7 @@ describe('createPlayImportBridge + 5 platform scraper adapters', () => {
       if (msg.action === 'postPlays') {
         return {
           success: true,
-          results: { posted: [{ id: 1 }], skipped: ['Unknown'], duplicates: 2 },
+          results: { posted: [{ id: 1 }, { id: 2 }], skipped: ['Unknown'], duplicates: 2 },
         };
       }
       return { success: true };
@@ -913,6 +915,15 @@ describe('createPlayImportBridge + 5 platform scraper adapters', () => {
                   date: '2026-04-09',
                   playerCount: 2,
                   outcome: 'win',
+                  external_play_id: 'yucata:101',
+                },
+                {
+                  yucataId: '1',
+                  gameName: 'Carcassonne',
+                  date: '2026-04-09',
+                  playerCount: 2,
+                  outcome: 'loss',
+                  external_play_id: 'yucata:102',
                 },
                 {
                   yucataId: '1',
@@ -946,12 +957,12 @@ describe('createPlayImportBridge + 5 platform scraper adapters', () => {
     const res = await bridge.handleRequest({ action: 'runPlatformImport', platform: 'yucata' });
     expect(res.success).toBe(true);
     expect(res.data).toMatchObject({
-      imported: 1,
+      imported: 2,
       duplicates: 2,
       skipped: 3, // 1 unmapped + 1 invalid outcome + 1 server skipped
     });
     const postMsg = runtime.sentMessages.find((m) => m.action === 'postPlays');
-    expect(postMsg.plays).toHaveLength(1);
+    expect(postMsg.plays.map((play) => play.external_play_id)).toEqual(['yucata:101', 'yucata:102']);
     expect(postMsg.platformSlug).toBe('yucata');
   });
 
@@ -1068,10 +1079,13 @@ describe('createPlayImportBridge + 5 platform scraper adapters', () => {
   test('BGG adapter handles plays pagination progress and mode=collection syncCollection hook', async () => {
     setUrl('/user/alice/plays');
     const xml = `
-      <plays username="alice" total="1">
-        <play id="1" date="2026-04-01" quantity="1">
+      <plays username="alice" total="2">
+        <play id="1" date="2026-04-01" quantity="2">
           <item name="Catan" objectid="13" subtype="boardgame" numplayers="4" />
           <players><player username="alice" win="1" /></players>
+        </play>
+        <play id="2" date="2026-04-01" quantity="1">
+          <item name="Catan" objectid="13" subtype="boardgame" numplayers="4" />
         </play>
       </plays>
     `;
@@ -1081,7 +1095,7 @@ describe('createPlayImportBridge + 5 platform scraper adapters', () => {
     runtime.sendMessage = async (msg) => {
       runtime.sentMessages.push(msg);
       if (msg.action === 'postPlays') {
-        return { success: true, results: { posted: [{ id: 1 }], skipped: [], duplicates: 0 } };
+        return { success: true, results: { posted: [{ id: 1 }, { id: 2 }, { id: 3 }], skipped: [], duplicates: 0 } };
       }
       if (msg.action === 'syncCollection') {
         return { success: true, results: { imported: 12, duplicates: 3, skipped: 1 } };
@@ -1099,7 +1113,10 @@ describe('createPlayImportBridge + 5 platform scraper adapters', () => {
 
     const playsRes = await bridge.handleRequest({ action: 'runPlatformImport', platform: 'bgg' });
     expect(playsRes.success).toBe(true);
-    expect(playsRes.data).toMatchObject({ imported: 1, duplicates: 0, skipped: 0 });
+    expect(playsRes.data).toMatchObject({ imported: 3, duplicates: 0, skipped: 0 });
+
+    const postMsg = runtime.sentMessages.find((m) => m.action === 'postPlays');
+    expect(postMsg.plays.map((play) => play.external_play_id)).toEqual(['bgg:1', 'bgg:1:1', 'bgg:2']);
 
     const colRes = await bridge.handleRequest({
       action: 'runPlatformImport',

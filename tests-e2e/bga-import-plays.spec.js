@@ -5,11 +5,11 @@ test('BGA import uses the table link and distinguishes duplicate, unkeyed and le
   context,
   extensionId,
 }) => {
-  const bgaUrl = 'https://boardgamearena.com/gamestats?player=111';
+  const bgaUrl = 'https://boardgamearena.com/gamestats?player=999';
   await context.route(bgaUrl, (route) =>
     route.fulfill({
       contentType: 'text/html',
-      body: '<body><script>var bgaConfig={requestToken:"test"};</script></body>',
+      body: '<body data-current-user-id="111"><script>var bgaConfig={requestToken:"test"};</script></body>',
     })
   );
   const news = [801, 802, 803, null].map((table, i) => ({
@@ -20,7 +20,11 @@ test('BGA import uses the table link and distinguishes duplicate, unkeyed and le
     img: 'https://x.boardgamearena.net/data/gamemedia/skyteam/icon/default.png',
     html: `<a href="${table ? '/table?table=' + table : '/gamepanel?game=skyteam'}"><span class="gamename">Sky Team</span></a>`,
   }));
-  await mockJson(context, '**/message/board?**', { status: 1, data: { news } });
+  const historyPlayerIds = [];
+  await mockJson(context, '**/message/board?**', (request) => {
+    historyPlayerIds.push(new URL(request.url()).searchParams.get('id'));
+    return { status: 1, data: { news } };
+  });
   await mockJson(context, '**/api/me', { id: 1, username: 'test' });
   let token = 'first-import-token';
   await mockJson(context, '**/api/csrf', () => ({ csrftoken: token }));
@@ -87,6 +91,7 @@ test('BGA import uses the table link and distinguishes duplicate, unkeyed and le
   token = '';
   await button.click();
   await expect(status).toContainText('BGM did not return a CSRF token');
+  expect(historyPlayerIds).toEqual(['111', '111', '111']);
   expect(requests).toHaveLength(2);
   expect(requests[0]).toEqual(requests[1]);
   expect(requests[0].plays.map((p) => p.bga_table_id)).toEqual([801, 802, 803]);
