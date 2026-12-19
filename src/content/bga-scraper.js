@@ -319,24 +319,12 @@ function extractLabel(text) {
  * looking at. The import only needs the ID + auth (both available
  * everywhere on BGA), so the user never needs to be on a stats page.
  *
- * Resolution order (cheapest, most-specific first):
- *   1. `?player=` URL param — only set on /gamestats; unambiguous.
- *   2. `?id=` URL param — only set on /player profiles; unambiguous.
- *   3. `<body data-current-user-id="…">` — on every BGA page once logged in.
- *   4. Inline `bgaConfig` / `globaluserinfos` script blocks — fallback if
- *      the body attribute hasn't rendered yet (e.g. transient pages).
- *   5. `TournoiEnLigne_sso_user` cookie — works on every logged-in page.
- *   6. `<meta name="player_id">` — historical fallback.
+ * Prefer account metadata and cookies over the player shown in the URL.
+ * Profile and stats links are a fallback for pages without account metadata.
  *
  * @returns {string|null}
  */
 function extractPlayerId() {
-  const url = new URL(window.location.href);
-  const playerParam = url.searchParams.get('player');
-  if (playerParam) return playerParam;
-  const idParam = url.searchParams.get('id');
-  if (idParam) return idParam;
-
   if (document.body) {
     const bodyId = document.body.getAttribute('data-current-user-id');
     if (bodyId && bodyId !== '0') return bodyId;
@@ -361,7 +349,15 @@ function extractPlayerId() {
     if (v) return v;
   }
 
-  return null;
+  const url = new URL(window.location.href);
+  const page = url.pathname.replace(/\/$/, '');
+  const profileId =
+    page === '/gamestats'
+      ? url.searchParams.get('player')
+      : page === '/player'
+        ? url.searchParams.get('id')
+        : null;
+  return profileId && /^[1-9]\d*$/.test(profileId) ? profileId : null;
 }
 
 /**

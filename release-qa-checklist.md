@@ -98,14 +98,14 @@ Try a second supported shop (your choice):
 
 *Platforms that matter to real users.*
 
-- [ ] **BGA** — navigate to BGA player stats page → panel appears → Import → plays reach BGM, no duplicates on re-import
-- [ ] **BGG** — navigate to BGG profile → panel appears → Import → count matches BGG XML API
-- [ ] **Yucata** — panel appears on Yucata profile → Import → status updates correctly
+- [ ] **BGA** — while signed in, open another player's stats page. Import and verify the submitted table IDs belong to the signed-in player. Repeat the same import and confirm zero new plays. Review reported legacy tables separately.
+- [ ] **BGG** — verify the intended username and import the same history twice. The second import adds zero plays. In a history with no legacy rows, confirm that distinct plays of the same game on the same day and XML quantities greater than one are retained.
+- [ ] **Yucata** — verify the signed-in history and import it twice. The second import adds zero plays. In a history with no legacy rows, confirm that separate matches of the same game on the same day are retained.
 - [ ] **Tabletopia** — panel appears → Import → status updates
 - [ ] **Ludopedia** — panel appears → Import → status updates
 - [ ] **Logged-out CTA** — "Sign in to BGM" shown on every platform page instead of import button; no import triggered
 
-> **BONUS (30 XP)** — Re-import BGA with the same account. Confirm no duplicate plays added.
+> **BONUS (30 XP)** — Compare imported source IDs with the original history. Record older BGG and Yucata rows without source IDs for review when they suppress a distinct same-day play.
 - [ ] Bonus claimed
 
 **Level 5 complete → unlock: LEVEL 6** 🔓
