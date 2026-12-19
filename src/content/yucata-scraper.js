@@ -141,6 +141,7 @@ async function scrapeYucataPlays(ctx = {}) {
       played_at: play.date,
       player_count: play.playerCount,
       outcome: play.outcome,
+      ...(play.external_play_id && { external_play_id: play.external_play_id }),
     });
   }
 
