@@ -390,3 +390,30 @@ describe('catalog title variants', () => {
     expect((await match(title, [...games, { id: 3, name: title }])).game.id).toBe(3);
   });
 });
+
+test.each([
+  [
+    'Deep Rock Galactic - Shockwyrm',
+    'Deep Rock Galactic: The Board Game – Shockwyrm Mini Expansion',
+    true,
+  ],
+  ['Deep Rock Galactic', 'Deep Rock Galactic: The Board Game – Shockwyrm Mini Expansion', false],
+  [
+    'Oui, Seigneur des Ténèbres - Boite Verte',
+    'Oui, Seigneur des Ténèbres ! Set de base Vert',
+    true,
+  ],
+  [
+    'Oui, Seigneur des Ténèbres - Boite Rouge',
+    'Oui, Seigneur des Ténèbres ! Set de base Vert',
+    false,
+  ],
+  ["Clank! - Dans l'espace !", "Clank! Dans l'espace!: Les Aventuriers du Deck-Building", true],
+  ['Solstis - Edition Collector', "Solstis: Collector's Edition", true],
+])('retailer variant %s compared with %s', async (title, matched_name, expected) => {
+  const resolver = createOverlayResolver(
+    createBgmHarness({ [title]: [{ id: 1, name: 'Other', matched_name }] })
+  );
+  const result = await resolver.searchGameByTitle(title, { catalog: true });
+  expect(Boolean(result.game)).toBe(expected);
+});

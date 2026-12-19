@@ -12,11 +12,49 @@ function normalizeName(name) {
 
 // Retailer product types that fuzzy search can confuse with the underlying game.
 const RETAIL_ACCESSORY_RE =
-  /\b(?:sleeves?|protege[ -]cartes?|boosters?|deck box|playmat|tapis de jeu|boite de rangement|(?:insert|rangement) (?:[\w-]+ )?compatible|rangement pour boite|supply set|trial deck|starter deck|deck de demarrage|figurine pop)\b/;
+  /\b(?:sleeves?|protege[ -]cartes?|boosters?|deck box|play[ -]?mat|acrylic standees pack|premium first player token|tapis de jeu|boite de rangement|(?:insert|rangement) (?:[\w-]+ )?compatible|rangement pour boite|supply set|trial deck|starter deck|deck de demarrage|figurine pop)\b/;
 const RETAIL_CASES_AND_COMPONENTS_RE =
   /\b(?:accessory pack|deck case|deluxe upgrade|dice (?:trays?|cups?|towers?|sets?)|token (?:silos?|trays?|box(?:es)?)|board game (?:backpack|shoulder bag|organizer)|spielmatten?|kartenhullen|sortier(?:kasten|einsatz)|aufbewahrungsbox|ersatz(?:block|teile)|stickerpack|wurfel(?:turm|tablett|becher))\b/;
 const RETAIL_NON_GAME_RE = /^(?:puzzles?|livres?)\b|\b\d+\s*(?:pieces|pcs)\b/;
 const TCG_CARD_CODE_RE = /^[a-z0-9]+\/[a-z0-9]+-[a-z]*\d+[a-z]*\b/;
+
+// Amazon titles often start with an imprint and a retailer model number.
+// Check the full product for accessories first, before dropping sales copy.
+const AMAZON_FR_ACCESSORY_RE =
+  /\b(?:tapis (?:multijeux|(?:de )?jeux?|de cartes)|bloc de score|porte[ -]cartes a jouer|accessoires? (?:de jeux?|et protection|et fournitures)|sac (?:a dos )?jeux? de societe|kit de jeu de societe|rehausseur de cartes|plateau de cartes a jouer|etui a des|des? vierges?|jetons numerotes|pochettes zippees|distributeur de cartes|support a cartes|pions dada)\b/;
+const AMAZON_ACCESSORY_RE =
+  /\b(?:pochettes? de protection|play[ -]mats?|cartes? de remplacement|accessoires? pour|housses? de rangement|metal coins upgrade pack|puzzle (?:board|table)|(?:mahjong|battle|chipping) mat|token (?:keep|holder)|card (?:shuffler|tray|storage box)|board game (?:carrying bag|bag|storage bowls)|t-shirt|spielkartenstander|(?:spiel)?kartenhalter|brettspiel (?:rucksack|zubehor)|brettspielbander|brettspielmarken|puzzle sortier\w*|wurfel(?:matte|bretter|teller)|spielfiguren fur brettspiele|metallmunzen fur brettspiele|ratselbuch|spielbuch)\b/;
+const AMAZON_IMPRINT_RE =
+  /^(?:Catch Up Games|Lucky Egg|Unstable Games|Educational Insights|Stonemaier Games|USAopoly|Spin Master Games|Dynamite Games|Big Potato|ATM Gaming|ThinkFun|Hasbro(?!\s+(?:Gaming|Games)\b)|Jumbo(?!\s+Spiele\b)|Gigamic|Iello|Days of Wonder|Repos Production|Libellud|Space Cowboys|Game Factory|Piatnik|Pegasus Spiele|NSV)(?:\s*[-–—|:,]\s*|\s+)(?:\d{4,}[a-z]?(?:\s*[-–—|:]\s*|\s+))?/i;
+const AMAZON_BLURB_RE =
+  /(?:\s*[,;|]\s*|\s+[-–—]\s+|\s+I\s+)(?:version fran[çc]aise\s*\||jeu(?:x)? (?:de soci[ée]t[ée]|de cartes|de plateau|de strat[ée]gie|de dessin|[àa] identit[ée] secr[èe]te|d['’]ambiance)|[àa] partir de \d+ ans|nominiert zum spiel des jahres|familien quizspiel|aktionsspiel|der spieleklassiker|das (?:\p{L}+ )?(?:partyspiel|familienspiel|kartenspiel|strategiespiel)|a trivia game)(?!\p{L})/iu;
+const AMAZON_GAME_TYPE_RE =
+  /\s+(?:(?:party classic |classic |party |(?:mosaic tile-placement )?strategy )?board game|(?:fast family )?card game|kinderspiel|ratespiel|rasantes kartenspiel|jeu de cartes (?:science-fiction|tactique)|jeu de soci[ée]t[ée])(?=\s*(?:$|[,;|]|for\b|f[uü]r\b|pour\b|avec\b|with classic characters\b|family and kids\b|\d+\s*[-–]\s*\d+\s+joueurs\b))/i;
+
+function cleanAmazonTitle(name) {
+  const title = name
+    .replace(AMAZON_IMPRINT_RE, '')
+    .replace(/\s+by\s+\p{Lu}\p{L}+\s+\p{Lu}\p{L}+$/u, '')
+    .replace(/\s+spiel(?=,\s*partyspiel\b)/i, '')
+    .replace(/\s+I\s+kompetitives kommunikations-spiel$/i, '')
+    .replace(/,\s*c-rahmenlos$/i, '')
+    .replace(/\s+[-–—]\s+(?:Kosmos|Unexpected Games)(?=$|\s+[-–—]\s+jeu de )/i, '');
+  const suffix = title.search(AMAZON_BLURB_RE);
+  const type = title.search(AMAZON_GAME_TYPE_RE);
+  const cut = Math.min(...[suffix, type].filter((i) => i > 0));
+  if (!Number.isFinite(cut)) return title;
+  // A product type may precede the actual expansion or a named edition.
+  if (
+    /(?<!\p{L})(?:expansion|extension|erweiterung|[ée]dition|ausgabe|deluxe|collector|bundle|pack)\b/iu.test(
+      title.slice(cut)
+    )
+  )
+    return title;
+  return title
+    .slice(0, cut)
+    .replace(/\s+[-–—:|]$/, '')
+    .trim();
+}
 
 function catalogSearchTitle(title, hostname) {
   const product = title.replace(/\s+\(eco[- ]sleeve\)$/i, '');
@@ -26,6 +64,7 @@ function catalogSearchTitle(title, hostname) {
           /\s+(?:[-–—]\s*|[[(]\s*)?(?:en stock|rupture de stock|precommande|précommande|hors stock|retour pr[ée]vu en [\p{L}]+ \d{4})[)\]]?$/iu,
           ''
         )
+        .replace(/\s+[-–—]\s+nomm[ée] pour l['’]as d['’]or(?: expert)? \d{4}$/i, '')
         .replace(/^PKGamePack\s+(.+?)(?:\s+\(jeux?\b[^()]*\))?$/i, '$1')
         .trim()
     : product;
@@ -40,6 +79,10 @@ function catalogSearchTitle(title, hostname) {
     TCG_CARD_CODE_RE.test(folded)
   ) {
     return null;
+  }
+  if (/^(?:www\.)?amazon\.(?:com|de|fr)$/i.test(hostname)) {
+    if (AMAZON_ACCESSORY_RE.test(folded) || AMAZON_FR_ACCESSORY_RE.test(folded)) return null;
+    return cleanAmazonTitle(name);
   }
   return name;
 }

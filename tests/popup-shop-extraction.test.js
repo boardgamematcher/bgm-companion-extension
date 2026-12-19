@@ -207,6 +207,28 @@ describe('shop-extraction workflow (src/popup/shop-extraction.js)', () => {
     expect(document.querySelectorAll('.review-game-row')).toHaveLength(0);
   });
 
+  test.each(['fr', 'de', 'com'])('Amazon.%s reviews even a single linked item', async (domain) => {
+    const h = createHarness({
+      initialState: { domain: 'www.amazon.' + domain },
+      fetchImpl: async (url) => {
+        if (url.endsWith('/api/csrf')) {
+          return { ok: true, status: 200, json: async () => ({ csrftoken: 'csrf-tok' }) };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            games: [{ name: 'Azul', status: 'new', bgm_name: 'Azul', slug: 'azul' }],
+          }),
+        };
+      },
+    });
+    await h.workflow.showReviewPanel([{ name: 'Asmodee | Azul | Jeu de société', bgg_id: 230802 }]);
+    expect(h.createdTabs).toEqual([]);
+    expect(document.querySelector('.review-game-cb').checked).toBe(false);
+    expect(document.getElementById('review-confirm').disabled).toBe(true);
+  });
+
   test('Amazon previews cleaned titles and requires explicit confirmation', async () => {
     const requests = [];
     const h = createHarness({

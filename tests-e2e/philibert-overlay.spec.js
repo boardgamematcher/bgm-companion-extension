@@ -47,3 +47,19 @@ test('Philibert non-product page does not render the overlay', async ({ context 
   await page.waitForTimeout(500);
   await expect(page.locator('#bgm-overlay')).toHaveCount(0);
 });
+
+test('Parkage expansion page cannot display the base game when only that game is found', async ({
+  context,
+}) => {
+  const url = 'https://www.parkage.com/fr/941980-root-monde-souterrain';
+  await context.route(url, (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<h1>Root - Monde Souterrain</h1>' })
+  );
+  await mockJson(context, 'https://boardgamematcher.com/api/games/search**', {
+    games: [{ id: 1, name: 'Root', slug: 'root' }],
+  });
+  const page = await context.newPage();
+  await page.goto(url);
+  await expect(page.locator('#bgm-overlay .bgm-overlay-error')).toBeVisible();
+  await expect(page.locator('#bgm-overlay .bgm-overlay-open-link')).toHaveCount(0);
+});
