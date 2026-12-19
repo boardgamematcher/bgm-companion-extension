@@ -193,7 +193,7 @@
       if ('domain' in ctx) reviewDomain = ctx.domain;
       else if (!reviewDomain) reviewDomain = snap.domain;
 
-      const amazon = /^(?:www\.)?amazon\.(?:com|de)$/i.test(reviewDomain);
+      const amazon = /^(?:www\.)?amazon\.(?:com|de|fr)$/i.test(reviewDomain);
       if (amazon) {
         const normalize =
           typeof catalogSearchTitle === 'function'
@@ -254,6 +254,7 @@
       // Single product-page shortcut: 1 game, confident bgg_id match, slug resolved
       // -> skip the review panel and navigate directly without an extra click.
       if (
+        !amazon &&
         games.length === 1 &&
         games[0].bgg_id &&
         previewGames.length === 1 &&

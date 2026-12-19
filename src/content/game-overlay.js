@@ -238,6 +238,8 @@ async function bgmGameOverlay() {
     overlayCfg = profile.product_overlay;
     title = extractTitleFromProfile(document, profile);
     bggId = extractBggIdFromDoc(document, profile);
+    // Retail subtitles can identify an expansion. Never truncate them to a base game.
+    if (title && !bggId) title = catalogSearchTitle(title, hostname);
   }
 
   if (!title) return;
@@ -296,6 +298,7 @@ async function bgmGameOverlay() {
   try {
     const payload = { action: 'resolveGameOverlay', title };
     if (bggId != null) payload.bggId = bggId;
+    else if (overlayCfg) payload.catalog = true;
 
     const sendPromise = chrome.runtime.sendMessage(payload);
     const timeoutPromise = new Promise((_, reject) =>
