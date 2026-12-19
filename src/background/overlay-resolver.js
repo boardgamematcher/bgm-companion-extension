@@ -46,21 +46,41 @@ function normalizeCatalogIdentity(name) {
   );
 }
 
-function findCatalogCandidate(games, name) {
-  const identities = (game) => [
-    normalizeCatalogIdentity(game.name),
-    normalizeCatalogIdentity(game.matched_name),
-  ];
+function catalogVariant(title) {
+  const name = normalizeCatalogIdentity(
+    title
+      .replace(/\s+double extension\s*:\s*(?=[\p{L}\p{N}])/iu, ': ')
+      .replace(/\s*[:–—-]\s*the board game(?=\s*(?:$|[:–—-]))/i, '')
+  );
+  return name
+    .replace(/ final fantasy (commander deck .+)$/, ' $1 final fantasy')
+    .replace(/ anniversary edition$/, ' anniversary')
+    .replace(/ edition collector$/, ' collector')
+    .replace(/ edition champion$/, ' champion edition')
+    .replace(/\b2vs2\b/g, '2v2');
+}
+
+function findCatalogCandidate(games, title) {
+  const name = normalizeCatalogIdentity(title);
+  if (!name) return null;
   const exact =
     games.find((game) => normalizeCatalogIdentity(game.name) === name) ||
     games.find((game) => normalizeCatalogIdentity(game.matched_name) === name);
-  if (exact || !name.endsWith(' anniversaire')) return exact;
-  const editions = games.filter((game) =>
-    identities(game).some(
-      (identity) => /^\d+$/.test(identity.slice(name.length + 1)) && identity.startsWith(`${name} `)
-    )
+  if (exact) return exact;
+
+  const variant = catalogVariant(title);
+  const matches = games.filter((game) =>
+    [game.name, game.matched_name].some((alias) => {
+      if (!alias) return false;
+      if (catalogVariant(alias) === variant) return true;
+      if (!name.endsWith(' anniversaire')) return false;
+      const identity = normalizeCatalogIdentity(alias);
+      return identity.startsWith(`${name} `) && /^\d+$/.test(identity.slice(name.length + 1));
+    })
   );
-  return editions.length === 1 ? editions[0] : null;
+  return matches[0]?.id != null && new Set(matches.map((game) => game.id)).size === 1
+    ? matches[0]
+    : null;
 }
 
 function buildTitleCandidates(rawTitle) {
@@ -155,18 +175,31 @@ function createOverlayResolver({
     }
 
     const trimmed = rawTitle.trim();
-    const cacheKey = catalog
-      ? `bgmCatalogGame:${trimmed}`
-      : `bgmOverlayGame:${normalizeForMatch(trimmed)}`;
+    const byId = !catalog && Number.isSafeInteger(bggId) && bggId > 0;
+    const cacheKey = byId
+      ? `bgmOverlayBgg:${bggId}`
+      : catalog
+        ? `bgmCatalogGame:${trimmed}`
+        : `bgmOverlayGame:${normalizeForMatch(trimmed)}`;
     const cached = await readSessionCache(cacheKey);
     if (cached?.game) {
       return cached;
     }
 
-    const candidates = catalog ? catalogTitleCandidates(trimmed) : buildTitleCandidates(trimmed);
-    const catalogNames = catalog ? candidates.map(normalizeCatalogIdentity) : [];
-    let bestCatalogMatch = null;
+    let slug;
     try {
+      let candidates;
+      if (byId) {
+        const preview = await client.previewExtraction([{ name: trimmed, bgg_id: bggId }]);
+        if (!preview) return { error: 'preview_failed' };
+        const match = preview.games?.[0];
+        if (!match?.slug || !match.bgm_name) return { error: 'not_found' };
+        slug = match.slug;
+        candidates = [match.bgm_name];
+      } else {
+        candidates = catalog ? catalogTitleCandidates(trimmed) : buildTitleCandidates(trimmed);
+      }
+      let bestCatalogMatch = null;
       for (const [index, candidate] of candidates.entries()) {
         const path = `/api/games/search?q=${encodeURIComponent(candidate)}`;
         const res = await client.request(path);
@@ -182,9 +215,8 @@ function createOverlayResolver({
         const wantedExact = normalizeExactTitle(candidate);
         let game;
         if (catalog) {
-          for (const [rank, name] of catalogNames.entries()) {
+          for (const [rank, name] of candidates.entries()) {
             if (bestCatalogMatch && rank >= bestCatalogMatch.rank) break;
-            if (!name) continue;
             game = findCatalogCandidate(games, name);
             if (game) {
               bestCatalogMatch = { rank, game, games };
@@ -192,9 +224,11 @@ function createOverlayResolver({
             }
           }
           if (!bestCatalogMatch || bestCatalogMatch.rank > index) continue;
+        } else if (byId) {
+          game = games.find((g) => g.slug === slug);
+          if (!game) return { error: 'not_found' };
         } else {
           game =
-            (bggId != null ? games.find((g) => g.bgg_id === bggId) : null) ||
             games.find(
               (g) =>
                 normalizeExactTitle(g.name) === wantedExact || normalizeForMatch(g.name) === wanted

@@ -342,3 +342,51 @@ test('catalog accepts the parenthesized romanized title of a CJK listing', async
   const resolver = createOverlayResolver(createBgmHarness({ Compress: [game] }));
   expect((await resolver.searchGameByTitle('Compress', { catalog: true })).game).toEqual(game);
 });
+
+describe('catalog title variants', () => {
+  async function match(title, games) {
+    const { bgmClient } = createBgmHarness({ [title]: games });
+    return createOverlayResolver({ bgmClient }).searchGameByTitle(title, { catalog: true });
+  }
+
+  test.each([
+    ['Arkwright Anniversary', 'Arkwright: Anniversary Edition'],
+    ['Solstis - Édition Collector', 'Solstis Collector'],
+    ['Chess 2v2: Faceoff & Surrounded', 'Chess 2vs2: Faceoff & Surrounded'],
+    ['Flamme Rouge - Edition Champion', 'Flamme Rouge: Champion Edition'],
+    ['Children of Morta', 'Children of Morta: The Board Game'],
+    ['Deep Rock Galactic - Shockwyrm', 'Deep Rock Galactic: The Board Game – Shockwyrm'],
+    ['Galèrapagos Double Extension : A & B', 'Galèrapagos: A & B'],
+    [
+      'Magic: The Gathering Final Fantasy Commander-Deck Revival-Trance',
+      'Magic: The Gathering – Commander Deck: Revival Trance – Final Fantasy',
+    ],
+  ])('%s matches a unique variant', async (title, name) => {
+    const result = await match(title, [
+      { id: 1, name },
+      { id: 1, name },
+    ]);
+    expect(result.game?.id).toBe(1);
+  });
+
+  test.each([
+    ['Solstis - Edition Collector', 'Solstis'],
+    ['Galèrapagos Double Extension : A & B', 'Galèrapagos: A'],
+    ['Galèrapagos Double Extension A', 'Galèrapagos: A'],
+    ['Deep Rock Galactic - Shockwyrm', 'Deep Rock Galactic: The Board Game'],
+    ['Final Fantasy Commander Deck A A B', 'Commander Deck A B B Final Fantasy'],
+    ['Commander Deck A B', 'Commander Deck B A'],
+  ])('%s keeps distinctive words', async (title, name) => {
+    expect(await match(title, [{ id: 1, name }])).toEqual({ error: 'not_found' });
+  });
+
+  test('rejects competing variants unless an exact match exists', async () => {
+    const games = [
+      { id: 1, name: 'Solstis Collector' },
+      { id: 2, name: 'Alternative', matched_name: 'Solstis Collector' },
+    ];
+    const title = 'Solstis - Edition Collector';
+    expect(await match(title, games)).toEqual({ error: 'not_found' });
+    expect((await match(title, [...games, { id: 3, name: title }])).game.id).toBe(3);
+  });
+});

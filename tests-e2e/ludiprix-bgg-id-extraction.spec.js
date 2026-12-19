@@ -113,3 +113,34 @@ test('ludiprix product page: falls back to review panel when bgg_id is missing',
   await expect(popup.locator('#card-review')).toBeVisible({ timeout: 5000 });
   await expect(popup.locator('.review-game-row')).toHaveCount(1);
 });
+
+test('Ludiprix overlay follows the linked BGG edition despite a closer title', async ({
+  context,
+}) => {
+  await serveFixture(context, LUDIPRIX_URL, 'shops/ludiprix-product.html');
+  await mockJson(context, 'https://boardgamematcher.com/api/extract/preview', (req) => {
+    const [item] = req.postDataJSON().games;
+    return {
+      games:
+        item.bgg_id === 276086
+          ? [{ bgm_name: 'Hamlet: The Village Building Game', slug: HAMLET_SLUG }]
+          : [],
+    };
+  });
+  await mockJson(context, 'https://boardgamematcher.com/api/games/search**', {
+    games: [
+      { id: 1, name: 'Hamlet', slug: 'hamlet' },
+      { id: 2, name: 'Hamlet: The Village Building Game', slug: HAMLET_SLUG },
+    ],
+  });
+  await mockJson(context, 'https://boardgamematcher.com/api/collections/2', {
+    collection_types: [],
+  });
+  await mockJson(context, 'https://boardgamematcher.com/api/ratings/2', { user_score: null });
+  const page = await context.newPage();
+  await page.goto(LUDIPRIX_URL);
+  await expect(page.locator('#bgm-overlay .bgm-overlay-open-link')).toHaveAttribute(
+    'href',
+    'https://boardgamematcher.com/game/' + HAMLET_SLUG
+  );
+});
