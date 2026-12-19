@@ -207,6 +207,62 @@ describe('shop-extraction workflow (src/popup/shop-extraction.js)', () => {
     expect(document.querySelectorAll('.review-game-row')).toHaveLength(0);
   });
 
+  test('Amazon previews cleaned titles and requires explicit confirmation', async () => {
+    const requests = [];
+    const h = createHarness({
+      initialState: {
+        domain: 'www.amazon.de',
+        activeTab: { id: 42, url: 'https://www.amazon.de/s?k=gesellschaftsspiele' },
+      },
+      sendMessageImpl: (_id, msg) =>
+        msg.action === 'extractGames'
+          ? {
+              success: true,
+              games: [
+                {
+                  name: 'Ravensburger Gesellschaftsspiel 27515 - Scotland Yard - Familienspiel, Brettspiel für Kinder',
+                  price: '10,00 €',
+                },
+                { name: 'Brass: Birmingham - Spielmatte' },
+              ],
+            }
+          : { success: false },
+      fetchImpl: async (url, opts) => {
+        if (url.endsWith('/api/csrf')) {
+          return { ok: true, status: 200, json: async () => ({ csrftoken: 'csrf-tok' }) };
+        }
+        requests.push({ url, body: JSON.parse(opts.body) });
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            games: [
+              {
+                name: 'Scotland Yard',
+                status: 'new',
+                bgm_name: 'Scotland Yard',
+                slug: 'scotland-yard',
+              },
+            ],
+          }),
+        };
+      },
+    });
+
+    await h.workflow.handleExtract();
+
+    expect(requests).toEqual([
+      {
+        url: 'https://boardgamematcher.com/api/extract/preview',
+        body: { games: [{ name: 'Scotland Yard', price: '10,00 €' }] },
+      },
+    ]);
+    expect(document.querySelectorAll('.review-game-row')).toHaveLength(1);
+    expect(document.querySelector('.review-game-cb').checked).toBe(false);
+    expect(document.getElementById('review-confirm').disabled).toBe(true);
+    expect(h.createdTabs).toEqual([]);
+  });
+
   test('multi-game preview with recognized "new" games auto-submits extraction job', async () => {
     let submittedPayload = null;
     const h = createHarness({

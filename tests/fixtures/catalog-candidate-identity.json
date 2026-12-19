@@ -1,0 +1,380 @@
+[
+  {
+    "shop": "Amazon.com",
+    "title": "HUES and CUES - Vibrant Color Guessing Board Game for 3-10 Players Ages 8+, Connect Clues and Guess from 480 Color Squares",
+    "source": "https://www.amazon.com/s?k=board+games",
+    "query": "Hues and Cues",
+    "responses": {
+      "HUES and CUES - Vibrant Color Guessing Board Game for 3-10 Players Ages 8+, Connect Clues and Guess from 480 Color Squares": [
+        {"id": "00108423-0a37-4191-82dd-b15f1394ff0a", "name": "Hues and Cues", "matched_name": "Hues and Cues"}
+      ],
+      "Hues and Cues": [
+        {"id": "00108423-0a37-4191-82dd-b15f1394ff0a", "name": "Hues and Cues", "matched_name": "Hues and Cues"}
+      ]
+    },
+    "expectedId": "00108423-0a37-4191-82dd-b15f1394ff0a"
+  },
+  {
+    "shop": "Amazon.com",
+    "title": "CMYK Wavelength – A Mind Reading Party Game",
+    "source": "https://www.amazon.com/s?k=board+games",
+    "query": "Wavelength",
+    "responses": {
+      "CMYK Wavelength – A Mind Reading Party Game": [
+        {"id": "35575bca-bbcd-4403-98f0-60cf702f1cb5", "name": "CMYK: Memory game.", "matched_name": "CMYK: Memory game."},
+        {"id": "6f94e6a2-7f73-498f-8ca4-48a9c099eea8", "name": "CMYK!", "matched_name": "CMYK!"},
+        {"id": "667a534e-65ea-4456-9bce-24afa97a3d15", "name": "CMYK", "matched_name": "CMYK"},
+        {"id": "f6db06c5-d48e-4edd-a9dd-cf6cceb71c33", "name": "CMYK Tricks", "matched_name": "CMYK Tricks"},
+        {"id": "965718f3-8032-4b7a-aea0-a19f59996fff", "name": "CMYKレディ (CMYK Ready)", "matched_name": "CMYKレディ (CMYK Ready)"}
+      ],
+      "Wavelength": [
+        {"id": "dd100631-0a58-46c8-a287-0d52f5a89ea0", "name": "Wavelength", "matched_name": "Wavelength"},
+        {"id": "2cb7948c-5a10-4d9a-b009-351764473b95", "name": "WaveLength", "matched_name": "WaveLength"},
+        {"id": "6d2eed75-1af7-4497-8347-026125d0e566", "name": "WaveLength", "matched_name": "WaveLength"},
+        {"id": "e8063122-5ba8-4f69-b9e6-1fc0cd187a90", "name": "Wavelength 1-10", "matched_name": "Wavelength 1-10"},
+        {"id": "5d1057c0-ab30-42eb-9be7-70e87ad27448", "name": "Wavelength: Dice Tower 2021 Promo Pack", "matched_name": "Wavelength: Dice Tower 2021 Promo Pack"}
+      ]
+    },
+    "expectedId": "dd100631-0a58-46c8-a287-0d52f5a89ea0"
+  },
+  {
+    "shop": "Amazon.com",
+    "title": "CATAN Board Game (6th Edition)",
+    "source": "https://www.amazon.com/s?k=board+games",
+    "query": "Catan",
+    "responses": {
+      "CATAN Board Game (6th Edition)": [
+        {"id": "23f30a25-c69a-4ebe-be65-3c1f1b451898", "name": "Catan: Yucatan Adventure Board", "matched_name": "Catan: Yucatan Adventure Board"}
+      ],
+      "Catan": [
+        {"id": "721a4449-3d0d-4589-bd93-2854145e0661", "name": "CATAN", "matched_name": "Catan"},
+        {"id": "ee22410d-db49-4aa3-833e-57325b3757f9", "name": "Rivals for Catan", "matched_name": "CATAN Двубоят"},
+        {"id": "54f86b5e-f997-4a17-a2fc-d9d0b37cf692", "name": "Catan Card Game", "matched_name": "Catan Telepesei: Kártyajáték"},
+        {"id": "27962369-54b6-4b26-b528-5726b8e5f7c5", "name": "The Starfarers of Catan", "matched_name": "The Starfarers of Catan"},
+        {"id": "78e13815-fa64-4a64-a05d-90fb181f60e3", "name": "Starship Catan", "matched_name": "De ruimteschepen van Catan"},
+        {"id": "e371ba7b-86c6-41bd-b27a-731224153029", "name": "Star Trek: Catan", "matched_name": "Star Trek Catan"},
+        {"id": "3ebb7bbd-f363-4e47-a6f2-5b68cc09ca88", "name": "CATAN: Starfarers", "matched_name": "Catan: Astropionieri"},
+        {"id": "d0ef0f10-adb0-4b9c-ab3e-9a10d5ac7adc", "name": "A Game of Thrones: Catan – Brotherhood of the Watch", "matched_name": "A Game of Thrones: Catan"}
+      ]
+    },
+    "expectedId": "721a4449-3d0d-4589-bd93-2854145e0661"
+  },
+  {
+    "shop": "Amazon.com",
+    "title": "CGE Codenames Board Game (2nd Edition)",
+    "source": "https://www.amazon.com/s?k=board+games",
+    "query": "Codenames",
+    "responses": {
+      "CGE Codenames Board Game (2nd Edition)": [
+        {"id": "6d535dff-d235-4591-bbc4-22bd7f35ad08", "name": "Codenames: Bonus Pack – CGE Games", "matched_name": "Codenames: CGE Games Bonus Pack"}
+      ],
+      "Codenames": [
+        {"id": "b507427c-6930-460b-8106-5beb2af38319", "name": "Codenames", "matched_name": "Codenames (کدنیمز)"},
+        {"id": "bd164982-186d-46da-bbcf-b50cfad7e3bb", "name": "Codenames: Duet", "matched_name": "Codenames: Duet XXL"},
+        {"id": "eb32a13f-73be-47a3-a6dc-f7b4bf3fc8a1", "name": "Codenames: Pictures", "matched_name": "Codenames: Images"},
+        {"id": "39e60bbe-c9b5-4b27-bf0a-1f813f13d803", "name": "Codenames: Deep Undercover", "matched_name": "Codenames Undercover"},
+        {"id": "160d42ec-19c8-40db-ad30-86f60f847ee7", "name": "Codenames: Disney – Family Edition", "matched_name": "Codenames: Disney"},
+        {"id": "145b9442-e8b7-4211-abce-b80234cf27b9", "name": "Codenames: Back to Hogwarts", "matched_name": "Codenames: Back to Hogwarts"},
+        {"id": "ac57049a-7a00-49ad-a16f-7aec46a0dec0", "name": "Codenames: Authors & Games", "matched_name": "Codenames: Authors & Games"},
+        {"id": "6d535dff-d235-4591-bbc4-22bd7f35ad08", "name": "Codenames: Bonus Pack – CGE Games", "matched_name": "Codenames: Bonus Pack – CGE Games"}
+      ]
+    },
+    "expectedId": "b507427c-6930-460b-8106-5beb2af38319"
+  },
+  {
+    "shop": "Amazon.com",
+    "title": "Asmodee Harmonies Board Game - Create Oneiric Landscapes, Strategic & Poetic Gameplay, Fun Family Game for Kids & Adults, Ages 10+, 1-4 Players, 30 Min Playtime, (Multilingual Edition)",
+    "source": "https://www.amazon.com/s?k=board+games",
+    "query": "Harmonies",
+    "responses": {
+      "Asmodee Harmonies Board Game - Create Oneiric Landscapes, Strategic & Poetic Gameplay, Fun Family Game for Kids & Adults, Ages 10+, 1-4 Players, 30 Min Playtime, (Multilingual Edition)": [
+        {"id": "7b4debb6-98a7-4ca5-bec8-5147e54f9deb", "name": "Cult: Asmodée", "matched_name": "Cult: Asmodée"},
+        {"id": "52f09304-6b44-432f-9b3d-ff1e6bd41b76", "name": "Dixit: 2012 Asmodee Special Cards", "matched_name": "Dixit: 2012 Asmodee Special Cards"}
+      ],
+      "Harmonies": [
+        {"id": "009b3f4d-a6f2-4a69-8f76-8b439e75a1e0", "name": "Harmonies", "matched_name": "Harmonies"},
+        {"id": "98a5e522-9eba-46e9-9478-5dafb20221bf", "name": "Dixit: Harmonies", "matched_name": "Dixit: Harmonies"},
+        {"id": "9b8406ff-71e4-4cbb-b75f-99bf3af503e5", "name": "Harmonies: Ibong Adarna Promo Card", "matched_name": "Harmonies: Ibong Adarna Promo Card"},
+        {"id": "05984684-95d1-47eb-8075-26496d750d6c", "name": "Harmonies: Crescendo", "matched_name": "Harmonies: Crescendo"},
+        {"id": "f172faf6-29ed-4854-9108-48626788ad91", "name": "Harmonies: Bees Alternate Art Promo Card", "matched_name": "Harmonies: Bees Alternate Art Promo Card"},
+        {"id": "a5d27646-cd41-48c4-8112-07f1cfe8d87f", "name": "Harmonies: LaserLand Card Overlays & Central Board Overlay", "matched_name": "Harmonies: LaserLand Card Overlays & Central Board Overlay"},
+        {"id": "a3dfe5b3-ada5-4676-bff9-4e18244253ae", "name": "Harmonies: LaserLand Acrylic Animal Upgrades", "matched_name": "Harmonies: LaserLand Acrylic Animal Upgrades"},
+        {"id": "94fdbbda-027d-41a7-a346-5d355ed6baad", "name": "Harmonies: 4 Nature's Spirit pawns and 1 exclusive Nature's Spirit card", "matched_name": "Harmonies: 4 Nature's Spirit pawns and 1 exclusive Nature's Spirit card"}
+      ]
+    },
+    "expectedId": "009b3f4d-a6f2-4a69-8f76-8b439e75a1e0"
+  },
+  {
+    "shop": "Amazon.com",
+    "title": "Star Wars: Battle of Hoth Board Game",
+    "source": "https://www.amazon.com/s?k=board+games",
+    "query": "Star Wars: Battle of Hoth",
+    "responses": {
+      "Star Wars: Battle of Hoth Board Game": [
+        {"id": "55614fca-cbce-4beb-8958-81a015764e1d", "name": "Star Wars: The Card Game – The Battle of Hoth", "matched_name": "Star Wars: Bitwa o Hoth"},
+        {"id": "1ebde0dc-f8ff-4295-85b2-9cd24b5f3af6", "name": "Star Wars: Battle of Hoth", "matched_name": "Star Wars: A Hoth ostroma"},
+        {"id": "058092a7-d453-4dbc-be91-53132d778b95", "name": "Star Wars: Battle of Hoth", "matched_name": "Star Wars: Battle of Hoth"},
+        {"id": "4f935ec7-5b68-44a2-9598-298662a69bf9", "name": "Star Wars: Battle of Hoth – Structure Miniatures", "matched_name": "Star Wars: Battle of Hoth – Structure Miniatures"},
+        {"id": "6b20354e-0d9a-47e8-bee9-e91018b32c0d", "name": "Star Wars: Box Busters – Battle of Hoth", "matched_name": "Star Wars: Box Busters – Battle of Hoth"},
+        {"id": "4d7d3f0b-b69f-45e7-a8dc-06f68a1e107b", "name": "Star Wars: Box Busters – Battle of Naboo & Battle of Hoth", "matched_name": "Star Wars: Box Busters – Battle of Naboo & Battle of Hoth"}
+      ],
+      "Star Wars: Battle of Hoth": [
+        {"id": "1ebde0dc-f8ff-4295-85b2-9cd24b5f3af6", "name": "Star Wars: Battle of Hoth", "matched_name": "Star Wars: A Hoth ostroma"},
+        {"id": "058092a7-d453-4dbc-be91-53132d778b95", "name": "Star Wars: Battle of Hoth", "matched_name": "Star Wars: Battle of Hoth"},
+        {"id": "4f935ec7-5b68-44a2-9598-298662a69bf9", "name": "Star Wars: Battle of Hoth – Structure Miniatures", "matched_name": "Star Wars: Battle of Hoth – Structure Miniatures"},
+        {"id": "6b20354e-0d9a-47e8-bee9-e91018b32c0d", "name": "Star Wars: Box Busters – Battle of Hoth", "matched_name": "Star Wars: Box Busters – Battle of Hoth"},
+        {"id": "55614fca-cbce-4beb-8958-81a015764e1d", "name": "Star Wars: The Card Game – The Battle of Hoth", "matched_name": "Star Wars: Bitwa o Hoth"},
+        {"id": "4d7d3f0b-b69f-45e7-a8dc-06f68a1e107b", "name": "Star Wars: Box Busters – Battle of Naboo & Battle of Hoth", "matched_name": "Star Wars: Box Busters – Battle of Naboo & Battle of Hoth"}
+      ]
+    },
+    "expectedId": "1ebde0dc-f8ff-4295-85b2-9cd24b5f3af6"
+  },
+  {
+    "shop": "Amazon.com",
+    "title": "Official Hasbro Games Jenga Game | Digital Die for 6 More Ways to Play | Original Wood Block Game | Stacking Tower | Ages 6+ | 1+ Players | Party Games",
+    "source": "https://www.amazon.com/s?k=board+games",
+    "query": "Jenga",
+    "responses": {
+      "Official Hasbro Games Jenga Game | Digital Die for 6 More Ways to Play | Original Wood Block Game | Stacking Tower | Ages 6+ | 1+ Players | Party Games": [
+        {"id": "32d161c7-d07f-44d9-96f3-defaafeea089", "name": "Chess", "matched_name": "2020 Battle for The White House Chess Set"},
+        {"id": "dc024b9d-f8a9-4854-b739-28d868d6d617", "name": "Top Trumps", "matched_name": "MTU Power for the World/Antrieb fur die Welt"},
+        {"id": "71484553-53fa-4b3f-82b6-14be1161fed6", "name": "Munchkin Promotional Bookmarks", "matched_name": "The Official Game Stop Munchkin Bookmark of Stopping the Game!"},
+        {"id": "d291c195-a6a7-424b-9ea1-54140f3c5f05", "name": "Anagrams", "matched_name": "Anagrams and Letters on Wood"},
+        {"id": "e5ce24cf-23b0-492d-904f-8bc7aba640de", "name": "The Official Handy Game: The Game for Boys", "matched_name": "The Official Handy Game: The Game for Boys"},
+        {"id": "fdebf89a-1547-4a8c-b7f1-23a686685024", "name": "Tiny Epic Crimes: Official Game Mat", "matched_name": "Tiny Epic Crimes: Official Game Mat"},
+        {"id": "7479794f-5824-4cab-b995-fc3e1cf88bb2", "name": "Tiny Epic Dungeons: Official Game Mat", "matched_name": "Tiny Epic Dungeons: Official Game Mat"},
+        {"id": "464676a3-74eb-4218-a83b-96bf9c3e4cdc", "name": "The Official Game of Etiquette", "matched_name": "The Official Game of Etiquette"}
+      ],
+      "Jenga": [
+        {"id": "c8b74de4-3fd6-45db-bac3-fdd6500200d9", "name": "Jenga", "matched_name": "Classic Jenga"},
+        {"id": "ffb71b5b-5164-4d81-bb26-f70c3e808c3e", "name": "Jenga Casino", "matched_name": "Jenga Casino"},
+        {"id": "526aecce-e7f9-4201-b1ad-edb6236b436f", "name": "Jenga: Truth or Dare", "matched_name": "Jenga Sag's oder tu's!"},
+        {"id": "eeda1edc-327c-494d-886d-82922e5e3279", "name": "Jenga Girl Talk", "matched_name": "Jenga Girl Talk"},
+        {"id": "009d4c28-3d8a-42bb-ba45-3031fe0e72ba", "name": "Jenga Jokers", "matched_name": "Jenga Jokers"},
+        {"id": "9ba5bcbe-7860-4433-ae0b-29bb753563ff", "name": "Jenga Maker", "matched_name": "Jenga Maker"},
+        {"id": "94c1afb5-0e97-4937-b68e-af1f1698ff85", "name": "Jenga: Donkey Kong Collector's Edition", "matched_name": "Jenga: Donkey Kong Collector's Edition"},
+        {"id": "cc71be28-be0e-467a-ab83-4b67564802d3", "name": "Jenga: Super Mario", "matched_name": "Jenga: Super Mario"}
+      ]
+    },
+    "expectedId": "c8b74de4-3fd6-45db-bac3-fdd6500200d9"
+  },
+  {
+    "shop": "Amazon.com",
+    "title": "Cascadia, Award-Winning Cozy Nature Board Game Set in the Pacific Northwest",
+    "source": "https://www.amazon.com/s?k=board+games",
+    "query": "Cascadia",
+    "responses": {
+      "Cascadia, Award-Winning Cozy Nature Board Game Set in the Pacific Northwest": [
+        {"id": "de8f7609-6af4-4f6c-8717-f53fb4778e27", "name": "Cascadia: The GiftForge Insert", "matched_name": "Cascadia: The GiftForge Insert"},
+        {"id": "9884083e-6374-48c2-af15-c55981283952", "name": "Cascadia: Rolling Hills – 2024 Big Game Night Promo Environment Sheet Pack", "matched_name": "Cascadia: Rolling Hills – 2024 Big Game Night Promo Environment Sheet Pack"},
+        {"id": "7b74ad89-1fe2-4604-bd63-f185be648288", "name": "Cascadia: Rolling Rivers – Forces of Nature Mini-Expansion", "matched_name": "Cascadia: Rolling Rivers – Forces of Nature Mini-Expansion"},
+        {"id": "650feb78-496d-4576-9fbe-a4cc3da19d53", "name": "Cascadia", "matched_name": "Cascadia vadvilága"},
+        {"id": "18308ea2-56e4-458c-9e05-17c28fdac791", "name": "Cascadia: Rolling Rivers", "matched_name": "Cascadia: Gördülő folyók"},
+        {"id": "11d6cc50-0fa8-4f96-ab99-f9e623d50960", "name": "Cascadia: Rolling Hills", "matched_name": "Cascadia: Gördülő dombok"},
+        {"id": "44d25c0a-8c7e-427c-aa74-edba987d975b", "name": "Cascadia: Landmarks", "matched_name": "Cascadia vadvilága: Új tájakon"},
+        {"id": "2babf39c-7c5b-410e-a927-2c00e2b23c5a", "name": "Cascadia: Kickstarter Promo Cards", "matched_name": "Cascadia: Cartas promocionales Kickstarter"}
+      ],
+      "Cascadia": [
+        {"id": "650feb78-496d-4576-9fbe-a4cc3da19d53", "name": "Cascadia", "matched_name": "Cascadia vadvilága"},
+        {"id": "18308ea2-56e4-458c-9e05-17c28fdac791", "name": "Cascadia: Rolling Rivers", "matched_name": "Cascadia: Gördülő folyók"},
+        {"id": "11d6cc50-0fa8-4f96-ab99-f9e623d50960", "name": "Cascadia: Rolling Hills", "matched_name": "Cascadia: Gördülő dombok"},
+        {"id": "44d25c0a-8c7e-427c-aa74-edba987d975b", "name": "Cascadia: Landmarks", "matched_name": "Cascadia vadvilága: Új tájakon"},
+        {"id": "2babf39c-7c5b-410e-a927-2c00e2b23c5a", "name": "Cascadia: Kickstarter Promo Cards", "matched_name": "Cascadia: Cartas promocionales Kickstarter"},
+        {"id": "83a70c1f-d9f5-4b1b-8f67-5d5dff7ffb3b", "name": "Cascadia: Alpine Lakes", "matched_name": "Cascadia: Alpine Lakes"},
+        {"id": "dbbb4258-d77c-49fc-9042-b5f0536aed23", "name": "Cascadia Junior", "matched_name": "Cascadia Junior"},
+        {"id": "574c4ce3-850e-4d4b-baab-6efb8ce67c03", "name": "Cascadia: Alpine Lakes Pristine Peaks Kickstarter Mini-Expansion", "matched_name": "Cascadia: Alpine Lakes Pristine Peaks Kickstarter Mini-Expansion"}
+      ]
+    },
+    "expectedId": "650feb78-496d-4576-9fbe-a4cc3da19d53"
+  },
+  {
+    "shop": "Amazon.de",
+    "title": "Herdentier Brettspiel: Gleich gedacht, Punkt gemacht! | Familienspiel",
+    "source": "https://www.amazon.de/s?k=gesellschaftsspiele",
+    "query": "Herdentier",
+    "responses": {
+      "Herdentier Brettspiel: Gleich gedacht, Punkt gemacht! | Familienspiel": [
+        {"id": "9f7783f3-48ea-4995-8319-ec4fdac99fd0", "name": "Herd Mentality", "matched_name": "Herdentier"}
+      ],
+      "Herdentier": [
+        {"id": "9f7783f3-48ea-4995-8319-ec4fdac99fd0", "name": "Herd Mentality", "matched_name": "Herdentier"}
+      ]
+    },
+    "expectedId": "9f7783f3-48ea-4995-8319-ec4fdac99fd0"
+  },
+  {
+    "shop": "Amazon.de",
+    "title": "Ravensburger Gesellschaftsspiel 27515 - Scotland Yard - Familienspiel, Brettspiel für Kinder und Erwachsene, Spiel des Jahres, für 2-6 Spieler, ab 8 Jahre",
+    "source": "https://www.amazon.de/s?k=gesellschaftsspiele",
+    "query": "Scotland Yard",
+    "responses": {
+      "Ravensburger Gesellschaftsspiel 27515 - Scotland Yard - Familienspiel, Brettspiel für Kinder und Erwachsene, Spiel des Jahres, für 2-6 Spieler, ab 8 Jahre": [
+        {"id": "64cbf751-2488-4a0c-8ffa-d656149d843f", "name": "Memory", "matched_name": "50 Jahre memory (1959 bis 2009)"},
+        {"id": "ecbc64ff-2f12-4187-9a11-c1556b532698", "name": "Ravensburger Spiele Minis: Buchstaben-Spiel", "matched_name": "Ravensburger Spiele Minis: Buchstaben-Spiel"},
+        {"id": "3accae66-a6bc-4cb0-a301-dc5761707570", "name": "Ravensburger ministeps: Unser Bauernhof-Spiel", "matched_name": "Ravensburger ministeps: Unser Bauernhof-Spiel"},
+        {"id": "8105acdb-2da8-439d-aa7a-4f0d67a6679f", "name": "Ravensburger ministeps: Mein erstes Eisenbahn-Spiel", "matched_name": "Ravensburger ministeps: Mein erstes Eisenbahn-Spiel"},
+        {"id": "c46571c3-c509-40c3-9dd5-9aa9c591e4bb", "name": "Frog Game", "matched_name": "Ravensburger Spiele Minis: Froschhüpfen"},
+        {"id": "f9e490a7-fe4b-4858-96cd-c9bb589f5673", "name": "Ravensburger Spiele Minis: Solo", "matched_name": "Ravensburger Spiele Minis: Solo"},
+        {"id": "e3818dc2-4ba9-43c6-963c-22b2de7fd32e", "name": "Ravensburger Spiele Minis: Mausefalle", "matched_name": "Ravensburger Spiele Minis: Mausefalle"},
+        {"id": "a9b36c12-bf5c-43d4-86f2-3b561714237d", "name": "Ravensburger Spiele Minis: Such Die Affen", "matched_name": "Ravensburger Spiele Minis: Such Die Affen"}
+      ],
+      "Scotland Yard": [
+        {"id": "98e37a65-cdd5-4f41-b3e1-3788af29a9de", "name": "Scotland Yard", "matched_name": "Scotland Yard"},
+        {"id": "5b8b11ba-b892-4d32-8ee5-f20fcc5ad830", "name": "Scotland Yard", "matched_name": "Scotland Yard"},
+        {"id": "57cf5197-ba56-4541-a1ac-9ee48c56ee32", "name": "Scotland Yard", "matched_name": "Scotland Yard"},
+        {"id": "8f60f1d0-4938-457e-8335-fc0c0d5e10fb", "name": "221B Baker Street: The Master Detective Game", "matched_name": "Scotland Yard"},
+        {"id": "044098ff-7bf4-4fbe-82aa-658319a6dc38", "name": "Scotland Yard Master", "matched_name": "Scotland Yard Master"},
+        {"id": "90d9cc74-0a00-4287-b6a4-70d8e516f221", "name": "Scotland Yard: The Hunt for Mister X", "matched_name": "Scotland Yard Travel Edition"},
+        {"id": "79a9ea74-3396-4d43-9ab7-6c08aaaae2b4", "name": "Scotland Yard: Hunting Mister X", "matched_name": "Scotland Yard: Hunting Mister X"},
+        {"id": "2a26b67a-c8a8-461a-a496-11894134c2b7", "name": "New Scotland Yard: Crime Scene", "matched_name": "New Scotland Yard: Crime Scene"}
+      ]
+    },
+    "expectedId": "98e37a65-cdd5-4f41-b3e1-3788af29a9de"
+  },
+  {
+    "shop": "Amazon.de",
+    "title": "blue orange, Taco Katze Ziege Käse Pizza, Schnelles Partyspiel, Deutsch",
+    "source": "https://www.amazon.de/s?k=gesellschaftsspiele",
+    "query": "Taco Katze Ziege Käse Pizza",
+    "responses": {
+      "blue orange, Taco Katze Ziege Käse Pizza, Schnelles Partyspiel, Deutsch": [
+        {"id": "325075e6-3acf-4cf8-a3e3-d60304a2a547", "name": "BLUE", "matched_name": "BLUE"},
+        {"id": "22b934d4-8dfd-484e-b6ff-b8c4496748dd", "name": "Blue", "matched_name": "Blue"},
+        {"id": "a7bbfa9b-57ed-4208-809b-92565eac9d00", "name": "Blue vs. Gray", "matched_name": "Blue vs. Gray"},
+        {"id": "f3013892-d7b4-447b-9234-e4d56a6134e6", "name": "Blue Max: World War I Air Combat", "matched_name": "Blue Max: Combate Aéreo en la 1a Guerra Mundial"},
+        {"id": "07d74ef9-a4d2-434f-b50a-c5f426fbc07e", "name": "The Mutiny on Little Blue", "matched_name": "The Mutiny on Little Blue"},
+        {"id": "f6a1d5b5-9aaa-46ab-90a2-ce77dc5daacf", "name": "Blue Moon: Water Spirit", "matched_name": "Blue Moon: Water Spirit"},
+        {"id": "d815a472-0a69-4a59-9f89-4a4bd39dec71", "name": "Blue Moon: The Terrah", "matched_name": "Blue Moon: Die Terrah"},
+        {"id": "c90605bf-54e3-477e-9c69-11a356935681", "name": "Blue Moon: The Khind", "matched_name": "Blue Moon: Die Khind"}
+      ],
+      "Taco Katze Ziege Käse Pizza": [
+        {"id": "5cb9e86d-1ab5-44c7-82f4-b9a767062dcd", "name": "Taco Cat Goat Cheese Pizza", "matched_name": "Taco Katze Ziege Käse Pizza"},
+        {"id": "6c856292-85c8-4dfb-930c-8ac33da346e9", "name": "Taco Back Goat Cheese Pizza", "matched_name": "Taco Katze Ziege Käse Pizza: Voll Verdreht"},
+        {"id": "3d10f179-d86e-443c-a401-9cebc654a965", "name": "Taco Cat Goat Cheese Pizza: Demo deck", "matched_name": "Taco Katze Ziege Käse Pizza: Demo"}
+      ]
+    },
+    "expectedId": "5cb9e86d-1ab5-44c7-82f4-b9a767062dcd"
+  },
+  {
+    "shop": "Game Nerdz",
+    "title": "Cubitos: Fowl Play Expansion (See Price in Cart)",
+    "source": "https://www.gamenerdz.com/board-games",
+    "query": "Cubitos: Fowl Play",
+    "responses": {
+      "Cubitos: Fowl Play Expansion (See Price in Cart)": [
+        {"id": "09428fed-2ea1-4ca1-97b8-6595db4f7bb3", "name": "GeekUp Box Set: Cubitos – Fowl Play: Expansion Storage Box Set", "matched_name": "GeekUp Box Set: Cubitos – Fowl Play: Expansion Storage Box Set"}
+      ],
+      "Cubitos: Fowl Play": [
+        {"id": "8ad1e233-76cf-4f9e-a349-439e299d84b9", "name": "Cubitos: Fowl Play", "matched_name": "Cubitos: Fowl Play"},
+        {"id": "09428fed-2ea1-4ca1-97b8-6595db4f7bb3", "name": "GeekUp Box Set: Cubitos – Fowl Play: Expansion Storage Box Set", "matched_name": "GeekUp Box Set: Cubitos – Fowl Play: Expansion Storage Box Set"}
+      ]
+    },
+    "expectedId": "8ad1e233-76cf-4f9e-a349-439e299d84b9"
+  },
+  {
+    "shop": "Game Nerdz",
+    "title": "Ark Nova: Marine Worlds Expansion",
+    "source": "https://www.gamenerdz.com/board-games",
+    "query": "Ark Nova: Marine Worlds",
+    "responses": {
+      "Ark Nova: Marine Worlds Expansion": [
+        {"id": "cb93cf6d-4d5c-4ef5-b29e-a3551c8d6872", "name": "Ark Nova: Marine Worlds", "matched_name": "Ark Nova: Lumi Acvatice"},
+        {"id": "7d828c42-849e-4639-b35a-99277706d903", "name": "Ark Nova + Marine Worlds: Eurohell Design Insert", "matched_name": "Ark Nova + Marine Worlds: Eurohell Design Insert"},
+        {"id": "8e43edf5-8084-4718-82cd-f70c52b7e0f4", "name": "Ark Nova: LaserLand Marine Worlds Association Board Overlay", "matched_name": "Ark Nova: LaserLand Marine Worlds Association Board Overlay"}
+      ],
+      "Ark Nova: Marine Worlds": [
+        {"id": "cb93cf6d-4d5c-4ef5-b29e-a3551c8d6872", "name": "Ark Nova: Marine Worlds", "matched_name": "Ark Nova: Lumi Acvatice"},
+        {"id": "7d828c42-849e-4639-b35a-99277706d903", "name": "Ark Nova + Marine Worlds: Eurohell Design Insert", "matched_name": "Ark Nova + Marine Worlds: Eurohell Design Insert"},
+        {"id": "8e43edf5-8084-4718-82cd-f70c52b7e0f4", "name": "Ark Nova: LaserLand Marine Worlds Association Board Overlay", "matched_name": "Ark Nova: LaserLand Marine Worlds Association Board Overlay"}
+      ]
+    },
+    "expectedId": "cb93cf6d-4d5c-4ef5-b29e-a3551c8d6872"
+  },
+  {
+    "shop": "Spiele-Offensive",
+    "title": "Mariposas (de)",
+    "source": "https://www.spiele-offensive.de/kategorie/brettspiel-118-0.html",
+    "query": "Mariposas",
+    "responses": {
+      "Mariposas (de)": [
+        {"id": "8914f432-c0a6-4d95-836e-0c1bac885ce5", "name": "Mariposas", "matched_name": "Mariposas"}
+      ],
+      "Mariposas": [
+        {"id": "8914f432-c0a6-4d95-836e-0c1bac885ce5", "name": "Mariposas", "matched_name": "Mariposas"}
+      ]
+    },
+    "expectedId": "8914f432-c0a6-4d95-836e-0c1bac885ce5"
+  },
+  {
+    "shop": "Spiele-Offensive",
+    "title": "Dito! - Spiel des Jahres 2026",
+    "source": "https://www.spiele-offensive.de/kategorie/brettspiel-118-0.html",
+    "query": "Dito",
+    "responses": {
+      "Dito! - Spiel des Jahres 2026": [
+        {"id": "41f2fe6c-0a26-4cea-a617-d76b9bdb21e7", "name": "Ditto", "matched_name": "Dito"},
+        {"id": "98708f13-fc68-4491-8c34-b67c86949887", "name": "Dito!: Booster Pack", "matched_name": "Dito!: Booster Pack"},
+        {"id": "9aae0b06-cbaa-4cce-9ad1-4bc8d02c79fb", "name": "Get a Grip: The No Thumbs Challenge Game", "matched_name": "Ban-dito: Il gioco delle sfide senza pollici"}
+      ],
+      "Dito": [
+        {"id": "41f2fe6c-0a26-4cea-a617-d76b9bdb21e7", "name": "Ditto", "matched_name": "Dito"},
+        {"id": "98708f13-fc68-4491-8c34-b67c86949887", "name": "Dito!: Booster Pack", "matched_name": "Dito!: Booster Pack"},
+        {"id": "9aae0b06-cbaa-4cce-9ad1-4bc8d02c79fb", "name": "Get a Grip: The No Thumbs Challenge Game", "matched_name": "Ban-dito: Il gioco delle sfide senza pollici"}
+      ]
+    },
+    "expectedId": "41f2fe6c-0a26-4cea-a617-d76b9bdb21e7"
+  },
+  {
+    "shop": "Spiele-Offensive",
+    "title": "Brass: Birmingham - Spielmatte",
+    "source": "https://www.spiele-offensive.de/Kategorie/Spielezubehoer-Spielzubehoer-139-0.html",
+    "query": null,
+    "responses": {
+      "Brass: Birmingham - Spielmatte": [
+        {"id": "66fe72b3-cae8-45a4-97b5-e7b2fe5f39dc", "name": "Brass: Birmingham", "matched_name": "Brass: Birmingham"},
+        {"id": "64a2cde5-c451-4173-8519-838c3b02ecc8", "name": "Rolling Realms: Brass Birmingham Promo Pack", "matched_name": "Rolling Realms: Brass Birmingham Promo Pack"}
+      ]
+    },
+    "expectedId": null
+  },
+  {
+    "shop": "Amazon.de",
+    "title": "Feldherr Organizer Insert kompatibel mit Moon Colony Bloodbath - Insert für Grundspielbox - Kartenhalter für gesleevte Karten - 6 Shell Tokenschalen",
+    "source": "https://www.amazon.de/s?k=brettspiel+zubeh%C3%B6r",
+    "query": null,
+    "responses": {
+      "Feldherr Organizer Insert kompatibel mit Moon Colony Bloodbath - Insert für Grundspielbox - Kartenhalter für gesleevte Karten - 6 Shell Tokenschalen": [
+        {"id": "9ce4f881-27d1-44a6-a918-2063209f09bb", "name": "Wingspan: Feldherr Organizer", "matched_name": "Wingspan: Feldherr Organizer"},
+        {"id": "6cd387c0-dca2-4682-9f67-dc77e314b39f", "name": "Paleo: Feldherr Organizer", "matched_name": "Paleo: Feldherr Organizer"}
+      ]
+    },
+    "expectedId": null
+  },
+  {
+    "shop": "Amazon.com",
+    "title": "Tycoon Games Everdell Deluxe Resource Vessels Accessory Pack",
+    "source": "https://www.amazon.com/s?k=board+game+accessories",
+    "query": null,
+    "responses": {
+      "Tycoon Games Everdell Deluxe Resource Vessels Accessory Pack": [
+        {"id": "854f6d78-3709-4d8b-bd3d-48a2bfb286fb", "name": "Gamer Tycoon", "matched_name": "Gamer Tycoon"}
+      ]
+    },
+    "expectedId": null
+  },
+  {
+    "shop": "Game Nerdz",
+    "title": "Propagation Station: Deluxe Upgrade",
+    "source": "https://www.gamenerdz.com/board-games",
+    "query": null,
+    "responses": {
+      "Propagation Station: Deluxe Upgrade": [
+        {"id": "dbad823e-6da8-4da1-8c7e-2b2a1f064988", "name": "Propagation Station", "matched_name": "Propagation Station"},
+        {"id": "c623960b-16ca-44da-b979-25a6d6e1e758", "name": "Propagation Station: House Plant Hermit", "matched_name": "Propagation Station: House Plant Hermit"},
+        {"id": "90242b45-e58f-4463-a3bd-061bdf048ba5", "name": "Propagation Station: Unexpected Blooms", "matched_name": "Propagation Station: Unexpected Blooms"},
+        {"id": "2bffc20c-cd5b-475b-9106-c33a1bb38071", "name": "Propagation Station: Flora Obscura", "matched_name": "Propagation Station: Flora Obscura"}
+      ]
+    },
+    "expectedId": null
+  }
+]

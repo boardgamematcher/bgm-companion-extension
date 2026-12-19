@@ -163,37 +163,21 @@ async function lookupKnownGames(names) {
   if (!queries.size) return;
   const found = await findMatches([...new Set(queries.values())]);
   if (!found) return;
-  const scores = new Map();
   for (const [name, query] of queries) {
-    const m = found.get(query);
-    const score = m ? titleMatchScore(query, m.game, m.related) : 0;
-    scores.set(name, score);
-    knownTitles.set(name, score ? m.game : null);
-    if (score && query !== name) searchTitles.set(name, query);
-  }
-
-  // Also try dropping a leading publisher when the first match is weak.
-  const tails = new Map(
-    [...queries]
-      .filter(([name, query]) => scores.get(name) < 2 && query.includes(' - '))
-      .map(([name, query]) => [name, query.slice(query.indexOf(' - ') + 3)])
-  );
-  if (!tails.size) return;
-  const foundTails = await findMatches([...new Set(tails.values())]);
-  if (!foundTails) return;
-  for (const [name, tail] of tails) {
-    const m = foundTails.get(tail);
-    if (m && titleMatchScore(tail, m.game, m.related) > scores.get(name)) {
-      knownTitles.set(name, m.game);
-      searchTitles.set(name, tail);
-    }
+    const game = found.get(query)?.game;
+    knownTitles.set(name, game || null);
+    if (game && query !== name) searchTitles.set(name, query);
   }
 }
 
 // Title -> { game, related } for a batch of titles, or null when the lookup failed.
 async function findMatches(titles) {
   try {
-    const res = await chrome.runtime.sendMessage({ action: 'findKnownGames', titles });
+    const res = await chrome.runtime.sendMessage({
+      action: 'findKnownGames',
+      titles,
+      catalog: true,
+    });
     return new Map((res?.matches || []).map((m) => [m.title, m]));
   } catch {
     return null;
@@ -428,6 +412,7 @@ async function syncProductCard() {
     const res = await chrome.runtime.sendMessage({
       action: 'resolveGameOverlay',
       title: searchTitles.get(title) || title,
+      catalog: true,
     });
     if (!res?.game) {
       card.remove();
@@ -471,7 +456,11 @@ function injectBadges(getTargets) {
     setLoading(tooltip);
 
     chrome.runtime
-      .sendMessage({ action: 'resolveGameOverlay', title: searchTitles.get(gameName) || gameName })
+      .sendMessage({
+        action: 'resolveGameOverlay',
+        title: searchTitles.get(gameName) || gameName,
+        catalog: true,
+      })
       .then((res) => {
         if (currentGame !== gameName) return;
         if (!res?.game) {

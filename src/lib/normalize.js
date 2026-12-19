@@ -13,25 +13,29 @@ function normalizeName(name) {
 // Retailer product types that fuzzy search can confuse with the underlying game.
 const RETAIL_ACCESSORY_RE =
   /\b(?:sleeves?|protege[ -]cartes?|boosters?|deck box|playmat|tapis de jeu|boite de rangement|(?:insert|rangement) (?:[\w-]+ )?compatible|rangement pour boite|supply set|trial deck|starter deck|deck de demarrage|figurine pop)\b/;
+const RETAIL_CASES_AND_COMPONENTS_RE =
+  /\b(?:accessory pack|deck case|deluxe upgrade|dice (?:trays?|cups?|towers?|sets?)|token (?:silos?|trays?|box(?:es)?)|board game (?:backpack|shoulder bag|organizer)|spielmatten?|kartenhullen|sortier(?:kasten|einsatz)|aufbewahrungsbox|ersatz(?:block|teile)|stickerpack|wurfel(?:turm|tablett|becher))\b/;
 const RETAIL_NON_GAME_RE = /^(?:puzzles?|livres?)\b|\b\d+\s*(?:pieces|pcs)\b/;
 const TCG_CARD_CODE_RE = /^[a-z0-9]+\/[a-z0-9]+-[a-z]*\d+[a-z]*\b/;
 
 function catalogSearchTitle(title, hostname) {
+  const product = title.replace(/\s+\(eco[- ]sleeve\)$/i, '');
   const name = /(?:^|\.)parkage\.com$/i.test(hostname)
-    ? title
+    ? product
         .replace(
-          /\s+(?:[-–—]\s*|[[(]\s*)?(?:en stock|rupture de stock|precommande|précommande|hors stock)[)\]]?$/i,
+          /\s+(?:[-–—]\s*|[[(]\s*)?(?:en stock|rupture de stock|precommande|précommande|hors stock|retour pr[ée]vu en [\p{L}]+ \d{4})[)\]]?$/iu,
           ''
         )
         .replace(/^PKGamePack\s+(.+?)(?:\s+\(jeux?\b[^()]*\))?$/i, '$1')
         .trim()
-    : title;
+    : product;
   const folded = name
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
   if (
     RETAIL_ACCESSORY_RE.test(folded) ||
+    RETAIL_CASES_AND_COMPONENTS_RE.test(folded) ||
     RETAIL_NON_GAME_RE.test(folded) ||
     TCG_CARD_CODE_RE.test(folded)
   ) {
@@ -40,66 +44,42 @@ function catalogSearchTitle(title, hostname) {
   return name;
 }
 
-// BGM's title search is fuzzy: it returns *something* for almost any query
-// (accessories, sleeves, ...). Decide whether the top result really is the
-// retailer's product, from the shared distinctive words of the two titles.
-const TITLE_STOPWORDS = new Set(
-  (
-    'the and for with les des une aux pour par sur dans avec jeu jeux game games de du la le un et ' +
-    'en of to sleeves sleeve standard booster display classeur puzzle cartes carte promo box set ' +
-    'ans joueurs joueur players'
-  ).split(' ')
-);
+const CATALOG_PUBLISHER_RE =
+  /^(?:Official\s+)?(?:Blackrock Games|Blue Orange|Mattel Games|Kosmos|Jumbo Spiele(?: Original)?|Schmidt Spiele(?:\s+\d{4,})?|CGE|Czech Games Edition|Asmodee|CMYK|Hasbro (?:Gaming|Games)|Ravensburger(?:\s+(?:Gesellschaftsspiel|Brettspiel|Kartenspiel))?(?:\s+\d{4,})?)(?:\s*[,|:]\s*|\s*[-–—]\s+|\s+)/i;
+const CATALOG_NOTE_RE =
+  /\s+(?:[-–—|]\s*|[[(]\s*)?(?:en stock|rupture de stock|pr[ée]commande|hors stock|pre[- ]?order|see price in cart|deutsche version|version fran[çc]aise|version anglaise|english version|german edition)[)\]]?$|\s+[[(](?:fr|en|de|vf|vo|englisch|deutsch|fran[çc]ais)[)\]]$/i;
+const CATALOG_MARKETING_RE =
+  /\s*(?:[,;]|\s[-–—|])\s*(?:(?:board games?|party games?|family games?|familienspiel|gesellschaftsspiel|brettspiel|kartenspiel|partyspiel|w[uü]rfelspiel|silvesterspiel|schnelles partyspiel|digital die)\b|(?:award[- ]winning|preisgekr[oö]nt\p{L}*|(?:nomm[ée]|recommand[ée]) (?:à l['’]|au\s+)\p{L}+|spiel des jahres|d[eè]s \d+ ans|a mind reading|vibrant color guessing)\b).*$/iu;
+const CATALOG_GAME_DESCRIPTOR_RE =
+  /(?:\s+|\s*,\s*)(?:(?:classic )?board game|game(?=\s*\|)|(?:interaktives quizshow-)?brettspiel|karten-?spiel|w[uü]rfelspiel|strategiespiel|gesellschaftsspiel)(?=\s*(?:$|[,;|]|\([^)]*\)\s*(?:$|[-–—,;|])|[-–—]\s|for\b|f[uü]r\b|ages?\b|ab\b|aus der\b|in (?:der|einer|dose)\b|mit\b|\d+\b|:\s*(?:#\d+|award[- ]winning|gleich gedacht)\b)).*$/i;
+const CATALOG_PLAYERS_RE =
+  /(?:\s*[,;|]\s*|\s+)(?:(?:for|f[uü]r|pour)\s+)?\d+(?:\s*(?:[-–—]|to|bis|[àa])\s*\d+)?\+?\s+(?:players?|spieler|joueurs?)\s*$/i;
 
-function titleTokens(title) {
-  return String(title || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[''`]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .split(' ')
-    .filter((t) => t.length >= 3 && !TITLE_STOPWORDS.has(t));
+function stripCatalogNotes(title) {
+  let cleaned = title;
+  while (CATALOG_NOTE_RE.test(cleaned)) cleaned = cleaned.replace(CATALOG_NOTE_RE, '').trim();
+  return cleaned;
 }
 
-function isConfidentTitleMatch(retailerTitle, gameName) {
-  const a = titleTokens(retailerTitle);
-  const b = titleTokens(gameName);
-  if (!a.length || !b.length) return false;
-  const inB = new Set(b);
-  const shared = a.filter((t) => inB.has(t));
-  if (shared.length >= 2) return true;
-  // Everything distinctive in the shorter title appears in the longer one
-  const [shorter, longer] = a.length <= b.length ? [a, new Set(b)] : [b, new Set(a)];
-  if (shorter.every((t) => longer.has(t))) return true;
-  // A single shared word counts only when it leads both titles (a series name)
-  return shared.length === 1 && a[0] === b[0] && a[0].length >= 5;
-}
-
-// Strength of a retailer title's match with a search result: how many
-// distinctive words it shares with the top result (its canonical `name` or the
-// API's `matched_name` alternate title) or, failing that, with the other
-// results (0 = no confident match).
-function candidateNamesForGame(gameOrName) {
-  if (gameOrName && typeof gameOrName === 'object') {
-    return [gameOrName.name, gameOrName.matched_name].filter(
-      (n) => typeof n === 'string' && n.length > 0
-    );
-  }
-  return typeof gameOrName === 'string' && gameOrName.length > 0 ? [gameOrName] : [];
-}
-
-function titleMatchScore(retailerTitle, gameOrName, related = []) {
-  const a = titleTokens(retailerTitle);
-  let best = 0;
-  for (const name of [...candidateNamesForGame(gameOrName), ...related]) {
-    if (!isConfidentTitleMatch(retailerTitle, name)) continue;
-    const inName = new Set(titleTokens(name));
-    best = Math.max(best, a.filter((t) => inName.has(t)).length, 1);
-  }
-  return best;
+function buildCatalogTitleCandidates(title) {
+  const withoutNotes = stripCatalogNotes(title);
+  const withoutPublisher = withoutNotes.replace(CATALOG_PUBLISHER_RE, '').trim();
+  const withoutMarketing = withoutPublisher
+    .replace(/[™®]/g, '')
+    .replace(CATALOG_MARKETING_RE, '')
+    .replace(CATALOG_GAME_DESCRIPTOR_RE, '')
+    .replace(/[,;]\s*ab \d+ jahren?\b.*$/i, '')
+    .replace(CATALOG_PLAYERS_RE, '')
+    .replace(/^(.+?) Game$/i, /^Official Hasbro Games\b/i.test(withoutNotes) ? '$1' : '$&')
+    .trim();
+  // An expansion needs a distinctive subtitle before we discard its product type.
+  const withoutExpansion = /\S\s*[：:]\s+\S|\S\s+[-–—|]\s+\S/.test(withoutMarketing)
+    ? withoutMarketing.replace(/(?:\s+[-–—|])?\s+(?:expansion|erweiterung)\s*$/i, '').trim()
+    : withoutMarketing;
+  const candidates = [title, withoutPublisher, withoutMarketing, withoutExpansion];
+  return [...new Set(candidates.filter(Boolean))];
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { catalogSearchTitle, normalizeName, isConfidentTitleMatch, titleMatchScore };
+  module.exports = { buildCatalogTitleCandidates, catalogSearchTitle, normalizeName };
 }

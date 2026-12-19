@@ -284,3 +284,61 @@ describe('OverlayResolver', () => {
     ]);
   });
 });
+
+describe('Catalog candidate identity', () => {
+  const { catalogSearchTitle } = require('../src/lib/normalize.js');
+  const cases = require('./fixtures/catalog-candidate-identity.json');
+
+  test.each(cases)('$shop resolves $title to an expected catalog ID', async (entry) => {
+    const responses = new Map(
+      Object.entries(entry.responses).map(([query, games]) => [query.toLowerCase(), games])
+    );
+    const resolver = createOverlayResolver({
+      bgmClient: {
+        async request(path) {
+          const query = new URL(path, 'https://boardgamematcher.com').searchParams.get('q');
+          return {
+            ok: true,
+            json: async () => ({ games: responses.get(query.toLowerCase()) || [] }),
+          };
+        },
+      },
+    });
+
+    const query = catalogSearchTitle(entry.title, new URL(entry.source).hostname);
+    const match = query
+      ? await resolver.searchGameByTitle(query, { catalog: true })
+      : { error: 'not_found' };
+    if (entry.expectedId) {
+      expect(match.game?.id).toBe(entry.expectedId);
+    } else {
+      expect(match).toEqual({ error: 'not_found' });
+    }
+  });
+});
+
+test('catalog accepts the localized Parkage expansion alias while rejecting the base game', async () => {
+  const title = 'Root - Maraude - Retour prévu en Décembre 2026';
+  const query = require('../src/lib/normalize.js').catalogSearchTitle(title, 'www.parkage.com');
+  expect(query).toBe('Root - Maraude');
+  const root = { id: 'base-game', name: 'Root' };
+  const expectedId = '84b72668-9b34-4d61-bbe8-9b87cf122c95';
+  const expansion = {
+    id: expectedId,
+    name: 'Root: The Marauder Expansion',
+    matched_name: 'Root: Extension Maraude',
+  };
+  const matching = createOverlayResolver(createBgmHarness({ [query]: [root, expansion] }));
+  expect((await matching.searchGameByTitle(query, { catalog: true })).game.id).toBe(expectedId);
+
+  const baseOnly = createOverlayResolver(createBgmHarness({ [query]: [root] }));
+  expect(await baseOnly.searchGameByTitle(query, { catalog: true })).toEqual({
+    error: 'not_found',
+  });
+});
+
+test('catalog accepts the parenthesized romanized title of a CJK listing', async () => {
+  const game = { id: 'compress', name: 'コンプレス (Compress)' };
+  const resolver = createOverlayResolver(createBgmHarness({ Compress: [game] }));
+  expect((await resolver.searchGameByTitle('Compress', { catalog: true })).game).toEqual(game);
+});
