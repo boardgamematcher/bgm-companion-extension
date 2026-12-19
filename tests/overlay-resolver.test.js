@@ -342,3 +342,86 @@ test('catalog accepts the parenthesized romanized title of a CJK listing', async
   const resolver = createOverlayResolver(createBgmHarness({ Compress: [game] }));
   expect((await resolver.searchGameByTitle('Compress', { catalog: true })).game).toEqual(game);
 });
+
+describe('catalog title variants', () => {
+  async function match(title, games) {
+    const { bgmClient } = createBgmHarness({ [title]: games });
+    return createOverlayResolver({ bgmClient }).searchGameByTitle(title, { catalog: true });
+  }
+
+  test.each([
+    ['Arkwright Anniversary', 'Arkwright: Anniversary Edition'],
+    ['Solstis - Édition Collector', 'Solstis Collector'],
+    ['Chess 2v2: Faceoff & Surrounded', 'Chess 2vs2: Faceoff & Surrounded'],
+    ['Flamme Rouge - Edition Champion', 'Flamme Rouge: Champion Edition'],
+    ['Children of Morta', 'Children of Morta: The Board Game'],
+    ['Deep Rock Galactic - Shockwyrm', 'Deep Rock Galactic: The Board Game – Shockwyrm'],
+    ['Galèrapagos Double Extension : A & B', 'Galèrapagos: A & B'],
+    [
+      'Magic: The Gathering Final Fantasy Commander-Deck Revival-Trance',
+      'Magic: The Gathering – Commander Deck: Revival Trance – Final Fantasy',
+    ],
+  ])('%s matches a unique variant', async (title, name) => {
+    const result = await match(title, [
+      { id: 1, name },
+      { id: 1, name },
+    ]);
+    expect(result.game?.id).toBe(1);
+  });
+
+  test.each([
+    ['Solstis - Edition Collector', 'Solstis'],
+    ['Galèrapagos Double Extension : A & B', 'Galèrapagos: A'],
+    ['Galèrapagos Double Extension A', 'Galèrapagos: A'],
+    ['Deep Rock Galactic - Shockwyrm', 'Deep Rock Galactic: The Board Game'],
+    ['Final Fantasy Commander Deck A A B', 'Commander Deck A B B Final Fantasy'],
+    ['Commander Deck A B', 'Commander Deck B A'],
+  ])('%s keeps distinctive words', async (title, name) => {
+    expect(await match(title, [{ id: 1, name }])).toEqual({ error: 'not_found' });
+  });
+
+  test('rejects competing variants unless an exact match exists', async () => {
+    const games = [
+      { id: 1, name: 'Solstis Collector' },
+      { id: 2, name: 'Alternative', matched_name: 'Solstis Collector' },
+    ];
+    const title = 'Solstis - Edition Collector';
+    expect(await match(title, games)).toEqual({ error: 'not_found' });
+    expect((await match(title, [...games, { id: 3, name: title }])).game.id).toBe(3);
+  });
+});
+
+test.each([
+  [
+    'Deep Rock Galactic - Shockwyrm',
+    'Deep Rock Galactic: The Board Game – Shockwyrm Mini Expansion',
+    true,
+  ],
+  ['Deep Rock Galactic', 'Deep Rock Galactic: The Board Game – Shockwyrm Mini Expansion', false],
+  [
+    'Oui, Seigneur des Ténèbres - Boite Verte',
+    'Oui, Seigneur des Ténèbres ! Set de base Vert',
+    true,
+  ],
+  [
+    'Oui, Seigneur des Ténèbres - Boite Rouge',
+    'Oui, Seigneur des Ténèbres ! Set de base Vert',
+    false,
+  ],
+  ["Clank! - Dans l'espace !", "Clank! Dans l'espace!: Les Aventuriers du Deck-Building", true],
+  ['Solstis - Edition Collector', "Solstis: Collector's Edition", true],
+  [
+    'Star Wars: Legion - Pyke Syndicate Foot Soldiers',
+    'Star Wars: Legion – Pyke Syndicate Foot Soldiers Unit Expansion',
+    true,
+  ],
+  ['Star Wars: Legion', 'Star Wars: Legion – Pyke Syndicate Foot Soldiers Unit Expansion', false],
+  ['Gloomhaven Mercenary - Anaphi', 'Gloomhaven: Mercenary Pack – Anaphi', true],
+  ['Gloomhaven Mercenary - Anaphi', 'Gloomhaven: Mercenary Pack – Hail', false],
+])('retailer variant %s compared with %s', async (title, matched_name, expected) => {
+  const resolver = createOverlayResolver(
+    createBgmHarness({ [title]: [{ id: 1, name: 'Other', matched_name }] })
+  );
+  const result = await resolver.searchGameByTitle(title, { catalog: true });
+  expect(Boolean(result.game)).toBe(expected);
+});

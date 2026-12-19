@@ -580,3 +580,23 @@ describe('content-script message integration', () => {
     }
   });
 });
+
+test('Philibert rejects accessory categories before deduplicating identical titles', () => {
+  const profile = {
+    domain: 'philibertnet.com',
+    card_selector: '.product-card',
+    selector: 'h2',
+    price_selector: 'p',
+  };
+  const doc = buildDoc(`
+    <div class="product-card" data-datalayer-event='{"item_category":"Accessoires"}'><h2>Root</h2><p>5</p></div>
+    <div class="product-card" data-datalayer-event='{"item_category":"Jeux de société"}'><h2>Root</h2><p>40</p></div>
+    <div class="product-card" data-datalayer-event='{"item_category3":"Box Organizer"}'><h2>Azul</h2></div>
+    <div class="product-card" data-datalayer-event='broken'><h2>Trio</h2></div>
+    <div class="product-card"><h2>Flip 7</h2></div>
+  `);
+  const items = ProfileExtractor.extractShopItems(doc, profile);
+  expect(items.map((item) => item.name)).toEqual(['Root', 'Trio', 'Flip 7']);
+  expect(items[0].price).toBe('40');
+  expect(ProfileExtractor.countShopItems(doc, profile)).toBe(3);
+});
