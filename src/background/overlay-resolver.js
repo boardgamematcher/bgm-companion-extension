@@ -51,7 +51,8 @@ function catalogVariant(title) {
     title
       .replace(/\s+double extension\s*:\s*(?=[\p{L}\p{N}])/iu, ': ')
       .replace(/\s*[:–—-]\s*the board game(?=\s*(?:$|[:–—-]))/i, '')
-      .replace(/^(.+?(?::| [–—-] )\s*.+?)\s+mini expansion$/i, '$1')
+      .replace(/\bmercenary pack(?=\s+[-–—]\s+\S)/i, 'mercenary')
+      .replace(/^(.+?(?::| [–—-] )\s*.+?)\s+(?:mini|unit) expansion$/i, '$1')
   );
   return name
     .replace(/ final fantasy (commander deck .+)$/, ' $1 final fantasy')

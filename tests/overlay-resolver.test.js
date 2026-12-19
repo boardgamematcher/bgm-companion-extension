@@ -410,6 +410,14 @@ test.each([
   ],
   ["Clank! - Dans l'espace !", "Clank! Dans l'espace!: Les Aventuriers du Deck-Building", true],
   ['Solstis - Edition Collector', "Solstis: Collector's Edition", true],
+  [
+    'Star Wars: Legion - Pyke Syndicate Foot Soldiers',
+    'Star Wars: Legion – Pyke Syndicate Foot Soldiers Unit Expansion',
+    true,
+  ],
+  ['Star Wars: Legion', 'Star Wars: Legion – Pyke Syndicate Foot Soldiers Unit Expansion', false],
+  ['Gloomhaven Mercenary - Anaphi', 'Gloomhaven: Mercenary Pack – Anaphi', true],
+  ['Gloomhaven Mercenary - Anaphi', 'Gloomhaven: Mercenary Pack – Hail', false],
 ])('retailer variant %s compared with %s', async (title, matched_name, expected) => {
   const resolver = createOverlayResolver(
     createBgmHarness({ [title]: [{ id: 1, name: 'Other', matched_name }] })
