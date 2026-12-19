@@ -208,6 +208,20 @@
     return m ? parseInt(m[1], 10) : null;
   }
 
+  function isPhilibertAccessory(card) {
+    const raw = card.getAttribute('data-datalayer-event');
+    if (!raw) return false;
+    try {
+      return Object.entries(JSON.parse(raw)).some(
+        ([key, value]) =>
+          /^item_category\d*$/.test(key) &&
+          /^(?:accessoires|accessories|box organizer|rangement jeux de société)$/i.test(value)
+      );
+    } catch {
+      return false;
+    }
+  }
+
   function extractFromCards(rootDoc, profile, options = {}) {
     const cards = rootDoc.querySelectorAll(profile.card_selector);
     const filterCfg = compileFilterConfig(profile.filters, options);
@@ -215,6 +229,7 @@
     const results = [];
 
     for (const card of cards) {
+      if (profile.domain === 'philibertnet.com' && isPhilibertAccessory(card)) continue;
       const nameEl = card.querySelector(profile.selector);
       const name = acceptName(
         nameEl ? nameEl.textContent : null,
@@ -325,6 +340,9 @@
         return total;
       }
 
+      if (profile.domain === 'philibertnet.com' && profile.card_selector === '.product-card') {
+        return extractShopItems(rootDoc, profile).length;
+      }
       const selector = profile.card_selector || profile.selector;
       if (!selector) return 0;
       return rootDoc.querySelectorAll(selector).length;

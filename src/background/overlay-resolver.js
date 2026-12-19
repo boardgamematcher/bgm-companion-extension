@@ -51,9 +51,14 @@ function catalogVariant(title) {
     title
       .replace(/\s+double extension\s*:\s*(?=[\p{L}\p{N}])/iu, ': ')
       .replace(/\s*[:–—-]\s*the board game(?=\s*(?:$|[:–—-]))/i, '')
+      .replace(/^(.+?(?::| [–—-] )\s*.+?)\s+mini expansion$/i, '$1')
   );
   return name
     .replace(/ final fantasy (commander deck .+)$/, ' $1 final fantasy')
+    .replace(/ set de base vert$/, ' boite verte')
+    .replace(/ set de base rouge$/, ' boite rouge')
+    .replace(/ les aventuriers du deck building$/, '')
+    .replace(/ collectors edition$/, ' collector')
     .replace(/ anniversary edition$/, ' anniversary')
     .replace(/ edition collector$/, ' collector')
     .replace(/ edition champion$/, ' champion edition')
