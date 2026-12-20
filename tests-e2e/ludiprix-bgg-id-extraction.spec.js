@@ -133,14 +133,32 @@ test('Ludiprix overlay follows the linked BGG edition despite a closer title', a
       { id: 2, name: 'Hamlet: The Village Building Game', slug: HAMLET_SLUG },
     ],
   });
-  await mockJson(context, 'https://boardgamematcher.com/api/collections/2', {
-    collection_types: [],
+  let wishlisted = true;
+  await mockJson(context, 'https://boardgamematcher.com/api/collections/2', () => ({
+    collection_types: wishlisted ? ['wishlist'] : [],
+  }));
+  await mockJson(context, 'https://boardgamematcher.com/api/collections/2/wishlist', (req) => {
+    wishlisted = req.method() !== 'DELETE';
+    return {};
   });
-  await mockJson(context, 'https://boardgamematcher.com/api/ratings/2', { user_score: null });
+  await mockJson(context, 'https://boardgamematcher.com/api/games/' + HAMLET_SLUG + '/my-stats', {
+    my_rating: 3.5,
+  });
   const page = await context.newPage();
   await page.goto(LUDIPRIX_URL);
   await expect(page.locator('#bgm-overlay .bgm-overlay-open-link')).toHaveAttribute(
     'href',
     'https://boardgamematcher.com/game/' + HAMLET_SLUG
   );
+  const wishlist = page.locator('#bgm-overlay .bgm-collection-pill[data-type="wishlist"]');
+  await expect(page.locator('#bgm-overlay .bgm-my-star-on')).toHaveCount(3);
+  await expect(page.locator('#bgm-overlay .bgm-my-star-half')).toHaveCount(1);
+  await expect(wishlist).toHaveClass(/bgm-active/);
+  await wishlist.click();
+  await expect(wishlist).not.toHaveClass(/bgm-active/);
+  expect(wishlisted).toBe(false);
+  await page.reload();
+  await expect(wishlist).toBeVisible();
+  await expect(wishlist).not.toHaveClass(/bgm-active/);
+  await expect(page.locator('#bgm-overlay .bgm-my-star-half')).toHaveCount(1);
 });
