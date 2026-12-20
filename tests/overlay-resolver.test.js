@@ -43,11 +43,11 @@ function createBgmHarness(searchMap = {}, { collectionResponse, ratingResponse }
         };
       }
 
-      if (parsed.pathname.startsWith('/api/ratings/')) {
+      if (parsed.pathname.endsWith('/my-stats')) {
         const res =
           typeof ratingResponse === 'function'
             ? ratingResponse(parsed.pathname)
-            : ratingResponse || { status: 200, body: { user_score: 8 } };
+            : ratingResponse || { status: 200, body: { my_rating: 4 } };
         return {
           ok: (res.status ?? 200) >= 200 && (res.status ?? 200) < 300,
           status: res.status ?? 200,
@@ -112,7 +112,7 @@ describe('OverlayResolver', () => {
   test('caches collections & rating for 60s and invalidates immediately on mutation or TTL expiry', async () => {
     let clock = 100_000;
     let collectionTypes = ['wishlist'];
-    let userScore = 7;
+    let userScore = 3.5;
 
     const { bgmClient, requestedPaths } = createBgmHarness(
       {
@@ -120,7 +120,7 @@ describe('OverlayResolver', () => {
       },
       {
         collectionResponse: () => ({ status: 200, body: { collection_types: collectionTypes } }),
-        ratingResponse: () => ({ status: 200, body: { user_score: userScore } }),
+        ratingResponse: () => ({ status: 200, body: { my_rating: userScore } }),
       }
     );
 
@@ -131,11 +131,9 @@ describe('OverlayResolver', () => {
 
     const first = await resolver.resolveOverlay({ title: 'Catan' });
     expect(first.collectionTypes).toEqual(['wishlist']);
-    expect(first.userRating).toBe(3.5); // 7 / 2 on 0-5 scale
+    expect(first.userRating).toBe(3.5);
     expect(
-      requestedPaths.filter(
-        (p) => p.startsWith('/api/collections/') || p.startsWith('/api/ratings/')
-      )
+      requestedPaths.filter((p) => p.startsWith('/api/collections/') || p.endsWith('/my-stats'))
     ).toHaveLength(2);
 
     // Within 60s TTL: collections & rating served from cache
@@ -144,9 +142,7 @@ describe('OverlayResolver', () => {
     const cached = await resolver.resolveOverlay({ title: 'Catan' });
     expect(cached.collectionTypes).toEqual(['wishlist']);
     expect(
-      requestedPaths.filter(
-        (p) => p.startsWith('/api/collections/') || p.startsWith('/api/ratings/')
-      )
+      requestedPaths.filter((p) => p.startsWith('/api/collections/') || p.endsWith('/my-stats'))
     ).toHaveLength(2);
 
     // Mutation invalidation forces fresh fetch immediately
@@ -157,9 +153,7 @@ describe('OverlayResolver', () => {
     expect(afterMutation.collectionTypes).toEqual(['own', 'played']);
     expect(afterMutation.userRating).toBe(4.5);
     expect(
-      requestedPaths.filter(
-        (p) => p.startsWith('/api/collections/') || p.startsWith('/api/ratings/')
-      )
+      requestedPaths.filter((p) => p.startsWith('/api/collections/') || p.endsWith('/my-stats'))
     ).toHaveLength(4);
 
     // TTL expiry after 60s also triggers fresh fetch
@@ -168,10 +162,52 @@ describe('OverlayResolver', () => {
     const expired = await resolver.resolveOverlay({ title: 'Catan' });
     expect(expired.collectionTypes).toEqual(['wanttoplay']);
     expect(
-      requestedPaths.filter(
-        (p) => p.startsWith('/api/collections/') || p.startsWith('/api/ratings/')
-      )
+      requestedPaths.filter((p) => p.startsWith('/api/collections/') || p.endsWith('/my-stats'))
     ).toHaveLength(6);
+  });
+
+  test('uses the encoded game slug for personal stats even if collections fail', async () => {
+    const { bgmClient, requestedPaths } = createBgmHarness(
+      { Catan: [{ id: 13, name: 'Catan', slug: 'catan #1' }] },
+      {
+        collectionResponse: () => {
+          throw new Error('offline');
+        },
+        ratingResponse: { body: { my_rating: 4.5, avg_score: 3 } },
+      }
+    );
+    const result = await createOverlayResolver({ bgmClient }).resolveOverlay('Catan');
+    expect(requestedPaths).toContain('/api/games/catan%20%231/my-stats');
+    expect(requestedPaths.some((path) => path.startsWith('/api/ratings/'))).toBe(false);
+    expect(result).toMatchObject({ collectionTypes: [], userRating: 4.5 });
+  });
+
+  test('keeps wishlist when personal stats fail and retries on next lookup', async () => {
+    let offline = true;
+    const { bgmClient } = createBgmHarness(
+      { Catan: [{ id: 13, name: 'Catan', slug: 'catan' }] },
+      {
+        collectionResponse: { body: { collection_types: ['wishlist'] } },
+        ratingResponse: () => {
+          if (offline) throw new Error('offline');
+          return { body: { my_rating: 5 } };
+        },
+      }
+    );
+    const resolver = createOverlayResolver({ bgmClient });
+    expect(await resolver.resolveOverlay('Catan')).toMatchObject({
+      collectionTypes: ['wishlist'],
+      userRating: null,
+    });
+    offline = false;
+    expect((await resolver.resolveOverlay('Catan')).userRating).toBe(5);
+  });
+
+  test('omits the personal stats request when a game has no slug', async () => {
+    const { bgmClient, requestedPaths } = createBgmHarness({ Catan: [{ id: 13, name: 'Catan' }] });
+    const result = await createOverlayResolver({ bgmClient }).resolveOverlay('Catan');
+    expect(requestedPaths).toEqual(['/api/games/search?q=Catan', '/api/collections/13']);
+    expect(result).toMatchObject({ collectionTypes: ['own'], userRating: null });
   });
 
   test('injects CSP-safe Base64 cover CSS and degrades gracefully when image fetch or insertCSS fails', async () => {

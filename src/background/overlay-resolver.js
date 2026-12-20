@@ -265,39 +265,32 @@ function createOverlayResolver({
     }
   }
 
-  async function loadUserGameState(gameId) {
+  async function readUserData(path) {
+    try {
+      const response = await client.request(path);
+      return response.ok ? await response.json() : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function loadUserGameState(gameId, slug) {
     const cacheKey = String(gameId);
     const cached = collectionsCache.get(cacheKey);
     if (cached && now() - cached.timestamp < COLLECTIONS_CACHE_TTL) {
       return { collectionTypes: cached.collectionTypes, userRating: cached.userRating };
     }
 
-    let collectionTypes = [];
-    let userRating = null;
-    try {
-      const [collRes, ratingRes] = await Promise.all([
-        client.request(`/api/collections/${encodeURIComponent(gameId)}`),
-        client.request(`/api/ratings/${encodeURIComponent(gameId)}/summary`),
-      ]);
-      if (collRes.ok) {
-        const data = await collRes.json();
-        collectionTypes = data?.collection_types || [];
-      }
-      if (ratingRes.ok) {
-        const data = await ratingRes.json();
-        if (data?.user_score) {
-          userRating = data.user_score > OVERLAY_RATING_MAX ? data.user_score / 2 : data.user_score;
-        }
-      }
-      if (collRes.ok) {
-        collectionsCache.set(cacheKey, {
-          collectionTypes,
-          userRating,
-          timestamp: now(),
-        });
-      }
-    } catch {
-      // Ignore collection/rating errors (e.g. logged out)
+    const [collections, stats] = await Promise.all([
+      readUserData(`/api/collections/${encodeURIComponent(gameId)}`),
+      slug ? readUserData(`/api/games/${encodeURIComponent(slug)}/my-stats`) : null,
+    ]);
+    const collectionTypes = collections?.collection_types || [];
+    const score = stats?.my_rating;
+    const userRating =
+      Number.isFinite(score) && score >= 0 && score <= OVERLAY_RATING_MAX ? score : null;
+    if (collections && stats) {
+      collectionsCache.set(cacheKey, { collectionTypes, userRating, timestamp: now() });
     }
 
     return { collectionTypes, userRating };
@@ -332,7 +325,7 @@ function createOverlayResolver({
     const game = found.game;
 
     const [{ collectionTypes, userRating }, imageDataUrl] = await Promise.all([
-      loadUserGameState(game.id),
+      loadUserGameState(game.id, game.slug),
       fetchCoverDataUrl(game.image_url),
     ]);
 
