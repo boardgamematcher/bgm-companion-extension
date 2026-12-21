@@ -359,6 +359,31 @@
           action: 'extractGames',
           pattern,
         });
+        // A title-only preview could select a different edition than the product card.
+        if (pattern.domain === 'philibertnet.com' && pattern.product_overlay && response.success) {
+          const item = response.games?.[0];
+          const title = item && catalogSearchTitle(item.name, pattern.domain);
+          const match =
+            title &&
+            (await runtimeApi.sendMessage({
+              action: 'resolveGameOverlay',
+              title,
+              catalog: true,
+              playerRange: item.playerRange,
+            }));
+          if (match?.game?.slug) {
+            createTab(bgmClient.gameUrl(match.game.slug, 'open-on-bgm'));
+            closePopup();
+          } else {
+            restoreExtractButton();
+            const message =
+              match?.error && match.error !== 'not_found'
+                ? t('overlayErrGeneric', [], 'Could not load game details')
+                : t('overlayErrNotFound', [], 'Game not found on BoardGameMatcher');
+            showToast(message, 'error');
+          }
+          return;
+        }
         if (response.error || !response.success || !response.games?.length) {
           openFallbackExtraction(tab.url);
           return;
