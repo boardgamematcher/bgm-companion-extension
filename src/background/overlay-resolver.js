@@ -66,9 +66,27 @@ function catalogVariant(title) {
     .replace(/\b2vs2\b/g, '2v2');
 }
 
-function findCatalogCandidate(games, title) {
+const AMBIGUOUS_TITLE = Symbol('ambiguous title');
+
+function findCatalogCandidate(games, title, range) {
   const name = normalizeCatalogIdentity(title);
   if (!name) return null;
+  if (range) {
+    // A localized alias can share a name with a different game's canonical title.
+    const homonyms = games.filter(
+      (game) =>
+        normalizeCatalogIdentity(game.name) === name ||
+        normalizeCatalogIdentity(game.matched_name) === name
+    );
+    if (new Set(homonyms.map((game) => game.id)).size > 1) {
+      const matching = homonyms.filter(
+        (game) => game.min_players === range.min && game.max_players === range.max
+      );
+      return matching[0]?.id != null && new Set(matching.map((game) => game.id)).size === 1
+        ? matching[0]
+        : AMBIGUOUS_TITLE;
+    }
+  }
   const exact =
     games.find((game) => normalizeCatalogIdentity(game.name) === name) ||
     games.find((game) => normalizeCatalogIdentity(game.matched_name) === name);
@@ -175,18 +193,28 @@ function createOverlayResolver({
     }
   }
 
-  async function searchGameByTitle(rawTitle, { bggId, catalog = false } = {}) {
+  async function searchGameByTitle(rawTitle, { bggId, catalog = false, playerRange } = {}) {
     if (!rawTitle || typeof rawTitle !== 'string' || !rawTitle.trim()) {
       return { error: 'invalid_title' };
     }
 
     const trimmed = rawTitle.trim();
     const byId = !catalog && Number.isSafeInteger(bggId) && bggId > 0;
+    const range =
+      catalog &&
+      Number.isSafeInteger(playerRange?.min) &&
+      Number.isSafeInteger(playerRange.max) &&
+      playerRange.min > 0 &&
+      playerRange.max >= playerRange.min
+        ? playerRange
+        : null;
     const cacheKey = byId
       ? `bgmOverlayBgg:${bggId}`
-      : catalog
-        ? `bgmCatalogGame:${trimmed}`
-        : `bgmOverlayGame:${normalizeForMatch(trimmed)}`;
+      : range
+        ? `bgmCatalogPlayers:${range.min}-${range.max}:${trimmed}`
+        : catalog
+          ? `bgmCatalogGame:${trimmed}`
+          : `bgmOverlayGame:${normalizeForMatch(trimmed)}`;
     const cached = await readSessionCache(cacheKey);
     if (cached?.game) {
       return cached;
@@ -223,7 +251,8 @@ function createOverlayResolver({
         if (catalog) {
           for (const [rank, name] of candidates.entries()) {
             if (bestCatalogMatch && rank >= bestCatalogMatch.rank) break;
-            game = findCatalogCandidate(games, name);
+            game = findCatalogCandidate(games, name, range);
+            if (game === AMBIGUOUS_TITLE) return { error: 'not_found' };
             if (game) {
               bestCatalogMatch = { rank, game, games };
               break;
@@ -317,10 +346,10 @@ function createOverlayResolver({
   }
 
   async function resolveOverlay(opts = {}) {
-    const { title, bggId, tabId, coverSelector, catalog } =
+    const { title, bggId, tabId, coverSelector, catalog, playerRange } =
       typeof opts === 'string' ? { title: opts } : opts || {};
 
-    const found = await searchGameByTitle(title, { bggId, catalog });
+    const found = await searchGameByTitle(title, { bggId, catalog, playerRange });
     if (found.error) return { error: found.error };
     const game = found.game;
 

@@ -222,6 +222,47 @@
     }
   }
 
+  function philibertExpansionTitle(rootDoc, title) {
+    const parts = title.split(/\s+[-–—]\s+/);
+    if (parts.length !== 2 || !parts[1]) return title;
+    const tab = Array.from(rootDoc.querySelectorAll('#linked-products-tabs [aria-controls]')).find(
+      (el) => /^est l['’]extension de$/i.test(el.textContent.trim())
+    );
+    if (!tab) return title;
+    const panel = rootDoc.getElementById(tab.getAttribute('aria-controls'));
+    const bases = panel?.querySelectorAll('.product-card__title');
+    if (bases?.length !== 1) return title;
+    const base = bases[0].textContent.trim();
+    const [name, edition, extra] = base.split(/\s+[-–—]\s+/);
+    if (
+      name.toLowerCase() !== parts[0].toLowerCase() ||
+      !/^(?:première|seconde|deuxième|\d+(?:e|ème|ère)) édition$/i.test(edition) ||
+      extra !== undefined
+    )
+      return title;
+    return base + ' - ' + parts[1] + ' : Extension';
+  }
+
+  // The detail page also contains recommendations. Only inspect the main product.
+  function philibertProduct(rootDoc, title) {
+    if (!title || /^(?:access denied|403 forbidden)$/i.test(title)) return null;
+    const accessory = Array.from(rootDoc.querySelectorAll('.breadcrumb a')).some((link) =>
+      /^(?:accessoires?|accessories)\b/i.test(link.textContent.trim())
+    );
+    if (accessory || /\b(?:wooden resources|plateau zoo \d+ recto[ -]verso)\b/i.test(title)) {
+      return null;
+    }
+    const product = { name: philibertExpansionTitle(rootDoc, title) };
+    for (const el of rootDoc.querySelectorAll('.product-top-features__item-label')) {
+      const match = el.textContent.trim().match(/^(\d+)\s*(?:à|[-–])\s*(\d+)\s+joueurs?$/i);
+      if (match) {
+        product.playerRange = { min: Number(match[1]), max: Number(match[2]) };
+        break;
+      }
+    }
+    return product;
+  }
+
   function extractFromCards(rootDoc, profile, options = {}) {
     const cards = rootDoc.querySelectorAll(profile.card_selector);
     const filterCfg = compileFilterConfig(profile.filters, options);
@@ -262,6 +303,11 @@
         sale_price: sale_price || null,
         bgg_id: bgg_id || null,
       };
+      if (profile.domain === 'philibertnet.com' && profile.product_overlay) {
+        const product = philibertProduct(rootDoc, name);
+        if (!product) continue;
+        Object.assign(record, product);
+      }
       if (options.includeElements) {
         record.element = card;
         record.titleElement = nameEl;
@@ -340,7 +386,7 @@
         return total;
       }
 
-      if (profile.domain === 'philibertnet.com' && profile.card_selector === '.product-card') {
+      if (profile.domain === 'philibertnet.com') {
         return extractShopItems(rootDoc, profile).length;
       }
       const selector = profile.card_selector || profile.selector;
@@ -353,6 +399,7 @@
   }
 
   const ProfileExtractor = {
+    philibertProduct,
     walkPath,
     findReactReduxState,
     cleanGameTitle,

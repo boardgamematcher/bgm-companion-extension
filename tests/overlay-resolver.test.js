@@ -461,3 +461,46 @@ test.each([
   const result = await resolver.searchGameByTitle(title, { catalog: true });
   expect(Boolean(result.game)).toBe(expected);
 });
+
+describe('catalog player counts for homonyms', () => {
+  const original = { id: 1, name: 'Heat', min_players: 3, max_players: 5 };
+  const racing = {
+    id: 2,
+    name: 'Heat: Pedal to the Metal',
+    matched_name: 'Heat',
+    min_players: 1,
+    max_players: 6,
+  };
+  const options = { title: 'Heat', catalog: true, playerRange: { min: 1, max: 6 } };
+
+  test('resolves the exact localized name without sharing cache across ranges', async () => {
+    const cache = {};
+    const harness = createBgmHarness({ Heat: [original, racing, racing] });
+    const resolver = createOverlayResolver({
+      ...harness,
+      storageSession: { get: async () => cache, set: async (data) => Object.assign(cache, data) },
+    });
+    const lookup = (playerRange) => resolver.resolveOverlay({ ...options, playerRange });
+    expect((await lookup()).game.id).toBe(1);
+    expect((await lookup(options.playerRange)).game.id).toBe(2);
+    expect((await lookup({ min: 3, max: 5 })).game.id).toBe(1);
+    expect((await lookup(options.playerRange)).game.id).toBe(2);
+    expect((await lookup({ min: 6, max: 1 })).game.id).toBe(1);
+    expect(harness.requestedPaths.filter((p) => p.startsWith('/api/games/search'))).toHaveLength(3);
+  });
+
+  test.each([
+    [original, { ...racing, max_players: 4 }, { ...racing, id: 3, matched_name: 'Heat Wave' }],
+    [original, racing, { ...racing, id: 3 }],
+  ])('abstains when no single exact identity has the given range', async (...games) => {
+    const resolver = createOverlayResolver(createBgmHarness({ Heat: games }));
+    expect(await resolver.resolveOverlay(options)).toEqual({ error: 'not_found' });
+  });
+
+  test('a range alone cannot replace a unique exact title', async () => {
+    const resolver = createOverlayResolver(
+      createBgmHarness({ Heat: [original, { ...racing, matched_name: 'Heat Wave' }] })
+    );
+    expect((await resolver.resolveOverlay(options)).game.id).toBe(1);
+  });
+});

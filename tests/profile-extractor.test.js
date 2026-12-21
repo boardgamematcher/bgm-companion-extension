@@ -600,3 +600,46 @@ test('Philibert rejects accessory categories before deduplicating identical titl
   expect(items[0].price).toBe('40');
   expect(ProfileExtractor.countShopItems(doc, profile)).toBe(3);
 });
+
+describe('Philibert product pages', () => {
+  const profile = require('../patterns/built-in.json').profiles.find(
+    (p) => p.name === 'Philibert Product Page'
+  );
+  test('reads the main product without counting suggested games', () => {
+    const doc = buildDoc(`<h1 class="product-title">Trio</h1>
+      <span class="product-top-features__item-label">3 à 6 joueurs</span>
+      <div id="cover"><img src="cover.jpg"></div><div class="product-prices"><p class="price">12 €</p></div>
+      <div class="product-card"><h2 class="product-card__title">Heat</h2></div>`);
+    doc.body.id = 'product';
+    expect(ProfileExtractor.extractShopItems(doc, profile)).toMatchObject([
+      { name: 'Trio', price: '12 €', playerRange: { min: 3, max: 6 } },
+    ]);
+    expect(ProfileExtractor.countShopItems(doc, profile)).toBe(1);
+  });
+  test.each([
+    ['Accessoires', 'Heat'],
+    ['Accessoires Altered', 'Playmat'],
+    ['Jeux de société', 'Ark Nova - Plateau Zoo 2 Recto-Verso'],
+    ['Jeux de société', 'Flamecraft: Wooden Resources'],
+  ])('skips %s / %s before extraction', (category, title) => {
+    const doc = buildDoc(
+      `<nav class="breadcrumb"><a>${category}</a></nav><h1 class="product-title">${title}</h1>`
+    );
+    doc.body.id = 'product';
+    expect(ProfileExtractor.countShopItems(doc, profile)).toBe(0);
+    expect(ProfileExtractor.extractShopItems(doc, profile)).toEqual([]);
+  });
+});
+
+test.each([
+  ["Est l'extension de", ['Base - Seconde Édition'], 'Base - Seconde Édition - Jungle : Extension'],
+  ['Gamme', ['Base - Seconde Édition'], 'Base - Jungle'],
+  ['Est l’extension de', ['Autre - Seconde Édition'], 'Base - Jungle'],
+  ['Est l’extension de', ['Base - Seconde Édition', 'Base - Première Édition'], 'Base - Jungle'],
+  ['Est l’extension de', ['Base - Seconde Édition - Promo'], 'Base - Jungle'],
+])('Philibert uses only explicit unambiguous edition links in %s', (label, bases, expected) => {
+  const doc =
+    buildDoc(`<div id="linked-products-tabs"><button aria-controls="base">${label}</button>
+    <div id="base">${bases.map((name) => '<a class="product-card__title">' + name + '</a>').join('')}</div></div>`);
+  expect(ProfileExtractor.philibertProduct(doc, 'Base - Jungle').name).toBe(expected);
+});

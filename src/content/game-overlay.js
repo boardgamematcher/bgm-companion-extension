@@ -223,6 +223,7 @@ async function bgmGameOverlay() {
   let title = null;
   let bggId = null;
   let overlayCfg = null;
+  let playerRange;
 
   if (BGA_ADAPTER.matchesHost(location.hostname)) {
     if (!BGA_ADAPTER.isProductPage()) return;
@@ -237,6 +238,12 @@ async function bgmGameOverlay() {
     if (!profile?.product_overlay) return;
     overlayCfg = profile.product_overlay;
     title = extractTitleFromProfile(document, profile);
+    if (hostname === 'philibertnet.com') {
+      const product = ProfileExtractor.philibertProduct(document, title);
+      if (!product) return;
+      title = product.name;
+      playerRange = product.playerRange;
+    }
     bggId = extractBggIdFromDoc(document, profile);
     // Retail subtitles can identify an expansion. Never truncate them to a base game.
     if (title && !bggId) title = catalogSearchTitle(title, hostname);
@@ -297,6 +304,7 @@ async function bgmGameOverlay() {
   let gameData;
   try {
     const payload = { action: 'resolveGameOverlay', title };
+    if (playerRange) payload.playerRange = playerRange;
     if (bggId != null) payload.bggId = bggId;
     else if (overlayCfg) payload.catalog = true;
 
