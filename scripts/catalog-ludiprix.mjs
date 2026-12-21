@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { JSDOM } from 'jsdom';
 import { extractListings } from './catalog-extract.mjs';
@@ -12,7 +12,8 @@ const base = 'https://ludiprix.fr';
 
 function remember(path, result) {
   cache.set(path, result);
-  writeFileSync(cacheFile, JSON.stringify([...cache]));
+  writeFileSync(cacheFile + '.part', JSON.stringify([...cache]));
+  renameSync(cacheFile + '.part', cacheFile);
   return result;
 }
 

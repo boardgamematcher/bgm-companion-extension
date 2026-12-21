@@ -35,3 +35,40 @@ node scripts/qa-catalog-replay.mjs sample.json checked.json searches.json > comp
 ```
 
 Sample rows contain url, title, optional range (min and max) and filtered (the original page filter decision). Supply the title passed to catalog normalization. Store searches as an object keyed by exact API request path including the encoded query, with each response containing games. Missing responses fail the comparison. The script reuses the actual resolver, including its by-ID lookup, only for previously missed, eligible listings with matching URL, title and BGG checks. It reports before and after slugs. Keep independently reviewed labels separate. Use the [release checklist](../release-qa-checklist.md) to score both outputs on a fresh sample. Never treat missing labels as verified negatives.
+
+## Repeatable barcode harvest
+
+Use a private working directory outside the repository. Supply a JSON array
+of explicit public page URLs, for example
+
+```json
+[
+  "https://www.philibertnet.com/fr/14505-jeux-experts?order_by=sales&order_way=desc&p=2",
+  "https://www.knapix.com/2026/12/20/Baisses-de-prix-de-jeux-de-societe",
+  "https://ludiprix.fr/item/show/161675/20-strong-tainted-grail"
+]
+```
+
+```sh
+node scripts/catalog-harvest.mjs "$RUN" urls.json 3 16 parkage.json prior-observations.json
+node scripts/catalog-harvest.mjs "$RUN" urls.json 0 0 parkage.json prior-observations.json
+```
+
+The first limit is the number of new seed pages. The second counts individual
+Ludiprix search and detail requests for unresolved coded products. Both are
+required. Zero and zero replays the available cache offline. Optional trailing
+files use the offline join formats above, including the Parkage wrapper.
+Keep the same inputs and run directory to resume. Use only one writer at a
+time. Start a fresh directory to refresh the sources. Only use results after
+a successful exit. Failed requests stop collection and preserve the parsed
+cache. Seed pages are fetched anonymously, without redirects or link traversal.
+
+- summary.json counts seed requests and lists pending seed URLs. The Ludiprix
+  request count is printed separately. An empty pending list only covers seeds.
+- gtin.json groups non-excluded observations by checksum-valid GTIN-14.
+  Review requires a cross-shop barcode match to an explicit BGG ID.
+  Conflicts have no candidate. Every observation retains its shop and key.
+- joined.json retains listing-level evidence, including missing codes, rejected
+  items and disagreements. Feed it to catalog-check-bgm.mjs for the optional
+  checks above. Only pass original observations into future harvests.
+  Proposal counts measure available evidence, not accuracy or release readiness.
