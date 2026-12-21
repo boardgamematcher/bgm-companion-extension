@@ -200,11 +200,6 @@ const POLL_META = {
     notification: '"X new match(es)"',
     clickDest: '`/play`',
   },
-  sessionInvites: {
-    label: 'Session invites',
-    notification: '"Invited to <session>"',
-    clickDest: '`/play/sessions/<id>`',
-  },
   unreadMessages: {
     label: 'Unread messages',
     notification: '"X unread message(s)"',

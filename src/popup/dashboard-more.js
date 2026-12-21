@@ -17,12 +17,6 @@
     return new Set(['bga', 'yucata', 'bgg', 'tabletopia', 'ludopedia']);
   }
 
-  function rateUrl(ua = typeof navigator !== 'undefined' ? navigator.userAgent : '') {
-    if (/Firefox/.test(ua)) return 'https://addons.mozilla.org/firefox/addon/bgm-toolbox/';
-    if (/Edg\//.test(ua)) return 'https://microsoftedge.microsoft.com/addons/detail/bgm-toolbox/';
-    return 'https://chromewebstore.google.com/detail/bgm-toolbox/';
-  }
-
   function createDashboardMoreWorkflow({
     state,
     bgmClient = typeof BgmClient !== 'undefined' ? BgmClient : null,
@@ -30,7 +24,6 @@
     doc = typeof document !== 'undefined' ? document : null,
     chromeApi = typeof chrome !== 'undefined' ? chrome : null,
     switchTab,
-    nav = typeof navigator !== 'undefined' ? navigator : null,
     win = typeof window !== 'undefined' ? window : null,
   } = {}) {
     const helpers = resolveHelpers();
@@ -439,14 +432,6 @@
       flashTimers.push(timer);
     }
 
-    function handleMoreRate() {
-      createTab(rateUrl(nav?.userAgent));
-    }
-
-    function handleMoreWhatsNew() {
-      createTab(bgmClient.bgmUrl('/news?tag=extension-release', 'extension-whatsnew'));
-    }
-
     function syncNavFromState(next, prev) {
       if (!doc || !next) return;
       const bnExtract = doc.getElementById('bn-extract');
@@ -503,8 +488,6 @@
         bind(doc.getElementById('bn-more'), 'click', () => activeSwitchTab('more'));
 
         bind(doc.getElementById('more-import-plays-btn'), 'click', handleMoreImportPlays);
-        bind(doc.getElementById('more-rate-btn'), 'click', handleMoreRate);
-        bind(doc.getElementById('more-whats-new-btn'), 'click', handleMoreWhatsNew);
 
         for (const id of [
           'dash-messages',
@@ -557,16 +540,13 @@
       loadBgaStats,
       loadDashboard,
       handleMoreImportPlays,
-      handleMoreRate,
-      handleMoreWhatsNew,
       switchTab: activeSwitchTab,
     };
   }
 
-  root.rateUrl = rateUrl;
   root.createDashboardMoreWorkflow = createDashboardMoreWorkflow;
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { rateUrl, createDashboardMoreWorkflow };
+    module.exports = { createDashboardMoreWorkflow };
   }
 })(typeof globalThis !== 'undefined' ? globalThis : window);

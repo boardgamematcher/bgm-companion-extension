@@ -33,6 +33,7 @@ chrome.runtime.onStartup.addListener(() => {
 });
 
 chrome.runtime.onInstalled.addListener(async () => {
+  await chrome.alarms.clear('bgm-session-invite-poll');
   await chrome.storage.local.remove('cachedProfiles');
   await profileRepo.reload();
 
@@ -135,7 +136,6 @@ const POLL_MESSAGE_TO_FEED = {
   pollNews: 'news',
   pollFriendRequests: 'friendRequests',
   pollMatches: 'newMatches',
-  pollSessionInvites: 'sessionInvites',
 };
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {

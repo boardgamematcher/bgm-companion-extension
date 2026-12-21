@@ -11,7 +11,7 @@ const {
   classifyTabUrl,
   detectSiteContext,
 } = require('../src/popup/popup-state.js');
-const { rateUrl, createDashboardMoreWorkflow } = require('../src/popup/dashboard-more.js');
+const { createDashboardMoreWorkflow } = require('../src/popup/dashboard-more.js');
 
 const popupHtml = fs.readFileSync(path.resolve(__dirname, '../src/popup/popup.html'), 'utf8');
 const enMessages = JSON.parse(
@@ -46,7 +46,7 @@ function makeI18n() {
   };
 }
 
-function createHarness({ initialState = {}, localStore = {}, userAgent, fetchImpl } = {}) {
+function createHarness({ initialState = {}, localStore = {}, fetchImpl } = {}) {
   document.documentElement.innerHTML = popupHtml;
 
   const localData = { ...localStore };
@@ -122,7 +122,6 @@ function createHarness({ initialState = {}, localStore = {}, userAgent, fetchImp
     i18n: bgmI18n,
     doc: document,
     chromeApi,
-    nav: userAgent ? { userAgent } : undefined,
   });
 
   return {
@@ -134,29 +133,6 @@ function createHarness({ initialState = {}, localStore = {}, userAgent, fetchImp
     getOptionsOpened: () => optionsOpened,
   };
 }
-
-describe('rateUrl (src/popup/dashboard-more.js)', () => {
-  test('returns Firefox AMO URL for Firefox UA', () => {
-    expect(rateUrl('Mozilla/5.0 (X11; Linux x86_64; rv:120.0) Gecko/20100101 Firefox/120.0')).toBe(
-      'https://addons.mozilla.org/firefox/addon/bgm-toolbox/'
-    );
-  });
-
-  test('returns Edge addons URL for Edge UA', () => {
-    expect(
-      rateUrl(
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36 Edg/120.0'
-      )
-    ).toBe('https://microsoftedge.microsoft.com/addons/detail/bgm-toolbox/');
-  });
-
-  test('returns Chrome Web Store URL for Chrome and unknown UAs', () => {
-    expect(
-      rateUrl('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36')
-    ).toBe('https://chromewebstore.google.com/detail/bgm-toolbox/');
-    expect(rateUrl('SomeBrowser/1.0')).toBe('https://chromewebstore.google.com/detail/bgm-toolbox/');
-  });
-});
 
 describe('popup-state & detectSiteContext (src/popup/popup-state.js)', () => {
   test('encapsulates state snapshots, subscriptions, and non-empty collection types', () => {
@@ -302,10 +278,9 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
     expect(h.localData.theme).toBe('dark');
   });
 
-  test('More tab actions: Import plays switches tab & flashes strip-play; Rate opens UA store URL; Settings opens options', () => {
+  test('More tab actions: Import plays switches tab & flashes strip-play; Settings opens options', () => {
     jest.useFakeTimers();
     const h = createHarness({
-      userAgent: 'Mozilla/5.0 (X11; Linux x86_64; rv:120.0) Gecko/20100101 Firefox/120.0',
     });
     activeWorkflow = h.workflow;
     h.workflow.init();
@@ -329,17 +304,6 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
     jest.advanceTimersByTime(1600);
     expect(stripPlay.classList.contains('flash-highlight')).toBe(false);
 
-    // Rate extension -> Firefox AMO URL
-    document.getElementById('more-rate-btn').click();
-    // What's new -> release tag URL
-    document.getElementById('more-whats-new-btn').click();
-    expect(h.createdTabs).toEqual([
-      { url: 'https://addons.mozilla.org/firefox/addon/bgm-toolbox/' },
-      {
-        url: 'https://boardgamematcher.com/news?tag=extension-release&utm_source=extension&utm_medium=companion&utm_content=extension-whatsnew',
-      },
-    ]);
-
     // Settings
     document.getElementById('settings-more-btn').click();
     expect(h.getOptionsOpened()).toBe(1);
@@ -352,8 +316,6 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
     for (const id of [
       'more-import-plays-btn',
       'more-suggest-site-btn',
-      'more-rate-btn',
-      'more-whats-new-btn',
       'more-feedback-btn',
       'more-help-btn',
       'settings-more-btn',
@@ -361,7 +323,7 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
     ]) {
       expect(tab.querySelector(`#${id}`)).not.toBeNull();
     }
-    expect(document.getElementById('more-rate-btn').tagName.toLowerCase()).toBe('button');
-    expect(document.getElementById('more-whats-new-btn').tagName.toLowerCase()).toBe('button');
+    expect(tab.querySelector('#more-rate-btn')).toBeNull();
+    expect(tab.querySelector('#more-whats-new-btn')).toBeNull();
   });
 });

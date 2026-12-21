@@ -37,7 +37,7 @@ All user-data transmissions go strictly to `https://boardgamematcher.com` (and `
 | `PUT /api/ratings/{game_id}`, `GET /api/ratings/{game_id}/summary` | Numeric rating | Save or display your rating for a game |
 | `PATCH /api/me/preferences` | Selected UI language | Sync your extension display language with your BGM profile |
 | `GET /api/me`, `GET /api/csrf`, `GET /api/games/search`, `GET /api/games/{slug}/my-stats`, `GET /api/plays/summary` | Search query / none | Show login state, game search, and personal play stats |
-| `GET /api/news/latest`, `GET /api/messages/unread-summary`, `GET /api/friends/pending-summary`, `GET /api/matches/new`, `GET /api/sessions/invites/pending`, `GET /api/notifications/count` | None | Power optional browser notifications and dashboard counters (each toggleable in Settings) |
+| `GET /api/news/latest`, `GET /api/messages/unread-summary`, `GET /api/friends/pending-summary`, `GET /api/matches/new`, `GET /api/notifications/count` | None | Power optional browser notifications and dashboard counters (each toggleable in Settings) |
 
 In addition, the service worker performs a read-only `GET` request (no cookies, no user data) to `https://raw.githubusercontent.com/boardgamematcher/site-profiles/main/profiles.json` every 15 minutes (using ETag revalidation) to keep supported shop selectors up to date.
 
