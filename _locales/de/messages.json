@@ -567,41 +567,6 @@
       }
     }
   },
-  "optionsNotifSessionInviteLabel": {
-    "message": "Spieleabend-Einladungen"
-  },
-  "optionsNotifSessionInviteDesc": {
-    "message": "Benachrichtigung erhalten, wenn jemand dich zu einem Spieleabend einlädt"
-  },
-  "notifSessionInviteTitle": {
-    "message": "Spieleabend-Einladung"
-  },
-  "notifSessionInviteOne": {
-    "message": "$host$ lädt dich zu \"$title$\" ein",
-    "placeholders": {
-      "host": {
-        "content": "$1",
-        "example": "meeple_marc"
-      },
-      "title": {
-        "content": "$2",
-        "example": "Spieleabend Freitag"
-      }
-    }
-  },
-  "notifSessionInviteMany": {
-    "message": "$host$ und $count$ weitere haben dich zu Spieleabenden eingeladen",
-    "placeholders": {
-      "host": {
-        "content": "$1",
-        "example": "meeple_marc"
-      },
-      "count": {
-        "content": "$2",
-        "example": "2"
-      }
-    }
-  },
   "msgBannerNewMessageFrom": {
     "message": "Neue Nachricht von $name$",
     "placeholders": {
@@ -998,9 +963,6 @@
   "moreSectionGetMore": {
     "message": "Mehr aus BGM herausholen"
   },
-  "moreSectionTellTheWorld": {
-    "message": "Sag es weiter"
-  },
   "moreSectionHelp": {
     "message": "Hilfe"
   },
@@ -1008,7 +970,7 @@
     "message": "Partien importieren"
   },
   "moreImportPlaysSub": {
-    "message": "BGA · BGG · Yucata · Tabletopia · Ludopedia"
+    "message": "Importwerkzeuge öffnen"
   },
   "moreCustomPatterns": {
     "message": "Eigene Shop-Muster"
@@ -1030,15 +992,6 @@
   },
   "moreShareCopyLabel": {
     "message": "Link kopieren"
-  },
-  "moreRate": {
-    "message": "Diese Erweiterung bewerten"
-  },
-  "moreRateSub": {
-    "message": "5 Sterne helfen sehr ⭐"
-  },
-  "moreWhatsNew": {
-    "message": "Neuigkeiten"
   },
   "moreFeedback": {
     "message": "Feedback senden"

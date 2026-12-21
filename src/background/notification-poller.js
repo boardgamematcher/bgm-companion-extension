@@ -86,37 +86,6 @@ const POLL_FEEDS = [
     buildTargetUrl: (_newItems, bgmClient) => bgmClient.bgmUrl('/play'),
   },
   {
-    id: 'sessionInvites',
-    alarmName: 'bgm-session-invite-poll',
-    periodInMinutes: 5,
-    toggleKey: 'sessionInviteNotifEnabled',
-    seenStorageKey: 'notifiedInviteIds',
-    maxSeenIds: 100,
-    endpoint: '/api/sessions/invites/pending',
-    mode: 'id-diff',
-    extractItems: (data) => (Array.isArray(data?.invites) ? data.invites : []),
-    getItemId: (item) => item.id,
-    buildNotificationId: (newItems, now) => `bgm-session-${newItems[0].game_night_id}_${now()}`,
-    buildNotification: (newItems, i18nApi) => {
-      const top = newItems[0];
-      const message =
-        newItems.length === 1
-          ? i18nApi.getMessage('notifSessionInviteOne', [top.host_username, top.title])
-          : i18nApi.getMessage('notifSessionInviteMany', [
-              top.host_username,
-              String(newItems.length - 1),
-            ]);
-      return {
-        type: 'basic',
-        iconUrl: '/icons/icon128.png',
-        title: i18nApi.getMessage('notifSessionInviteTitle'),
-        message,
-      };
-    },
-    buildTargetUrl: (newItems, bgmClient) =>
-      bgmClient.bgmUrl(`/play/sessions/${encodeURIComponent(newItems[0].game_night_id)}`),
-  },
-  {
     id: 'unreadMessages',
     alarmName: 'bgm-messages-poll',
     periodInMinutes: 1,

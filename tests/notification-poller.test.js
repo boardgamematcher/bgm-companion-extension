@@ -106,12 +106,11 @@ function createHarness({
 }
 
 describe('NotificationPoller', () => {
-  test('POLL_FEEDS declares all 5 feeds and registerAlarms/handleAlarm dispatch cleanly', async () => {
+  test('POLL_FEEDS declares all 4 feeds and registerAlarms/handleAlarm dispatch cleanly', async () => {
     expect(POLL_FEEDS.map((f) => f.id)).toEqual([
       'news',
       'friendRequests',
       'newMatches',
-      'sessionInvites',
       'unreadMessages',
     ]);
 
@@ -129,20 +128,19 @@ describe('NotificationPoller', () => {
       { name: 'bgm-news-poll', periodInMinutes: 60 },
       { name: 'bgm-friend-req-poll', periodInMinutes: 5 },
       { name: 'bgm-match-poll', periodInMinutes: 60 },
-      { name: 'bgm-session-invite-poll', periodInMinutes: 5 },
       { name: 'bgm-messages-poll', periodInMinutes: 1 },
     ]);
 
     const res = await h.poller.handleAlarm('bgm-news-poll');
     expect(res.status).toBe('seeded');
     expect(await h.poller.handleAlarm('unknown-alarm')).toBeNull();
+    expect(await h.poller.handleAlarm('bgm-session-invite-poll')).toBeNull();
   });
 
   test('first-run baseline seeding emits 0 notifications across all id-diff feeds and fires on new items', async () => {
     let newsVersion = 1;
     let reqList = [{ id: 10, username: 'alice' }];
     let matchList = [{ user_id: 20, username: 'bob', score: 92 }];
-    let inviteList = [{ id: 30, game_night_id: 77, host_username: 'carol', title: 'Brass Night' }];
 
     const h = createHarness({
       handlers: {
@@ -154,7 +152,6 @@ describe('NotificationPoller', () => {
         }),
         '/api/friends/pending-summary': () => ({ body: { requests: reqList } }),
         '/api/matches/new': () => ({ body: { matches: matchList } }),
-        '/api/sessions/invites/pending': () => ({ body: { invites: inviteList } }),
         '/api/messages/unread-summary': () => ({ body: { count: 0, senders: [] } }),
       },
     });
@@ -165,13 +162,12 @@ describe('NotificationPoller', () => {
     expect(h.local.store.lastSeenNewsId).toEqual([1]);
     expect(h.local.store.notifiedFriendReqIds).toEqual([10]);
     expect(h.local.store.notifiedMatchIds).toEqual([20]);
-    expect(h.local.store.notifiedInviteIds).toEqual([30]);
 
     // Second run with no changes: still 0 notifications
     await h.poller.pollAll();
     expect(h.createdNotifications).toHaveLength(0);
 
-    // New items arrive on all 4 id-diff feeds
+    // New items arrive on all 3 id-diff feeds
     newsVersion = 2;
     reqList = [
       { id: 10, username: 'alice' },
@@ -182,18 +178,13 @@ describe('NotificationPoller', () => {
       { user_id: 20, username: 'bob', score: 92 },
       { user_id: 21, username: 'frank', score: 88 },
     ];
-    inviteList = [
-      { id: 30, game_night_id: 77, host_username: 'carol', title: 'Brass Night' },
-      { id: 31, game_night_id: 88, host_username: 'gina', title: 'Ark Nova' },
-    ];
 
     await h.poller.pollAll();
-    expect(h.createdNotifications).toHaveLength(4);
+    expect(h.createdNotifications).toHaveLength(3);
     expect(h.createdNotifications.map((n) => n.opts.message)).toEqual([
       'Big Release',
       'notifFriendReqTwo:dave|eve',
       'notifMatchOne:frank|88',
-      'notifSessionInviteOne:gina|Ark Nova',
     ]);
   });
 
