@@ -12,6 +12,8 @@
 - [ ] Verify the selected catalog ID for a representative sample of game listings, expansions, and accessories. Count each wrong game or accessory candidate as a false positive, and each eligible listing without the correct game as a miss.
 - [ ] Reach at least 95% precision and 92% recall overall, and at least 93% precision and 85% recall in each launch shop. Include the actual Amazon extraction preview and verify live badge rendering on Game Nerdz, Spiele-Offensive, and signed-in Veepee before submitting to the store.
 
+Use the [cross-shop QA tools](docs/catalog-links.md) to investigate misses and replay candidate matches before scoring.
+
 Run `node scripts/qa-catalog-identity.mjs sample.json` after reviewing the expected identity of every sampled listing. The JSON array contains one row per listing. Each row has a `shop`, an `expected` catalog ID or slug, and the `actual` ID or slug returned by the feature. Set `expected` to `null` for a verified non-game and `actual` to `null` when the feature returns no match. Use the same identifier type in both fields. The command exits with status 1 when a threshold is missed or when a metric is undefined.
 
 ---
