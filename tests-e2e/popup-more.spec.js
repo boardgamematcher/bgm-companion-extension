@@ -34,13 +34,9 @@ test('all main sections and links render', async ({ context, extensionId }) => {
 test('version number matches manifest.json', async ({ context, extensionId }) => {
   const popup = await openMoreTab(context, extensionId);
 
-  // Find the element that displays the version string
-  const versionEl = popup
-    .locator('[id*="version"], [class*="version"], [data-i18n*="version"]')
-    .first();
-  // If no dedicated element, check the whole tab text
-  const tabText = await popup.locator('#tab-more').textContent();
-  expect(tabText).toContain(manifest.version);
+  const versionEl = popup.locator('#more-version');
+  await expect(versionEl).toBeVisible();
+  await expect(versionEl).toContainText(`BGM Companion v${manifest.version}`);
 });
 
 test('settings button opens options page', async ({ context, extensionId }) => {

@@ -121,9 +121,13 @@
       const lang = user && user.preferred_language;
       const bgmI18nApi = resolveBgmI18n();
       if (!lang || !bgmI18nApi || typeof bgmI18nApi.setLocale !== 'function') return;
-      Promise.resolve(bgmI18nApi.setLocale(lang)).catch((err) => {
-        console.warn('Failed to sync UI locale from BGM profile:', err);
-      });
+      return Promise.resolve(bgmI18nApi.setLocale(lang))
+        .then(() => {
+          renderManifestVersion();
+        })
+        .catch((err) => {
+          console.warn('Failed to sync UI locale from BGM profile:', err);
+        });
     }
 
     function renderAvatar(user) {
@@ -372,7 +376,11 @@
       // Clear any web-profile locale override so logged-out users keep browser default (BGM-1016).
       const bgmI18nApi = resolveBgmI18n();
       if (bgmI18nApi && typeof bgmI18nApi.setLocale === 'function') {
-        Promise.resolve(bgmI18nApi.setLocale(null)).catch(() => {});
+        Promise.resolve(bgmI18nApi.setLocale(null))
+          .then(() => {
+            renderManifestVersion();
+          })
+          .catch(() => {});
       }
     }
 
