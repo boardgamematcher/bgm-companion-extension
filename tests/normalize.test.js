@@ -76,6 +76,32 @@ describe('catalogSearchTitle', () => {
       'PKGamePack Skyrift - En stock'
     );
   });
+
+  test.each([
+    ['Koszulki na karty Rebel 63x88mm', 'www.rebel.pl'],
+    ['Wypraska do gry Terraformacja Marsa', 'www.rebel.pl'],
+    ['Pudełko na karty Ultra Pro', 'www.planszomania.pl'],
+    ['Mata do gry neoprenowa 90x90', 'www.planszomania.pl'],
+    ['Bustine protettive 63.5x88', 'www.dungeondice.it'],
+    ['Inserto compatibile per Wingspan', 'www.dungeondice.it'],
+    ['Tappetino da gioco neoprene', 'www.dungeondice.it'],
+    ['Portamazzo 100+ carte', 'www.dungeondice.it'],
+    ['Coffret Dresseur Pokémon Écarlate', 'www.play-in.com'],
+    ['Elite Trainer Box - Surging Sparks', 'www.chaoscards.co.uk'],
+    ['Deck de structure Yu-Gi-Oh', 'www.play-in.com'],
+    ['Magic: Single Card - Lightning Bolt', 'www.chaoscards.co.uk'],
+  ])('excludes PL/IT/TCG accessory %s on %s', (title, hostname) => {
+    expect(catalogSearchTitle(title, hostname)).toBeNull();
+  });
+
+  test.each([
+    ['Talisman: Magia i Miecz (5. edycja)', 'www.rebel.pl'],
+    ['Canvas', 'www.dungeondice.it'],
+    ['Skyjo - Extension', 'www.play-in.com'],
+    ['Magic: The Gathering – Commander Deck: Revival Trance – Final Fantasy', 'www.chaoscards.co.uk'],
+  ])('keeps real game %s on %s', (title, hostname) => {
+    expect(catalogSearchTitle(title, hostname)).toBe(title);
+  });
 });
 
 describe('buildCatalogTitleCandidates', () => {
