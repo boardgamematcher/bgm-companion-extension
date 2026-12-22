@@ -1,11 +1,11 @@
-# BGM Companion — Release QA v0.7.2
+# BGM Companion — Release QA v1.0.0
 
 **Date:** ___________  
 **Tester:** ___________  
-**Score:** _____ / 900 XP
+**Score:** _____ / 920 XP
 
 > Before you roll the dice: **CI must be green** (`npm test` + `npm run test:e2e`).  
-> Each checkbox = 10 XP. Boss fights = 30 XP each. Full clear = 900 XP + achievement unlocked.
+> Each checkbox = 10 XP. Boss fights = 30 XP each. Full clear = 920 XP + achievement unlocked.
 
 **Shop matching release gate (BGM-1416)**
 
@@ -25,7 +25,7 @@ Run `node scripts/qa-catalog-identity.mjs sample.json` after reviewing the expec
 - [ ] Load unpacked in **Chrome** → popup opens, zero console errors
 - [ ] Load unpacked in **Edge** → popup opens, zero console errors
 - [ ] Extension icon is pinned in the toolbar and shows the BGM logo
-- [ ] `manifest.json` version = **0.7.2** and matches `package.json`
+- [ ] `manifest.json` version = **1.0.0** and matches `package.json`
 - [ ] Zero `console.error` on popup open (check DevTools)
 - [ ] Theme toggle (☽) switches dark ↔ light instantly
 - [ ] Settings (⚙) opens the options page
@@ -136,11 +136,13 @@ Try a second supported shop (your choice):
 - [ ] **Dashboard logged out** — sign-in card with buttons
 - [ ] **Dashboard logged in** — Messages, Matches, Notifications rows with correct counts
 - [ ] Quick links (Home, Collections, Wishlist) open correct BGM pages
-- [ ] More → "Suggest a new shop" → correct URL in new tab
-- [ ] More → "Rate this extension" → Chrome Web Store page
-- [ ] More → "What's new" → changelog opens
-- [ ] More → "Send feedback" → BGM contact URL
-- [ ] Version in More tab = **0.7.2**
+- [ ] More → "Import your plays" → switches to Extract tab & highlights Play history
+- [ ] More → "Suggest a new shop" → BGM contact URL (`[Companion] Site Request`) in new tab
+- [ ] More → "Send feedback" → BGM contact URL (`[Companion] Bug Report`) in new tab
+- [ ] More → "Help & documentation" → GitHub README opens
+- [ ] More → "Settings" → opens extension options page
+- [ ] More → "Privacy" → `PRIVACY.md` opens
+- [ ] Version in More tab = **1.0.0**
 
 **Level 7 complete → unlock: LEVEL 8** 🔓
 
@@ -149,8 +151,10 @@ Try a second supported shop (your choice):
 ## LEVEL 8 · Wishlist Badges + Overlays `[___ / 90 XP]`
 
 - [ ] **Amazon** — badge visible next to wishlisted game on search/listing page
-- [ ] **Philibert product page** — BGM overlay renders with correct game info
+- [ ] **Philibert / Ludiprix / Parkage product page** — BGM overlay renders with correct game info & collection pills
 - [ ] **Philibert non-product page** — no overlay rendered
+- [ ] **Veepee / Privalia catalog** — BGM badge / inline strip renders on board-game sales; zero badges on non-game sales
+- [ ] **Veepee / Privalia product page** (`/product/<sale>/<item>`) — single `#bgm-ct-product-card` between price and add-to-cart, with collection pills and personal rating (no per-image bar)
 - [ ] **BGA game panel** (`boardgamearena.com/gamepanel?game=<slug>`) — BGM overlay renders with correct game info
 - [ ] **BGA non-gamepanel page** — no overlay shown on lobby or other BGA pages
 - [ ] **Coolshop** — badge visible on board-games listing
@@ -168,23 +172,24 @@ Try a second supported shop (your choice):
 
 *You're this close. Don't fumble it.*
 
-- [ ] Extension zip < 10 MB
-- [ ] `manifest.json` version = `package.json` version = **0.7.2**
+- [ ] Extension zip < 10 MB (`npm run package:chrome` → `dist/bgm-companion-chrome-v1.0.0.zip`)
+- [ ] `manifest.json` version = `package.json` version = **1.0.0**
+- [ ] `npm run cws:check` and `npm run manifest:check` and `npm run docs:sites:check` pass
 - [ ] `manifest.json` passes Chrome MV3 validator (`chrome://extensions` shows no warnings)
-- [ ] All declared `permissions` and `host_permissions` are actually used (check manifest vs code)
-- [ ] `PRIVACY.md` accurately reflects all data sent to BGM; no third-party sharing
-- [ ] **French** UI fully translated (all tabs, tooltips, error messages)
-- [ ] **German** spot-check: 10+ strings correct
+- [ ] All 7 declared `permissions` (`activeTab`, `alarms`, `contextMenus`, `cookies`, `notifications`, `storage`, `scripting`) and 48 `host_permissions` are actually used (check manifest vs code)
+- [ ] `PRIVACY.md` accurately reflects all data sent to BGM, permissions, and hosts; no third-party sharing
+- [ ] All 5 locales (`en`, `fr`, `de`, `es`, `it`) verified (`extName` ≤ 45 chars, `extDescription` ≤ 132 chars, key parity)
 - [ ] Bulk-extract flow (paginated shop): progress bar advances, cancel stops crawl
 - [ ] Context menu "Extract from this page" → opens BGM `/extract?url=…`
 
 > **BOSS FIGHT (30 XP)** — Chrome Web Store checklist  
-> - Name ≤ 45 chars  
-> - Short description ≤ 132 chars  
-> - 5 screenshots (1280×800 or 640×400)  
+> - Name ≤ 45 chars (`BGM Companion`, 13 chars)  
+> - Short description ≤ 132 chars (all 5 locales verified)  
+> - Store descriptions prepared (`en`, `fr`, `de`, `es`, `it`)  
+> - 5 screenshots (1280×800)  
 > - Promo tile (440×280)  
-> - Privacy policy URL set  
-> - Permission justifications written  
+> - Privacy policy URL set (`https://github.com/boardgamematcher/bgm-companion-extension/blob/main/PRIVACY.md`)  
+> - Single purpose, Remote Code ("No"), and permission justifications written  
 - [ ] Boss defeated — store listing ready
 
 ---
@@ -209,7 +214,7 @@ Try a second supported shop (your choice):
 - [ ] **Speedrunner** — Complete levels 1–4 in under 20 minutes
 - [ ] **No Bug Left Behind** — Found and reported at least 1 issue
 - [ ] **Polyglot** — Verified French + German + Spanish in one session
-- [ ] **Full Clear** — 900 / 900 XP — you may submit to the Chrome Store
+- [ ] **Full Clear** — 920 / 920 XP — you may submit to the Chrome Store
 
 ---
 

@@ -1,6 +1,6 @@
 # Privacy Policy — BoardGameMatcher Companion
 
-_Last updated: 2026-12-16_
+_Last updated: 2026-12-22_
 
 The BoardGameMatcher Companion browser extension ("the extension") is a companion for [boardgamematcher.com](https://boardgamematcher.com) ("BGM"). This document describes what data the extension reads, what it transmits, what it stores locally, and why each browser permission is requested.
 
@@ -14,32 +14,32 @@ Content scripts run only on explicitly declared supported board game shops and p
 
 | Site | What the extension reads | When |
 | --- | --- | --- |
-| Supported board game shops (62 retail domains) | Product titles, prices, links, and image URLs from the page DOM (or `__NEXT_DATA__` for Next.js shops) | On supported catalog/product pages to display BGM badges/overlays, and when you click **Extract** in the popup |
-| Board Game Arena (`boardgamearena.com`, `en.boardgamearena.com`) | Your play history (table IDs, games, dates, player counts, outcomes), public tournament metadata on group pages, and the `TournoiEnLigneidt` session token cookie required as `X-Request-Token` by BGA's API | Play history only when you click **Import BGA Plays**; tournament sync on BGA `/group*` pages; game info on `/gamepanel*` |
-| BoardGameGeek (`boardgamegeek.com`) | Your logged plays from BGG | Only when you click **Import BGG Plays** |
+| Supported board game shops (62 retail domains) | Product titles, prices, links, image URLs, and player-count / JSON-LD metadata from the page DOM (or `__NEXT_DATA__` / Redux state for Next.js shops such as Veepee and Privalia) | On supported catalog/product pages to display BGM wishlist badges, catalog ratings, or product cards/overlays, and when you click **Extract** in the popup |
+| Board Game Arena (`boardgamearena.com`, `en.boardgamearena.com`) | Your play history (table IDs, games, dates, player counts, outcomes), public tournament metadata on `/group*` pages, game info on `/gamepanel*`, and the `TournoiEnLigneidt` session token cookie required as `X-Request-Token` by BGA's tournament API | Play history only when you click **Import BGA Plays**; tournament sync on BGA `/group*` pages; game info on `/gamepanel*` |
+| BoardGameGeek (`boardgamegeek.com`, `www.boardgamegeek.com`) | Your logged plays from BGG, and the page title on `/boardgame/*` detail pages (to pre-fill popup quick search) | Plays only when you click **Import BGG Plays**; `/boardgame/*` title when you open the popup |
 | Yucata.de (`www.yucata.de`) | Your play history from the Game History page | Only when you click **Import Yucata Plays** |
-| Tabletopia (`tabletopia.com`) | Your play history from Tabletopia | Only when you click **Import Tabletopia Plays** |
-| Ludopedia (`ludopedia.com.br`) | Your logged plays from Ludopedia | Only when you click **Import Ludopedia Plays** |
-| `boardgamematcher.com` | Your existing BGM session cookie (sent automatically by the browser with `credentials: "include"`) and session CSRF token (`/api/csrf`) | On popup open, background notification polling (if enabled), and user-initiated actions |
+| Tabletopia (`tabletopia.com`) | Your finished matches from Tabletopia's API | Only when you click **Import Tabletopia Plays** |
+| Ludopedia (`ludopedia.com.br`, `www.ludopedia.com.br`) | Your logged plays from Ludopedia's API | Only when you click **Import Ludopedia Plays** |
+| `boardgamematcher.com` | Your existing BGM session cookie (sent automatically by the browser with `credentials: "include"`) and session CSRF token (`/api/csrf`) | On popup open, background notification polling (if enabled), in-page overlay/badge resolution, and user-initiated actions |
 
 The extension does **not** read data from any other website.
 
 ## Data the extension transmits
 
-All user-data transmissions go strictly to `https://boardgamematcher.com` (and `https://images.boardgamematcher.com` to fetch game cover images for in-page cards):
+All user-data transmissions go strictly to `https://boardgamematcher.com` (and the service worker fetches game cover images from `https://images.boardgamematcher.com` / BGM game image URLs to inject Base64 cover CSS into in-page cards):
 
 | Endpoint | Payload / Data | Purpose |
 | --- | --- | --- |
 | `POST /api/extract/preview`, `POST /api/extract/extension` | `{ source, url, games[] }` (extracted shop titles/prices/images) | Match shop products against the BGM catalog and open extraction results |
-| `POST /api/plays/batch` | `{ plays[], digital_platform_slug }` (game ID/name, table ID, date, player count, outcome) | Import plays into your BGM play journal (deduplicated by table ID) |
+| `POST /api/plays/bga/batch`, `POST /api/plays/batch` | `{ plays[], digital_platform_slug }` (game ID/name, `bga_table_id` or `external_play_id`, date, player count, outcome) | Import plays into your BGM play journal (deduplicated by table/play ID) |
 | `POST /api/tournaments` | Public BGA tournament metadata (name, game, dates, URL) | Sync public BGA group tournaments to BGM |
-| `GET / POST / DELETE /api/collections/{game_id}[/{type}]`, `GET /api/collections/me`, `GET /api/me/wishlist` | Game ID and collection status (e.g. owned, wishlist, want to play) | Display wishlist badges and manage your BGM collections from the popup or in-page card |
-| `PUT /api/ratings/{game_id}`, `GET /api/ratings/{game_id}/summary` | Numeric rating | Save or display your rating for a game |
-| `PATCH /api/me/preferences` | Selected UI language | Sync your extension display language with your BGM profile |
-| `GET /api/me`, `GET /api/csrf`, `GET /api/games/search`, `GET /api/games/{slug}/my-stats`, `GET /api/plays/summary` | Search query / none | Show login state, game search, and personal play stats |
+| `GET / POST / DELETE /api/collections/{game_id}[/{type}]`, `GET /api/collections/me`, `GET /api/me/wishlist` | Game ID and collection status (e.g. owned, played, wishlist, want to play, want to learn, can teach) | Display wishlist badges and manage your BGM collections from the popup or in-page card |
+| `POST / DELETE /api/ratings/{game_id}`, `GET /api/games/{slug}/my-stats` | Numeric rating (1–5) | Save or display your personal rating and play stats for a game |
+| `POST /api/me/preferences` | Selected UI language | Sync your extension display language with your BGM profile |
+| `GET /api/me`, `GET /api/csrf`, `GET /api/games/search`, `GET /api/plays/summary` | Search query / none | Show login state, game search, and personal play summary |
 | `GET /api/news/latest`, `GET /api/messages/unread-summary`, `GET /api/friends/pending-summary`, `GET /api/matches/new`, `GET /api/notifications/count` | None | Power optional browser notifications and dashboard counters (each toggleable in Settings) |
 
-In addition, the service worker performs a read-only `GET` request (no cookies, no user data) to `https://raw.githubusercontent.com/boardgamematcher/site-profiles/main/profiles.json` every 15 minutes (using ETag revalidation) to keep supported shop selectors up to date.
+In addition, the service worker performs a read-only `GET` request (no cookies, no user data) to `https://raw.githubusercontent.com/boardgamematcher/site-profiles/main/profiles.json` (15-minute cache TTL with ETag revalidation, or on manual refresh in Settings) to keep supported shop selectors up to date.
 
 The session cookie used for BGM requests is the one you already have for `boardgamematcher.com`. The extension does not store, copy, or transmit your cookies to any third party.
 
@@ -49,9 +49,10 @@ Stored in your browser's `chrome.storage.local` and `chrome.storage.session`, ne
 
 - Cached shop profiles and ETag metadata (from `boardgamematcher/site-profiles`)
 - Custom site extraction patterns you create (when Developer Mode is enabled)
-- UI preferences (theme, display language, catalog badge mode, notification toggles)
-- Notification deduplication IDs (last seen news/message/friend-request/match/invite IDs) and cached wishlist / BGA tournament IDs
-- Last extraction summary (domain, count, timestamp) and temporary session caches (pending context-menu search, overlay dismissal flags)
+- UI preferences (theme, display language override, catalog badge/inline display mode, developer mode, notification toggles, selected collection chips)
+- Notification deduplication IDs (last seen news/message/friend-request/match IDs) and unread message count/senders summary
+- Cached wishlist, synced BGA tournament IDs, and weekly-cached BGA game-list map
+- Last extraction summary (domain, count, timestamp) and temporary session caches (pending context-menu search, options scroll target, pending notification click URLs, 24h overlay game-lookup cache, overlay dismissal flags)
 
 ## What the extension does **not** do
 
@@ -64,14 +65,14 @@ Stored in your browser's `chrome.storage.local` and `chrome.storage.session`, ne
 
 | Manifest permission | Why it is needed |
 | --- | --- |
-| `activeTab` | Read the current tab's URL and page content when you click the extension icon or context menu |
-| `alarms` | Schedule lightweight background polling for optional BGM notifications (messages, friend requests, matches, news) and profile cache refresh |
-| `contextMenus` | Add right-click shortcuts ("Extract Board Games from this page/link/selection", "Search on BoardGameMatcher") |
-| `cookies` | Read BGA's `TournoiEnLigneidt` session cookie on `boardgamearena.com` so the extension can echo it as the `X-Request-Token` header required by BGA's own API |
+| `activeTab` | Read the current tab's URL and page metadata when you click the extension icon or trigger a context-menu action |
+| `alarms` | Schedule lightweight background polling for optional BGM notifications (messages, friend requests, matches, news) |
+| `contextMenus` | Add right-click shortcuts ("Extract Board Games from this page/link/URL", "Search on BoardGameMatcher", "Find in BGM extension") |
+| `cookies` | Read BGA's `TournoiEnLigneidt` session cookie on `boardgamearena.com` so the service worker can echo it as the `X-Request-Token` header required by BGA's own tournament API |
 | `notifications` | Display optional browser notifications for new BGM messages, friend requests, player matches, and announcements (all configurable in Settings) |
-| `storage` | Persist local preferences, cached site profiles, custom patterns, and notification state |
-| `scripting` | Inject extraction scripts on user action and inject Base64 cover CSS into in-page BGM cards so covers render cleanly despite strict shop CSP headers |
-| `host_permissions` (`boardgamematcher.com`, `images.boardgamematcher.com`, `boardgamearena.com`, `tabletopia.com`, `ludopedia.com.br`, and supported board game shops) | Allow the service worker and content scripts to call BGM APIs with your session, fetch game covers, import plays from supported platforms, and render in-page BGM cards on supported board game shops |
+| `storage` | Persist local preferences, cached site profiles, custom patterns, and notification/sync state in `chrome.storage.local` and `chrome.storage.session` |
+| `scripting` | Inject extraction/pagination scripts and fallback play-import scrapers on user action (`executeScript`), read game titles on BGG `/boardgame/*` pages, and inject Base64 cover CSS (`insertCSS`) into in-page BGM cards so covers render cleanly despite strict shop CSP headers |
+| `host_permissions` (48 patterns) | Allow the service worker and content scripts to call BGM APIs and fetch cover images (`boardgamematcher.com`, `images.boardgamematcher.com`), read play/tournament APIs on supported play platforms (`boardgamearena.com`, `en.boardgamearena.com`, `tabletopia.com`, `ludopedia.com.br`, `www.ludopedia.com.br`), and inject CSP-safe Base64 cover CSS via `chrome.scripting.insertCSS` on the 25 retail domains with catalog badges or product overlays (`board-game.co.uk`, `boardgamebliss.com`, `espritjeu.com`, `gamenerdz.com`, `gamersdream.shop`, `knapix.com`, `kutami.de`, `le-passe-temps.com`, `lepion.com`, `ludiprix.fr`, `ludisphere.fr`, `miniaturemarket.com`, `parkage.com`, `philibertnet.com`, `*.privalia.com`, `spiele-offensive.de`, `spieletaxi.de`, and `*.veepee.{at,be,de,es,fr,it,lu,nl}`) |
 
 ## Contact
 
