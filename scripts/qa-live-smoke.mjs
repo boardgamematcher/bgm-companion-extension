@@ -124,7 +124,7 @@ async function main() {
       const paths = ['/companion', '/fr/companion', '/help/import-bga-plays', '/fr/help/import-bga-plays'];
       const statuses = [];
       // Exercise document navigation in Chromium, isolated from the extension's API checks.
-      const monitor = await ctx.browser().newContext({ userAgent: 'BGM-E2E-Monitor/1.0' });
+      const monitor = await ctx.browser().newContext({ userAgent: `${USER_AGENT} BGM-E2E-Monitor` });
       try {
         const page = await monitor.newPage();
         for (const path of paths) {
