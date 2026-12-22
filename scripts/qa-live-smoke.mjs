@@ -123,14 +123,24 @@ async function main() {
     await runCheck('Public /companion & /help/import-bga-plays (en + fr)', async () => {
       const paths = ['/companion', '/fr/companion', '/help/import-bga-plays', '/fr/help/import-bga-plays'];
       const statuses = [];
-      for (const p of paths) {
-        const res = await ctx.request.get(`${BGM_BASE}${p}`, {
-          headers: { 'User-Agent': 'BGM-E2E-Monitor/1.0' },
-        });
-        statuses.push(`${p}=${res.status()}`);
-        if (res.status() !== 200) {
-          throw new Error(`${p} returned HTTP ${res.status()}`);
+      // Exercise document navigation in Chromium, isolated from the extension's API checks.
+      const monitor = await ctx.browser().newContext({ userAgent: 'BGM-E2E-Monitor/1.0' });
+      try {
+        const page = await monitor.newPage();
+        for (const path of paths) {
+          const res = await page.goto(BGM_BASE + path, { waitUntil: 'domcontentloaded' });
+          if (!res) throw new Error(`${path} returned no document`);
+          const headers = res.headers();
+          if (res.status() !== 200 || headers['cf-mitigated']) {
+            throw new Error(
+              `${path} returned HTTP ${res.status()} (cf-mitigated=${headers['cf-mitigated'] || 'none'}, cf-ray=${headers['cf-ray'] || 'none'})`
+            );
+          }
+          await page.locator('h1').first().waitFor({ state: 'visible', timeout: 5000 });
+          statuses.push(`${path}=${res.status()}`);
         }
+      } finally {
+        await monitor.close();
       }
       return statuses.join(', ');
     });
