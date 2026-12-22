@@ -2,15 +2,57 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
-    <title>Acheter Catan - Jeu de société - Asmodee</title>
-    <meta property="og:title" content="Acheter Catan - Jeu de société - Asmodee" />
+    <title>Acheter Catan - Asmodee - Jeux de société</title>
+    <meta property="og:title" content="Acheter Catan - Asmodee - Jeux de société" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": "Catan",
+        "offers": {
+          "@type": "Offer",
+          "price": "29.90",
+          "priceCurrency": "EUR"
+        }
+      }
+    </script>
   </head>
-  <body>
-    <div id="center_column">
-      <h1 id="product_name">Catan</h1>
-      <div id="bigpic"><img src="/img/catan.jpg" alt="Catan" /></div>
-      <div id="our_price_display">29,90 €</div>
+  <body id="product">
+    <nav class="breadcrumb">
+      <a href="/fr/">Accueil</a>
+      <a href="/fr/50-jeux-de-societe">Jeux de société</a>
+    </nav>
+    <main>
+      <h1 class="text-specific-large product-title" id="product-title">Catan</h1>
+      <span class="product-top-features__item-label">3 à 4 joueurs</span>
+      <div class="product-image__main rounded-lg overflow-hidden" id="cover">
+        <div class="product-image__labels">
+          <div class="product-image__label-language">
+            <img class="img-fluid" width="22" height="16" src="/build/assets/fr-DKb8xZRO.svg" alt="" />
+          </div>
+        </div>
+        <div class="swiper swiper-container" id="swiper-product-main">
+          <div class="swiper-wrapper">
+            <div class="swiper-slide">
+              <div class="product-image__item">
+                <img
+                  class="img-fluid"
+                  src="https://cdn1.philibertnet.com/12345-thickbox_default/catan.jpg"
+                  alt="Catan"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="price-container" class="product-prices pt-2">
+        <div class="product-prices__inner">
+          <p class="price text-specific-large color-primary-dark">
+            <span class="position-relative">29,90€</span>
+          </p>
+        </div>
+      </div>
       <p>The classic strategy game of trading and building.</p>
-    </div>
+    </main>
   </body>
 </html>

@@ -359,6 +359,22 @@ describe('game-overlay declarative product_overlay profile resolution', () => {
     ogDoc.head.appendChild(meta);
     expect(extractTitleFromProfile(ogDoc, philibertProfile)).toBe('Terraforming Mars');
 
+    for (const [ogContent, expected] of [
+      ['Acheter Le Dilemme de la Reine - Iello - Jeux de société', 'Le Dilemme de la Reine'],
+      [
+        'Acheter Ticket to Ride - Europe - Days of Wonder - Jeux de société',
+        'Ticket to Ride - Europe',
+      ],
+      ['Buy Cozy Stickerville - Unexpected Games - Board games', 'Cozy Stickerville'],
+    ]) {
+      const og2026Doc = buildDoc('');
+      const meta2026 = og2026Doc.createElement('meta');
+      meta2026.setAttribute('property', 'og:title');
+      meta2026.setAttribute('content', ogContent);
+      og2026Doc.head.appendChild(meta2026);
+      expect(extractTitleFromProfile(og2026Doc, philibertProfile)).toBe(expected);
+    }
+
     expect(extractTitleFromProfile(buildDoc('<h1>Cascadia</h1>'), philibertProfile)).toBe(
       'Cascadia'
     );

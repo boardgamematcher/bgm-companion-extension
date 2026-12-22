@@ -47,26 +47,16 @@ function cleanText(raw, config) {
   return text.trim();
 }
 
-function extractJsonLdTitle(rootDoc, selector = 'script[type="application/ld+json"]') {
-  for (const el of rootDoc.querySelectorAll(selector)) {
-    try {
-      const data = JSON.parse(el.textContent);
-      const nodes = Array.isArray(data)
-        ? data
-        : Array.isArray(data?.['@graph'])
-          ? data['@graph']
-          : [data];
-      for (const item of nodes) {
-        if ((item?.['@type'] === 'Product' || item?.['@type'] === 'Game') && item.name) {
-          const name = String(item.name).trim();
-          if (name) return name;
-        }
-      }
-    } catch (_) {
-      // skip malformed JSON-LD blocks
-    }
+function getOverlayProfileExtractor() {
+  if (typeof ProfileExtractor !== 'undefined') return ProfileExtractor;
+  if (typeof module !== 'undefined' && typeof module.require === 'function') {
+    return module.require('../lib/profile-extractor.js');
   }
   return null;
+}
+
+function extractJsonLdTitle(rootDoc, selector = 'script[type="application/ld+json"]') {
+  return getOverlayProfileExtractor()?.extractJsonLdTitle(rootDoc, selector) ?? null;
 }
 
 function extractFallbackTitle(rootDoc, fallback) {
