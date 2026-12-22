@@ -937,7 +937,7 @@
     "message": "Découvrez quels jeux sur cette page sont nouveaux dans votre collection"
   },
   "popupShopSigninLead": {
-    "message": "Connectez-vous pour les comparer à votre collection"
+    "message": "Connectez-vous pour voir votre collection, vos notes personnelles et votre liste de souhaits"
   },
   "popupShopWishlistPlural": {
     "message": "$count$ jeux de votre liste sur cette page",
@@ -1218,5 +1218,41 @@
   },
   "overlayErrGeneric": {
     "message": "Impossible de charger la fiche du jeu"
+  },
+  "popupSigninCalloutTitle": {
+    "message": "Connectez-vous pour personnaliser vos badges"
+  },
+  "popupSigninCalloutBody": {
+    "message": "Retrouvez votre collection, votre liste de souhaits et vos notes personnelles directement sur les badges en boutique."
+  },
+  "popupGamesSigninLead": {
+    "message": "Connectez-vous pour enregistrer des jeux, les noter et profiter des badges en boutique."
+  },
+  "popupDisplayModeTitle": {
+    "message": "Affichage en boutique"
+  },
+  "popupDisplayModeBadgeSub": {
+    "message": "Badge BGM (détails au survol)"
+  },
+  "popupDisplayModeInlineSub": {
+    "message": "Note et lien « Voir + » sous l’image"
+  },
+  "popupDisplayModeBadgeBtn": {
+    "message": "Badge"
+  },
+  "popupDisplayModeInlineBtn": {
+    "message": "Barre inline"
+  },
+  "popupDisplayModeHint": {
+    "message": "Astuce : choisissez à tout moment entre un badge discret au survol ou une barre de note sous chaque jeu."
+  },
+  "popupDisplayModeHintDismiss": {
+    "message": "Compris"
+  },
+  "tooltipSwitchToInline": {
+    "message": "Passer en barre inline"
+  },
+  "tooltipDisplaySettings": {
+    "message": "Paramètres d’affichage"
   }
 }

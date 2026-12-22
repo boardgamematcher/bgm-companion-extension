@@ -101,6 +101,63 @@
       }
     }
 
+    function renderDisplayMode(mode) {
+      if (!doc) return;
+      const isInline = mode === 'inline';
+      const badgeBtn = doc.getElementById('display-mode-badge');
+      const inlineBtn = doc.getElementById('display-mode-inline');
+      const subEl = doc.getElementById('display-mode-sub');
+
+      if (badgeBtn) {
+        badgeBtn.classList.toggle('active', !isInline);
+        badgeBtn.setAttribute('aria-pressed', String(!isInline));
+      }
+      if (inlineBtn) {
+        inlineBtn.classList.toggle('active', isInline);
+        inlineBtn.setAttribute('aria-pressed', String(isInline));
+      }
+      if (subEl) {
+        const key = isInline ? 'popupDisplayModeInlineSub' : 'popupDisplayModeBadgeSub';
+        const fallback = isInline
+          ? 'Rating and "See more" bar under covers'
+          : 'BGM badge (details on hover)';
+        subEl.setAttribute('data-i18n', key);
+        subEl.textContent = t(key, [], fallback);
+      }
+    }
+
+    async function loadDisplayMode() {
+      const data = await helpers.storageGet(storageLocal, [
+        'catalogDisplayMode',
+        'bgmDisplayModeHintDismissed',
+      ]);
+      const mode = data?.catalogDisplayMode === 'inline' ? 'inline' : 'badge';
+      renderDisplayMode(mode);
+      const hintEl = doc?.getElementById('display-mode-hint');
+      if (hintEl) {
+        hintEl.style.display = data?.bgmDisplayModeHintDismissed ? 'none' : '';
+      }
+      return mode;
+    }
+
+    function setDisplayMode(mode) {
+      const nextMode = mode === 'inline' ? 'inline' : 'badge';
+      helpers.storageSet(storageLocal, {
+        catalogDisplayMode: nextMode,
+        bgmDisplayModeHintDismissed: true,
+      });
+      renderDisplayMode(nextMode);
+      const hintEl = doc?.getElementById('display-mode-hint');
+      if (hintEl) hintEl.style.display = 'none';
+      return nextMode;
+    }
+
+    function dismissDisplayModeHint() {
+      helpers.storageSet(storageLocal, { bgmDisplayModeHintDismissed: true });
+      const hintEl = doc?.getElementById('display-mode-hint');
+      if (hintEl) hintEl.style.display = 'none';
+    }
+
     async function loadTheme() {
       const data = await helpers.storageGet(storageLocal, 'theme');
       const theme = data?.theme || 'dark';
@@ -350,7 +407,9 @@
     function applyLoggedInUi(user) {
       if (!doc) return;
       renderAvatar(user);
+      const signinCard = doc.getElementById('extract-signin-card');
       const bgaTeaserRow = doc.getElementById('bgaTeaserRow');
+      if (signinCard) signinCard.style.display = 'none';
       if (bgaTeaserRow) bgaTeaserRow.style.display = 'none';
       loadBgaStats(user);
       loadMsgBanner();
@@ -361,12 +420,14 @@
       if (doc) {
         const avatar = doc.getElementById('user-avatar');
         const banner = doc.getElementById('msg-banner');
+        const signinCard = doc.getElementById('extract-signin-card');
         const bgaTeaserRow = doc.getElementById('bgaTeaserRow');
         const bgaStatsRow = doc.getElementById('bgaStatsRow');
         const dashOut = doc.getElementById('dash-logged-out');
         const dashIn = doc.getElementById('dash-logged-in');
         if (avatar) avatar.style.display = 'none';
         if (banner) banner.style.display = 'none';
+        if (signinCard) signinCard.style.display = '';
         if (bgaTeaserRow) bgaTeaserRow.style.display = '';
         if (bgaStatsRow) bgaStatsRow.style.display = 'none';
         if (dashOut) dashOut.style.display = '';
@@ -463,17 +524,22 @@
       if (initialized) return;
       initialized = true;
       loadTheme();
+      loadDisplayMode();
       renderManifestVersion();
 
       if (doc) {
         bind(doc.getElementById('settings-btn'), 'click', handleSettings);
         bind(doc.getElementById('settings-more-btn'), 'click', handleSettings);
         bind(doc.getElementById('theme-toggle-btn'), 'click', toggleTheme);
+        bind(doc.getElementById('display-mode-badge'), 'click', () => setDisplayMode('badge'));
+        bind(doc.getElementById('display-mode-inline'), 'click', () => setDisplayMode('inline'));
+        bind(doc.getElementById('display-mode-hint-dismiss'), 'click', dismissDisplayModeHint);
         bind(doc.getElementById('user-avatar'), 'click', handleAvatarClick);
 
         for (const id of [
           'login-btn',
           'shop-signin-btn',
+          'extract-signin-btn',
           'bgaTeaserSignin',
           'dash-signin-btn',
           'wl-strip-signin',
@@ -484,6 +550,7 @@
         for (const id of [
           'signup-link',
           'shop-signup-link',
+          'extract-signup-link',
           'dash-signup-link',
           'wl-strip-signup',
         ]) {

@@ -886,7 +886,7 @@ a:focus-visible,
 
 .wl-login-strip {
   margin-top: 10px;
-  padding: 7px 10px;
+  padding: 9px 10px;
   background: var(--amber-glow);
   border: 1px solid var(--amber-dim);
   border-radius: var(--radius);
@@ -894,6 +894,13 @@ a:focus-visible,
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 10px;
+}
+
+.wl-strip-lead {
+  width: 100%;
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.4;
 }
 
 .wl-strip-signin {
@@ -1270,6 +1277,47 @@ a:focus-visible,
   display: block;
 }
 
+/* ── Extract tab — signed-out onboarding callout ── */
+.signin-callout {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--amber-dim);
+  background: var(--amber-glow);
+}
+
+.signin-callout-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-bottom: 3px;
+}
+
+.signin-callout-body {
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  margin-bottom: 9px;
+}
+
+.signin-callout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.signin-callout-signup {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--amber);
+  text-decoration: none;
+}
+
+.signin-callout-signup:hover {
+  color: var(--amber-bright);
+}
+
 /* ── Extract tab — action strips ── */
 .ext-strips {
   display: flex;
@@ -1293,6 +1341,81 @@ a:focus-visible,
   opacity: 1;
   border-color: var(--amber-dim);
   background: var(--amber-glow);
+}
+
+.ext-display-strip {
+  opacity: 1;
+}
+
+.display-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius);
+  padding: 2px;
+  gap: 2px;
+}
+
+.display-mode-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: calc(var(--radius) - 1px);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--transition-fast);
+}
+
+.display-mode-btn:hover {
+  color: var(--text-primary);
+}
+
+.display-mode-btn.active {
+  background: var(--amber);
+  color: var(--amber-on-btn);
+}
+
+.display-mode-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  background: var(--amber-glow);
+  border: 1px solid var(--amber-dim);
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.display-mode-hint-text {
+  flex: 1;
+}
+
+.display-mode-hint-dismiss {
+  flex-shrink: 0;
+  background: transparent;
+  border: 1px solid var(--amber-dim);
+  color: var(--amber);
+  border-radius: var(--radius);
+  padding: 2px 7px;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.display-mode-hint-dismiss:hover {
+  background: var(--amber);
+  color: var(--amber-on-btn);
 }
 
 .ext-strip-icon {

@@ -802,7 +802,7 @@
     "description": "Lead text on the shop card (logged-in state)."
   },
   "popupShopSigninLead": {
-    "message": "Sign in to match them against your collection",
+    "message": "Sign in to see your collection, personal ratings, and wishlist matches",
     "description": "Lead text on the shop card (logged-out state)."
   },
   "popupShopWishlistSingular": {
@@ -1424,5 +1424,53 @@
   },
   "overlayErrGeneric": {
     "message": "Could not load game details"
+  },
+  "popupSigninCalloutTitle": {
+    "message": "Sign in to unlock personal badges",
+    "description": "Heading on the signed-out onboarding card at the top of the Extract tab."
+  },
+  "popupSigninCalloutBody": {
+    "message": "See your collection, wishlist, and personal ratings directly on shop badges and overlays.",
+    "description": "Body copy explaining why signing in makes shop badges useful."
+  },
+  "popupGamesSigninLead": {
+    "message": "Sign in to save games to your collection, rate games, and unlock personal shop badges.",
+    "description": "Lead copy inside the Games tab signed-out strip."
+  },
+  "popupDisplayModeTitle": {
+    "message": "Shop cards display",
+    "description": "Label for the shop catalog display mode toggle in the popup."
+  },
+  "popupDisplayModeBadgeSub": {
+    "message": "BGM badge (details on hover)",
+    "description": "Subtitle when catalog display mode is set to badge."
+  },
+  "popupDisplayModeInlineSub": {
+    "message": "Rating and \"See more\" bar under covers",
+    "description": "Subtitle when catalog display mode is set to inline."
+  },
+  "popupDisplayModeBadgeBtn": {
+    "message": "Badge",
+    "description": "Segmented button label for badge display mode."
+  },
+  "popupDisplayModeInlineBtn": {
+    "message": "Inline bar",
+    "description": "Segmented button label for inline bar display mode."
+  },
+  "popupDisplayModeHint": {
+    "message": "Tip: switch between a compact hover badge or an inline rating bar on shop cards anytime.",
+    "description": "First-use hint explaining the badge vs inline bar setting."
+  },
+  "popupDisplayModeHintDismiss": {
+    "message": "Got it",
+    "description": "Dismiss button label for the first-use display mode hint."
+  },
+  "tooltipSwitchToInline": {
+    "message": "Switch to inline bar",
+    "description": "Action link in the catalog badge hover tooltip to switch to inline bar display mode."
+  },
+  "tooltipDisplaySettings": {
+    "message": "Display settings",
+    "description": "Accessible label for the settings gear icon in the catalog badge hover tooltip."
   }
 }

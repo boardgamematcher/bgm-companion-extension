@@ -6,7 +6,13 @@
 //    game known to BoardGameMatcher.
 
 (async function bgmCatalogBadges() {
-  if (typeof chrome === 'undefined' || !chrome.runtime) return;
+  if (
+    typeof chrome === 'undefined' ||
+    !chrome.runtime ||
+    (typeof module !== 'undefined' && module.exports)
+  ) {
+    return;
+  }
   await BgmClient.getBaseUrl().catch(() => {});
 
   // Get the matched pattern (for name cleanup config)
@@ -223,16 +229,37 @@ function esc(s) {
 
 // ── Tooltip ────────────────────────────────────────────────────────────────
 
-function createTooltip() {
+function createTooltip({ showDisplayModeControl = false } = {}) {
   const el = document.createElement('div');
   el.id = 'bgm-cat-tooltip';
   el.className = 'bgm-ct-hidden';
+  const settingsLabel = esc(msg('tooltipDisplaySettings', 'Display settings'));
+  const footerHtml = showDisplayModeControl
+    ? `
+    <div class="bgm-ct-footer">
+      <button type="button" class="bgm-ct-mode-btn">
+        ${esc(msg('tooltipSwitchToInline', 'Switch to inline bar'))}
+      </button>
+      <button
+        type="button"
+        class="bgm-ct-settings-btn"
+        title="${settingsLabel}"
+        aria-label="${settingsLabel}"
+      >
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+      </button>
+    </div>`
+    : '';
   el.innerHTML = `
     <div class="bgm-ct-header">
       <div class="bgm-ct-logo">BGM</div>
       <span class="bgm-ct-brand">BoardGameMatcher</span>
     </div>
     <div class="bgm-ct-body"></div>
+    ${footerHtml}
   `;
   return el;
 }
@@ -284,10 +311,12 @@ function renderGame(tooltip, { game, collectionTypes, userRating, coverInjected,
 // ── Display mode ───────────────────────────────────────────────────────────
 
 // 'badge' (default): BGM pill with a hover tooltip. 'inline': the BGM rating
-// shown on the card with a "See more" link. Set in the options page.
-async function readDisplayMode() {
+// shown on the card with a "See more" link. Set in the popup or options page.
+async function readDisplayMode(
+  storageLocal = typeof chrome !== 'undefined' ? chrome.storage?.local : null
+) {
   try {
-    const { catalogDisplayMode } = await chrome.storage.local.get('catalogDisplayMode');
+    const { catalogDisplayMode } = (await storageLocal?.get?.('catalogDisplayMode')) || {};
     return catalogDisplayMode === 'inline' ? 'inline' : 'badge';
   } catch {
     return 'badge';
@@ -295,7 +324,7 @@ async function readDisplayMode() {
 }
 
 function msg(key, fallback) {
-  return chrome.i18n?.getMessage(key) || fallback;
+  return (typeof chrome !== 'undefined' && chrome.i18n?.getMessage(key)) || fallback;
 }
 
 // Rating strip shown right under the card image.
@@ -427,11 +456,23 @@ async function syncProductCard() {
 }
 
 // getTargets() returns (or resolves to) [{ img, name }] for the images to badge.
-function injectBadges(getTargets) {
-  const tooltip = createTooltip();
+function injectBadges(getTargets, deps = {}) {
+  const storageLocal =
+    deps.storageLocal ?? (typeof chrome !== 'undefined' ? chrome.storage?.local : null);
+  const storageChanged =
+    deps.storageChanged ?? (typeof chrome !== 'undefined' ? chrome.storage?.onChanged : null);
+  const sendMessage =
+    deps.sendMessage ??
+    ((payload) =>
+      typeof chrome !== 'undefined' && chrome.runtime?.sendMessage
+        ? chrome.runtime.sendMessage(payload)
+        : Promise.resolve(null));
+
+  const tooltip = createTooltip({ showDisplayModeControl: true });
   document.body.appendChild(tooltip);
   let hideTimer = null;
   let currentGame = null;
+  let activeMode = null;
 
   function keepTooltip() {
     clearTimeout(hideTimer);
@@ -446,6 +487,34 @@ function injectBadges(getTargets) {
   tooltip.addEventListener('mouseenter', keepTooltip);
   tooltip.addEventListener('mouseleave', scheduleHide);
 
+  function resetBadgedElements() {
+    clearTimeout(hideTimer);
+    tooltip.classList.add('bgm-ct-hidden');
+    currentGame = null;
+    document.querySelectorAll('.bgm-cat-badge, .bgm-cat-inline').forEach((el) => el.remove());
+    document.querySelectorAll('[data-bgm-badged]').forEach((img) => {
+      delete img.dataset.bgmBadged;
+    });
+  }
+
+  tooltip.querySelector('.bgm-ct-mode-btn')?.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    await Promise.resolve(
+      storageLocal?.set?.({ catalogDisplayMode: 'inline', bgmDisplayModeHintDismissed: true })
+    ).catch(() => {});
+    if (activeMode !== 'inline') {
+      resetBadgedElements();
+      scanAndBadge();
+    }
+  });
+
+  tooltip.querySelector('.bgm-ct-settings-btn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    Promise.resolve(sendMessage({ action: 'openOptions', scrollTo: 'catalog-display-mode' })).catch(
+      () => {}
+    );
+  });
+
   function showFor(badge, gameName) {
     keepTooltip();
     tooltip.classList.remove('bgm-ct-hidden');
@@ -455,12 +524,13 @@ function injectBadges(getTargets) {
     currentGame = gameName;
     setLoading(tooltip);
 
-    chrome.runtime
-      .sendMessage({
+    Promise.resolve(
+      sendMessage({
         action: 'resolveGameOverlay',
         title: searchTitles.get(gameName) || gameName,
         catalog: true,
       })
+    )
       .then((res) => {
         if (currentGame !== gameName) return;
         if (!res?.game) {
@@ -476,7 +546,11 @@ function injectBadges(getTargets) {
   }
 
   async function scanOnce() {
-    const mode = await readDisplayMode();
+    const mode = await readDisplayMode(storageLocal);
+    if (activeMode !== null && activeMode !== mode) {
+      resetBadgedElements();
+    }
+    activeMode = mode;
     const targets = await getTargets();
     // Sources that list every image (Veepee) carry no game data; the inline
     // rating needs it, so resolve those titles here.
@@ -533,10 +607,26 @@ function injectBadges(getTargets) {
 
   scanAndBadge();
 
+  storageChanged?.addListener?.((changes, area) => {
+    if (area !== 'local' || !changes.catalogDisplayMode) return;
+    const nextMode = changes.catalogDisplayMode.newValue === 'inline' ? 'inline' : 'badge';
+    if (nextMode === activeMode) return;
+    resetBadgedElements();
+    scanAndBadge();
+  });
+
   // Re-scan on DOM changes (lazy loading, SPA navigation within catalog)
   let scanTimer;
   new MutationObserver(() => {
     clearTimeout(scanTimer);
     scanTimer = setTimeout(scanAndBadge, 200);
   }).observe(document.body, { childList: true, subtree: true });
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    createTooltip,
+    injectBadges,
+    readDisplayMode,
+  };
 }

@@ -147,6 +147,34 @@
         <div id="tab-panes">
           <!-- ══ EXTRACT TAB ══ -->
           <div id="tab-extract" class="tab-pane active">
+            <!-- Signed-out onboarding invitation (hidden when signed in) -->
+            <div id="extract-signin-card" class="signin-callout" style="display: none">
+              <div class="signin-callout-title" data-i18n="popupSigninCalloutTitle">
+                Sign in to unlock personal badges
+              </div>
+              <p class="signin-callout-body" data-i18n="popupSigninCalloutBody">
+                See your collection, wishlist, and personal ratings directly on shop badges and
+                overlays.
+              </p>
+              <div class="signin-callout-actions">
+                <button
+                  type="button"
+                  class="btn-primary btn-sm"
+                  id="extract-signin-btn"
+                  data-i18n="popupLoginButton"
+                >
+                  Sign in to BoardGameMatcher
+                </button>
+                <a
+                  class="signin-callout-signup"
+                  id="extract-signup-link"
+                  href="#"
+                  data-i18n="popupLoginSignup"
+                  >Create a free account &rarr;</a
+                >
+              </div>
+            </div>
+
             <div class="ext-strips">
               <!-- Strip 1: Shop scanner -->
               <div class="ext-strip" id="strip-shop">
@@ -201,7 +229,79 @@
               <p class="card-sub" id="shop-wishlist-count" style="display: none"></p>
               <p class="card-sub" id="shop-last-extraction" style="display: none"></p>
 
-              <!-- Strip 2: Play history -->
+              <!-- Strip 2: Shop cards display mode + first-use hint -->
+              <div class="ext-strip ext-display-strip" id="strip-display-mode">
+                <div class="ext-strip-icon" aria-hidden="true">
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </div>
+                <div class="ext-strip-body">
+                  <div class="ext-strip-title" data-i18n="popupDisplayModeTitle">
+                    Shop cards display
+                  </div>
+                  <div
+                    class="ext-strip-sub"
+                    id="display-mode-sub"
+                    data-i18n="popupDisplayModeBadgeSub"
+                  >
+                    BGM badge (details on hover)
+                  </div>
+                </div>
+                <div
+                  class="display-mode-toggle"
+                  role="group"
+                  data-i18n-aria-label="popupDisplayModeTitle"
+                  aria-label="Shop cards display"
+                >
+                  <button
+                    type="button"
+                    class="display-mode-btn active"
+                    id="display-mode-badge"
+                    data-mode="badge"
+                    aria-pressed="true"
+                    data-i18n="popupDisplayModeBadgeBtn"
+                  >
+                    Badge
+                  </button>
+                  <button
+                    type="button"
+                    class="display-mode-btn"
+                    id="display-mode-inline"
+                    data-mode="inline"
+                    aria-pressed="false"
+                    data-i18n="popupDisplayModeInlineBtn"
+                  >
+                    Inline bar
+                  </button>
+                </div>
+              </div>
+              <div id="display-mode-hint" class="display-mode-hint" style="display: none">
+                <span class="display-mode-hint-text" data-i18n="popupDisplayModeHint">
+                  Tip: switch between a compact hover badge or an inline rating bar on shop cards
+                  anytime.
+                </span>
+                <button
+                  type="button"
+                  class="display-mode-hint-dismiss"
+                  id="display-mode-hint-dismiss"
+                  data-i18n="popupDisplayModeHintDismiss"
+                >
+                  Got it
+                </button>
+              </div>
+
+              <!-- Strip 3: Play history -->
               <div class="ext-strip" id="strip-play">
                 <div class="ext-strip-icon">
                   <svg
@@ -565,6 +665,10 @@
 
               <!-- Logged-out teaser strip (hidden when signed in) -->
               <div class="wl-login-strip" id="wl-login-strip" style="display: none">
+                <p class="wl-strip-lead" data-i18n="popupGamesSigninLead">
+                  Sign in to save games to your collection, rate games, and unlock personal shop
+                  badges.
+                </p>
                 <button class="wl-strip-signin" id="wl-strip-signin" data-i18n="popupLoginButton">
                   Sign in
                 </button>

@@ -928,7 +928,7 @@
     "message": "Scopri quali giochi in questa pagina sono nuovi per la tua collezione"
   },
   "popupShopSigninLead": {
-    "message": "Accedi per confrontarli con la tua collezione"
+    "message": "Accedi per vedere la tua collezione, i tuoi voti personali e la lista dei desideri"
   },
   "popupShopWishlistPlural": {
     "message": "$count$ giochi dalla tua lista dei desideri in questa pagina",
@@ -1218,5 +1218,41 @@
   },
   "overlayErrGeneric": {
     "message": "Impossibile caricare i dettagli del gioco"
+  },
+  "popupSigninCalloutTitle": {
+    "message": "Accedi per sbloccare i badge personali"
+  },
+  "popupSigninCalloutBody": {
+    "message": "Vedi la tua collezione, la lista dei desideri e i tuoi voti personali direttamente sui badge nei negozi."
+  },
+  "popupGamesSigninLead": {
+    "message": "Accedi per salvare giochi, votarli e personalizzare i badge nei negozi."
+  },
+  "popupDisplayModeTitle": {
+    "message": "Visualizzazione negozi"
+  },
+  "popupDisplayModeBadgeSub": {
+    "message": "Badge BGM (dettagli al passaggio)"
+  },
+  "popupDisplayModeInlineSub": {
+    "message": "Voto e link sotto la copertina"
+  },
+  "popupDisplayModeBadgeBtn": {
+    "message": "Badge"
+  },
+  "popupDisplayModeInlineBtn": {
+    "message": "Barra inline"
+  },
+  "popupDisplayModeHint": {
+    "message": "Suggerimento: scegli in qualsiasi momento tra badge compatto o barra inline con il voto."
+  },
+  "popupDisplayModeHintDismiss": {
+    "message": "Capito"
+  },
+  "tooltipSwitchToInline": {
+    "message": "Passa alla barra inline"
+  },
+  "tooltipDisplaySettings": {
+    "message": "Impostazioni di visualizzazione"
   }
 }

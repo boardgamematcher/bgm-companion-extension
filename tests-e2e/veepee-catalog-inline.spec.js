@@ -166,3 +166,48 @@ test('Veepee catalog: badges translated title via matched_name (6 qui prend ! An
   );
   await expect(page.locator('[data-testid="card-ultrapro"] .bgm-cat-inline')).toHaveCount(0);
 });
+
+test('Veepee catalog, badge mode: hovering badge opens tooltip with inline-mode switch and settings link', async ({
+  context,
+}) => {
+  await serveFixture(context, CATALOG_URL, 'shops/veepee-catalog.html');
+  await mockJson(context, 'https://boardgamematcher.com/api/games/search**', {
+    games: [{ id: 9, name: 'Line-it', slug: 'line-it', display_rating: 3.0, users_rated: 800 }],
+  });
+  await mockJson(context, 'https://boardgamematcher.com/api/collections/9', {
+    collection_types: [],
+  });
+
+  let [worker] = context.serviceWorkers();
+  if (!worker) worker = await context.waitForEvent('serviceworker');
+  await worker.evaluate(() => chrome.storage.local.set({ catalogDisplayMode: 'badge' }));
+
+  const page = await context.newPage();
+  await page.goto(CATALOG_URL);
+
+  const badge = page.locator('.bgm-cat-badge').first();
+  await expect(badge).toBeVisible({ timeout: 8000 });
+  await badge.hover();
+
+  const tooltip = page.locator('#bgm-cat-tooltip');
+  await expect(tooltip).not.toHaveClass(/bgm-ct-hidden/, { timeout: 5000 });
+  const modeBtn = tooltip.locator('.bgm-ct-mode-btn');
+  const settingsBtn = tooltip.locator('.bgm-ct-settings-btn');
+  await expect(modeBtn).toBeVisible();
+  await expect(settingsBtn).toBeVisible();
+
+  // Clicking settings opens options scrolled to #catalog-display-mode
+  const [optionsPage] = await Promise.all([context.waitForEvent('page'), settingsBtn.click()]);
+  await optionsPage.waitForLoadState('domcontentloaded');
+  expect(optionsPage.url()).toContain('options.html');
+  await expect(optionsPage.locator('#catalog-display-mode')).toBeVisible({ timeout: 5000 });
+  await optionsPage.close();
+
+  // Re-hover badge and click "Switch to inline bar" -> live-switches badges to inline strips
+  await badge.hover();
+  await expect(modeBtn).toBeVisible();
+  await modeBtn.click();
+
+  await expect(page.locator('.bgm-cat-inline')).toHaveCount(1, { timeout: 5000 });
+  await expect(page.locator('.bgm-cat-badge')).toHaveCount(0);
+});

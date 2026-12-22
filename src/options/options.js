@@ -131,6 +131,12 @@ async function applyLanguageChange(locale) {
 async function loadDisplaySettings() {
   const { catalogDisplayMode = 'badge' } = await chrome.storage.local.get('catalogDisplayMode');
   document.getElementById('catalog-display-mode').value = catalogDisplayMode;
+  chrome.storage.onChanged?.addListener((changes, area) => {
+    if (area === 'local' && changes.catalogDisplayMode) {
+      document.getElementById('catalog-display-mode').value =
+        changes.catalogDisplayMode.newValue === 'inline' ? 'inline' : 'badge';
+    }
+  });
 }
 
 async function loadNotifSettings() {
