@@ -247,6 +247,7 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
     );
     expect(document.getElementById('bgaStatsRow').style.display).toBe('');
     expect(document.getElementById('bgaStatText').textContent).toContain('14');
+    expect(document.getElementById('extract-signin-card').style.display).toBe('none');
   });
 
   test('checkAuth on 401 clears locale override and renders logged-out dashboard + BGA teaser', async () => {
@@ -264,6 +265,22 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
     expect(document.getElementById('msg-banner').style.display).toBe('none');
     expect(document.getElementById('dash-logged-out').style.display).toBe('');
     expect(document.getElementById('bgaTeaserRow').style.display).toBe('');
+
+    const signinCard = document.getElementById('extract-signin-card');
+    expect(signinCard).not.toBeNull();
+    expect(signinCard.style.display).toBe('');
+    expect(signinCard.textContent).toMatch(/collection|rating/i);
+
+    document.getElementById('extract-signin-btn').click();
+    document.getElementById('extract-signup-link').click();
+    expect(h.createdTabs).toEqual([
+      {
+        url: 'https://boardgamematcher.com/auth/login?utm_source=extension&utm_medium=companion&utm_content=auth-login',
+      },
+      {
+        url: 'https://boardgamematcher.com/auth/register?utm_source=extension&utm_medium=companion&utm_content=auth-signup',
+      },
+    ]);
   });
 
   test('toggles dark <-> light theme and persists selection to storage.local', async () => {
@@ -308,6 +325,65 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
     // Settings
     document.getElementById('settings-more-btn').click();
     expect(h.getOptionsOpened()).toBe(1);
+  });
+
+  test('display mode strip shows first-use hint, switches badge <-> inline, and persists dismissal', async () => {
+    const h = createHarness();
+    activeWorkflow = h.workflow;
+    h.workflow.init();
+    await new Promise((r) => setTimeout(r, 0));
+
+    const badgeBtn = document.getElementById('display-mode-badge');
+    const inlineBtn = document.getElementById('display-mode-inline');
+    const hint = document.getElementById('display-mode-hint');
+    const sub = document.getElementById('display-mode-sub');
+
+    expect(badgeBtn.classList.contains('active')).toBe(true);
+    expect(badgeBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(inlineBtn.classList.contains('active')).toBe(false);
+    expect(hint.style.display).toBe('');
+    expect(sub.textContent).toContain('hover');
+
+    // Switching to inline persists mode + dismisses first-use hint
+    inlineBtn.click();
+    expect(h.localData.catalogDisplayMode).toBe('inline');
+    expect(h.localData.bgmDisplayModeHintDismissed).toBe(true);
+    expect(inlineBtn.classList.contains('active')).toBe(true);
+    expect(inlineBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(badgeBtn.classList.contains('active')).toBe(false);
+    expect(hint.style.display).toBe('none');
+    expect(sub.textContent).toContain('See more');
+
+    // Switching back to badge persists mode
+    badgeBtn.click();
+    expect(h.localData.catalogDisplayMode).toBe('badge');
+    expect(badgeBtn.classList.contains('active')).toBe(true);
+
+    // Reopening with hint already dismissed keeps hint hidden and loads stored mode
+    const h2 = createHarness({
+      localStore: { catalogDisplayMode: 'inline', bgmDisplayModeHintDismissed: true },
+    });
+    activeWorkflow = h2.workflow;
+    h2.workflow.init();
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(document.getElementById('display-mode-inline').classList.contains('active')).toBe(true);
+    expect(document.getElementById('display-mode-hint').style.display).toBe('none');
+  });
+
+  test('dismissing first-use display mode hint hides it and persists bgmDisplayModeHintDismissed', async () => {
+    const h = createHarness();
+    activeWorkflow = h.workflow;
+    h.workflow.init();
+    await new Promise((r) => setTimeout(r, 0));
+
+    const hint = document.getElementById('display-mode-hint');
+    expect(hint.style.display).toBe('');
+
+    document.getElementById('display-mode-hint-dismiss').click();
+    expect(hint.style.display).toBe('none');
+    expect(h.localData.bgmDisplayModeHintDismissed).toBe(true);
+    expect(h.localData.catalogDisplayMode).toBeUndefined();
   });
 
   test('More tab DOM exposes all expected action controls', () => {

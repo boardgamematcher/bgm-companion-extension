@@ -178,6 +178,53 @@
   padding: 9px 10px !important;
 }
 
+.bgm-ct-footer {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  padding: 6px 10px !important;
+  border-top: 1px solid var(--bgm-border-dim) !important;
+  background: var(--bgm-amber-tint-faint) !important;
+}
+
+.bgm-ct-mode-btn {
+  background: none !important;
+  border: none !important;
+  padding: 0 !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  color: var(--bgm-amber) !important;
+  cursor: pointer !important;
+  font-family: inherit !important;
+  text-align: left !important;
+  line-height: 1.3 !important;
+  transition: color 0.15s !important;
+}
+
+.bgm-ct-mode-btn:hover {
+  color: var(--bgm-amber-light) !important;
+  text-decoration: underline !important;
+}
+
+.bgm-ct-settings-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: none !important;
+  border: none !important;
+  padding: 2px !important;
+  color: var(--bgm-text-dim) !important;
+  cursor: pointer !important;
+  border-radius: var(--bgm-radius-sm) !important;
+  flex-shrink: 0 !important;
+  transition: color 0.15s !important;
+}
+
+.bgm-ct-settings-btn:hover {
+  color: var(--bgm-text) !important;
+}
+
 /* Loading */
 .bgm-ct-loading {
   display: flex !important;

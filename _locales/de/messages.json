@@ -928,7 +928,7 @@
     "message": "Sieh, welche Spiele auf dieser Seite neu für deine Sammlung sind"
   },
   "popupShopSigninLead": {
-    "message": "Melde dich an, um sie mit deiner Sammlung zu vergleichen"
+    "message": "Melde dich an, um deine Sammlung, persönliche Bewertungen und Wunschliste zu sehen"
   },
   "popupShopWishlistPlural": {
     "message": "$count$ Wunschliste-Spiele auf dieser Seite",
@@ -1218,5 +1218,41 @@
   },
   "overlayErrGeneric": {
     "message": "Spieldetails konnten nicht geladen werden"
+  },
+  "popupSigninCalloutTitle": {
+    "message": "Anmelden für persönliche Badges"
+  },
+  "popupSigninCalloutBody": {
+    "message": "Sieh deine Sammlung, Wunschliste und persönlichen Bewertungen direkt auf Shop-Badges und Overlays."
+  },
+  "popupGamesSigninLead": {
+    "message": "Melde dich an, um Spiele zu speichern, zu bewerten und Shop-Badges zu personalisieren."
+  },
+  "popupDisplayModeTitle": {
+    "message": "Anzeige in Shops"
+  },
+  "popupDisplayModeBadgeSub": {
+    "message": "BGM-Badge (Details beim Darüberfahren)"
+  },
+  "popupDisplayModeInlineSub": {
+    "message": "Bewertung und Link unter dem Bild"
+  },
+  "popupDisplayModeBadgeBtn": {
+    "message": "Badge"
+  },
+  "popupDisplayModeInlineBtn": {
+    "message": "Inline-Leiste"
+  },
+  "popupDisplayModeHint": {
+    "message": "Tipp: Wechsle jederzeit zwischen kompaktem Hover-Badge oder direkter Bewertungsleiste auf Shop-Karten."
+  },
+  "popupDisplayModeHintDismiss": {
+    "message": "Verstanden"
+  },
+  "tooltipSwitchToInline": {
+    "message": "Zur Inline-Leiste wechseln"
+  },
+  "tooltipDisplaySettings": {
+    "message": "Anzeige-Einstellungen"
   }
 }

@@ -269,6 +269,17 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return false;
   }
 
+  if (message.action === 'openOptions') {
+    const scrollTo = typeof message.scrollTo === 'string' ? message.scrollTo : null;
+    Promise.resolve(scrollTo ? chrome.storage.session.set({ optionsScrollTo: scrollTo }) : null)
+      .catch(() => {})
+      .finally(() => {
+        chrome.runtime.openOptionsPage();
+      });
+    sendResponse({ success: true });
+    return false;
+  }
+
   if (message.action === 'getCookie' && message.url && message.name) {
     chrome.cookies
       .get({ url: message.url, name: message.name })

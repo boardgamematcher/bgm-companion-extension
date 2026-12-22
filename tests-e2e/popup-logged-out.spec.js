@@ -37,6 +37,38 @@ test('all 4 nav tabs render and Extract tab is active by default', async ({
   await expect(popup.locator('#bn-extract')).toHaveClass(/active/);
 });
 
+test('Extract tab: shows clear signed-out CTA explaining collection & ratings and allows switching display mode with first-use hint', async ({
+  context,
+  extensionId,
+}) => {
+  const popup = await openPopupAt(context, extensionId);
+  const signinCard = popup.locator('#extract-signin-card');
+  await expect(signinCard).toBeVisible({ timeout: 5000 });
+  await expect(signinCard).toContainText(/collection/i);
+  await expect(signinCard).toContainText(/rating|notes/i);
+  await expect(popup.locator('#extract-signin-btn')).toBeVisible();
+  await expect(popup.locator('#extract-signup-link')).toBeVisible();
+
+  // First-use display mode hint is visible and badge mode is active by default
+  const hint = popup.locator('#display-mode-hint');
+  await expect(hint).toBeVisible();
+  await expect(popup.locator('#display-mode-badge')).toHaveAttribute('aria-pressed', 'true');
+  await expect(popup.locator('#display-mode-inline')).toHaveAttribute('aria-pressed', 'false');
+
+  // Switching to inline bar persists selection and dismisses first-use hint
+  await popup.click('#display-mode-inline');
+  await expect(popup.locator('#display-mode-inline')).toHaveAttribute('aria-pressed', 'true');
+  await expect(popup.locator('#display-mode-badge')).toHaveAttribute('aria-pressed', 'false');
+  await expect(hint).toBeHidden();
+
+  // Reopening popup remembers inline mode and keeps hint dismissed
+  const popup2 = await openPopupAt(context, extensionId);
+  await expect(popup2.locator('#display-mode-inline')).toHaveAttribute('aria-pressed', 'true', {
+    timeout: 5000,
+  });
+  await expect(popup2.locator('#display-mode-hint')).toHaveCSS('display', 'none');
+});
+
 test('Games tab: shows login strip; chips and footer hidden', async ({ context, extensionId }) => {
   const popup = await openPopupAt(context, extensionId);
   await popup.click('#bn-games');

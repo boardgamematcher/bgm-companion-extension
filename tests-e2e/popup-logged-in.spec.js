@@ -56,6 +56,7 @@ test('avatar rendered in header with correct src; hidden when logged out', async
     'data-profile-url',
     /^https:\/\/boardgamematcher\.com\/u\/qa_tester(?:\?|$)/
   );
+  await expect(popup.locator('#extract-signin-card')).toHaveCSS('display', 'none');
 });
 
 test('unread messages banner: visible when count > 0, hidden when count = 0', async ({

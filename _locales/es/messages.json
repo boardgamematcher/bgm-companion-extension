@@ -928,7 +928,7 @@
     "message": "Ve qué juegos de esta página son nuevos en tu colección"
   },
   "popupShopSigninLead": {
-    "message": "Inicia sesión para compararlos con tu colección"
+    "message": "Inicia sesión para ver tu colección, tus valoraciones personales y tu lista de deseos"
   },
   "popupShopWishlistPlural": {
     "message": "$count$ juegos de tu lista de deseos en esta página",
@@ -1218,5 +1218,41 @@
   },
   "overlayErrGeneric": {
     "message": "No se pudieron cargar los datos del juego"
+  },
+  "popupSigninCalloutTitle": {
+    "message": "Inicia sesión para personalizar las insignias"
+  },
+  "popupSigninCalloutBody": {
+    "message": "Consulta tu colección, lista de deseos y valoraciones personales directamente en las insignias de tiendas."
+  },
+  "popupGamesSigninLead": {
+    "message": "Inicia sesión para guardar juegos, valorarlos y desbloquear insignias personales en tiendas."
+  },
+  "popupDisplayModeTitle": {
+    "message": "Vista en tiendas"
+  },
+  "popupDisplayModeBadgeSub": {
+    "message": "Insignia BGM (detalles al pasar)"
+  },
+  "popupDisplayModeInlineSub": {
+    "message": "Valoración y enlace bajo la imagen"
+  },
+  "popupDisplayModeBadgeBtn": {
+    "message": "Insignia"
+  },
+  "popupDisplayModeInlineBtn": {
+    "message": "Barra"
+  },
+  "popupDisplayModeHint": {
+    "message": "Consejo: cambia en cualquier momento entre la insignia compacta o la barra de valoración en tiendas."
+  },
+  "popupDisplayModeHintDismiss": {
+    "message": "Entendido"
+  },
+  "tooltipSwitchToInline": {
+    "message": "Cambiar a barra inline"
+  },
+  "tooltipDisplaySettings": {
+    "message": "Ajustes de visualización"
   }
 }
