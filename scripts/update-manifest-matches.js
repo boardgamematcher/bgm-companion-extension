@@ -55,6 +55,7 @@ const MULTI_TLD = {
     'amazon.com.mx',
     'amazon.com.br',
   ],
+  'board-game.co.uk': ['board-game.co.uk', 'zatu.com'],
   'coolshop.dk': [
     'coolshop.dk',
     'coolshop.de',

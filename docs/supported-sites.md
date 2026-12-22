@@ -42,18 +42,21 @@ All sites in this group share the same flow:
 3. Matched titles + prices are previewed via `POST /api/extract/preview`, then on confirm sent to `POST /api/extract/extension`. On any failure the popup falls back to opening `boardgamematcher.com/extract?url=<page>` so the BGM web extractor takes over.
 
 <!-- AUTO:retail-brands START -->
-**62 retail domains in `manifest.json`**, grouped by brand:
+**68 retail domains in `manifest.json`**, grouped by brand:
 
 | Brand | Domains | Notes |
 |---|---|---|
 | Amazon (16) | amazon.at, amazon.be, amazon.ca, amazon.co.jp, amazon.co.uk, amazon.com, amazon.com.au, amazon.com.br, amazon.com.mx, amazon.de, amazon.es, amazon.fr, amazon.it, amazon.nl, amazon.pl, amazon.se |  |
 | Coolshop (10) | coolshop.co, coolshop.com, coolshop.de, coolshop.dk, coolshop.fi, coolshop.is, coolshop.nl, coolshop.no, coolshop.pl, coolshop.se | Generic card selector across all 10 ccTLDs |
 | Veepee (9) | privalia.com, veepee.at, veepee.be, veepee.de, veepee.es, veepee.fr, veepee.it, veepee.lu, veepee.nl | Reads `__NEXT_DATA__` JSON; Privalia (`.es`, `.it`) shares the same Veepee back-end and is grouped here |
+| Zatu (2) | board-game.co.uk, zatu.com |  |
 | Board Game Bliss (1) | boardgamebliss.com |  |
 | bol.com (1) | bol.com |  |
 | Brettspielversand (1) | brettspielversand.de |  |
+| Chaos Cards (1) | chaoscards.co.uk |  |
 | Coolstuff Inc. (1) | coolstuffinc.com |  |
 | Cultura (1) | cultura.com |  |
+| DungeonDice (1) | dungeondice.it |  |
 | Esprit Jeu (1) | espritjeu.com |  |
 | Fantasywelt (1) | fantasywelt.de |  |
 | Fnac (1) | fnac.com |  |
@@ -72,10 +75,12 @@ All sites in this group share the same flow:
 | Okkazeo (1) | okkazeo.com |  |
 | parkage (1) | parkage.com |  |
 | Philibert (1) | philibertnet.com | **Plus** a separate game-detail overlay (`game-overlay.js`) on `/{lang}/cat/<id>-…html` — see the platforms table above |
+| Planszomania (1) | planszomania.pl |  |
+| Playin (1) | play-in.com |  |
+| Rebel.pl (1) | rebel.pl |  |
 | Spiele-Offensive (1) | spiele-offensive.de |  |
 | Spieletaxi (1) | spieletaxi.de |  |
 | Thalia (1) | thalia.de |  |
-| Zatu (1) | board-game.co.uk |  |
 <!-- AUTO:retail-brands END -->
 
 ---
