@@ -120,44 +120,29 @@ async function main() {
     });
 
     // 2. Public Companion landing page & Help Center guide (en + fr)
-    await runCheck('Public /companion & /help/import-bga-plays (en + fr)', async () => {
-      const paths = ['/companion', '/fr/companion', '/help/import-bga-plays', '/fr/help/import-bga-plays'];
-      const statuses = [];
-      // Exercise document navigation in Chromium, isolated from the extension's API checks.
-      const monitor = await ctx.browser().newContext({ userAgent: `${USER_AGENT} BGM-E2E-Monitor` });
-      try {
-        const page = await monitor.newPage();
-        for (const path of paths) {
-          const url = BGM_BASE + path;
-          let res = await page.goto(url, { waitUntil: 'commit' });
-          if (!res) throw new Error(`${path} returned no document`);
-          // A managed challenge may reload the document automatically. Only accept
-          // a fresh main-frame response for the same URL, never the challenge page.
-          if (res.headers()['cf-mitigated'] === 'challenge') {
-            const challenge = res;
-            res = await page.waitForResponse(
-              (r) => r.url() === url && r.request().isNavigationRequest() && r.frame() === page.mainFrame(),
-              { timeout: 15000 }
-            ).catch((err) => {
-              if (err.name !== 'TimeoutError') throw err;
-              return challenge;
-            });
+    if (args.includes('--extension-only')) {
+      results.push({
+        name: 'Public Companion pages (en + fr)',
+        status: 'SKIP',
+        ms: 0,
+        detail: 'Covered separately by web/tests/e2e/test_companion.py in the hourly web monitor',
+      });
+    } else {
+      await runCheck('Public /companion & /help/import-bga-plays (en + fr)', async () => {
+        const paths = ['/companion', '/fr/companion', '/help/import-bga-plays', '/fr/help/import-bga-plays'];
+        const statuses = [];
+        for (const p of paths) {
+          const res = await ctx.request.get(`${BGM_BASE}${p}`, {
+            headers: { 'User-Agent': 'BGM-E2E-Monitor/1.0' },
+          });
+          statuses.push(`${p}=${res.status()}`);
+          if (res.status() !== 200) {
+            throw new Error(`${p} returned HTTP ${res.status()}`);
           }
-          const headers = res.headers();
-          if (res.status() !== 200 || headers['cf-mitigated']) {
-            throw new Error(
-              `${path} returned HTTP ${res.status()} (cf-mitigated=${headers['cf-mitigated'] || 'none'}, cf-ray=${headers['cf-ray'] || 'none'})`
-            );
-          }
-          await res.finished();
-          await page.locator('h1').first().waitFor({ state: 'visible', timeout: 5000 });
-          statuses.push(`${path}=${res.status()}`);
         }
-      } finally {
-        await monitor.close();
-      }
-      return statuses.join(', ');
-    });
+        return statuses.join(', ');
+      });
+    }
 
     // 3. Live end-to-end shop badge injection (Ludiprix -> real BGM /api/games/search)
     await runCheck('Live shop badge injection (Ludiprix → real BGM search)', async () => {

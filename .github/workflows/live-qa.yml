@@ -47,7 +47,8 @@ jobs:
         env:
           BGM_QA_EMAIL: ${{ secrets.BGM_QA_EMAIL }}
           BGM_QA_PASSWORD: ${{ secrets.BGM_QA_PASSWORD }}
-        run: node scripts/qa-live-smoke.mjs --markdown-out live-qa-report.md
+        # Public pages are checked by the hourly web monitor. Cloudflare challenges GitHub runners.
+        run: node scripts/qa-live-smoke.mjs --extension-only --markdown-out live-qa-report.md
 
       - name: Publish job summary
         if: always()
