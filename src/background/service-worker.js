@@ -3,6 +3,7 @@
 importScripts(
   '../lib/bgm-client.js',
   '../lib/normalize.js',
+  '../lib/shop-title-matcher.js',
   './profile-repository.js',
   './notification-poller.js',
   './overlay-resolver.js'
