@@ -243,6 +243,28 @@
     return base + ' - ' + parts[1] + ' : Extension';
   }
 
+  function extractJsonLdTitle(rootDoc, selector = 'script[type="application/ld+json"]') {
+    for (const el of rootDoc.querySelectorAll(selector)) {
+      try {
+        const data = JSON.parse(el.textContent);
+        const nodes = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.['@graph'])
+            ? data['@graph']
+            : [data];
+        for (const item of nodes) {
+          if ((item?.['@type'] === 'Product' || item?.['@type'] === 'Game') && item.name) {
+            const name = String(item.name).trim();
+            if (name) return name;
+          }
+        }
+      } catch {
+        // skip malformed JSON-LD blocks
+      }
+    }
+    return null;
+  }
+
   // The detail page also contains recommendations. Only inspect the main product.
   function philibertProduct(rootDoc, title) {
     if (!title || /^(?:access denied|403 forbidden)$/i.test(title)) return null;
@@ -254,7 +276,9 @@
     }
     const product = { name: philibertExpansionTitle(rootDoc, title) };
     for (const el of rootDoc.querySelectorAll('.product-top-features__item-label')) {
-      const match = el.textContent.trim().match(/^(\d+)\s*(?:à|[-–])\s*(\d+)\s+joueurs?$/i);
+      const match = el.textContent
+        .trim()
+        .match(/^(\d+)\s*(?:à|to|[-–])\s*(\d+)\s+(?:joueurs?|players?)$/i);
       if (match) {
         product.playerRange = { min: Number(match[1]), max: Number(match[2]) };
         break;
@@ -272,12 +296,22 @@
     for (const card of cards) {
       if (profile.domain === 'philibertnet.com' && isPhilibertAccessory(card)) continue;
       const nameEl = card.querySelector(profile.selector);
-      const name = acceptName(
-        nameEl ? nameEl.textContent : null,
-        profile.name_cleanup,
-        filterCfg,
-        seen
-      );
+      let rawName = nameEl ? nameEl.textContent : null;
+      if (
+        (!rawName || !rawName.trim()) &&
+        Array.isArray(profile.product_overlay?.title_fallbacks)
+      ) {
+        const jsonLdFallback = profile.product_overlay.title_fallbacks.find(
+          (fb) => fb && typeof fb === 'object' && fb.type === 'json_ld'
+        );
+        if (jsonLdFallback) {
+          rawName = extractJsonLdTitle(
+            rootDoc,
+            jsonLdFallback.selector || 'script[type="application/ld+json"]'
+          );
+        }
+      }
+      const name = acceptName(rawName, profile.name_cleanup, filterCfg, seen);
       if (!name) continue;
 
       const imgRoot = profile.image_in_previous_sibling ? card.previousElementSibling : card;
@@ -399,6 +433,7 @@
   }
 
   const ProfileExtractor = {
+    extractJsonLdTitle,
     philibertProduct,
     walkPath,
     findReactReduxState,

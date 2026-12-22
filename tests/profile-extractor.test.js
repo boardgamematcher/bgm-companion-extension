@@ -616,6 +616,59 @@ describe('Philibert product pages', () => {
     ]);
     expect(ProfileExtractor.countShopItems(doc, profile)).toBe(1);
   });
+
+  test('extracts 2026 Philibert cover image (skipping language flag), price, and old sale price', () => {
+    const doc = buildDoc(`
+      <nav class="breadcrumb"><a href="/fr/">Accueil</a><a href="/fr/50-jeux-de-societe">Jeux de société</a></nav>
+      <h1 class="text-specific-large product-title" id="product-title">Cozy Stickerville</h1>
+      <span class="product-top-features__item-label">1 à 6 joueurs</span>
+      <div class="product-image__main" id="cover">
+        <div class="product-image__labels">
+          <div class="product-image__label-language"><img src="/build/assets/fr-DKb8xZRO.svg" alt=""></div>
+        </div>
+        <div class="swiper" id="swiper-product-main">
+          <div class="swiper-wrapper">
+            <div class="swiper-slide">
+              <div class="product-image__item">
+                <img alt="Cozy Stickerville" src="https://cdn1.philibertnet.com/819613-thickbox_default/cozy-stickerville-841333136345.jpg">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="price-container" class="product-prices pt-2">
+        <div class="product-prices__inner">
+          <p class="price"><span class="position-relative">32,35€</span></p>
+          <p class="price-old">35,95€</p>
+        </div>
+      </div>
+      <div class="product-card"><h2 class="product-card__title">Heat</h2></div>
+    `);
+    doc.body.id = 'product';
+    expect(ProfileExtractor.extractShopItems(doc, profile)).toMatchObject([
+      {
+        name: 'Cozy Stickerville',
+        image:
+          'https://cdn1.philibertnet.com/819613-thickbox_default/cozy-stickerville-841333136345.jpg',
+        price: '32,35€',
+        sale_price: '35,95€',
+        playerRange: { min: 1, max: 6 },
+      },
+    ]);
+  });
+
+  test('parses English player counts and falls back to Product JSON-LD when heading is absent', () => {
+    const doc = buildDoc(`
+      <script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Le Dilemme de la Reine"}</script>
+      <span class="product-top-features__item-label">3 to 6 players</span>
+      <div id="price-container" class="product-prices"><p class="price">149,95€</p></div>
+    `);
+    doc.body.id = 'product';
+    expect(ProfileExtractor.extractShopItems(doc, profile)).toMatchObject([
+      { name: 'Le Dilemme de la Reine', price: '149,95€', playerRange: { min: 3, max: 6 } },
+    ]);
+    expect(ProfileExtractor.countShopItems(doc, profile)).toBe(1);
+  });
   test.each([
     ['Accessoires', 'Heat'],
     ['Accessoires Altered', 'Playmat'],
