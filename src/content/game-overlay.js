@@ -212,6 +212,7 @@ async function bgmGameOverlay() {
   const hostname = location.hostname.replace(/^www\./, '');
   let title = null;
   let bggId = null;
+  let gtin = null;
   let overlayCfg = null;
   let playerRange;
 
@@ -235,6 +236,7 @@ async function bgmGameOverlay() {
       playerRange = product.playerRange;
     }
     bggId = extractBggIdFromDoc(document, profile);
+    gtin = getOverlayProfileExtractor()?.extractGtinFromDoc?.(document, location.href) || null;
     // Retail subtitles can identify an expansion. Never truncate them to a base game.
     if (title && !bggId) title = catalogSearchTitle(title, hostname);
   }
@@ -295,6 +297,7 @@ async function bgmGameOverlay() {
   try {
     const payload = { action: 'resolveGameOverlay', title };
     if (playerRange) payload.playerRange = playerRange;
+    if (gtin) payload.gtin = gtin;
     if (bggId != null) payload.bggId = bggId;
     else if (overlayCfg) payload.catalog = true;
 

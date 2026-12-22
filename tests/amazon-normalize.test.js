@@ -42,3 +42,11 @@ test('Amazon cleanup leaves other hosts untouched', () => {
   const title = 'Game Factory 646224 Frantic - Das hinterhältige Kartenspiel';
   expect(catalogSearchTitle(title, 'amazon.de.example.com')).toBe(title);
 });
+
+test.each(['co.uk', 'ca', 'es', 'it'])(
+  'Amazon.%s also receives imprint and blurb cleanup',
+  (tld) => {
+    const title = 'Stonemaier Games: Wingspan by Elizabeth Hargrave';
+    expect(catalogSearchTitle(title, `www.amazon.${tld}`)).toBe('Wingspan');
+  }
+);

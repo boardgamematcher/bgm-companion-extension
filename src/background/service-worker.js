@@ -208,6 +208,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       .resolveOverlay({
         title: message.title,
         bggId: message.bggId,
+        gtin: message.gtin,
         playerRange: message.playerRange,
         catalog: message.catalog === true,
         tabId: sender.tab?.id,
