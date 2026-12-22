@@ -18,10 +18,11 @@ const enMessages = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, '../_locales/en/messages.json'), 'utf8')
 );
 
-function makeI18n() {
+function makeI18n(getMessages = () => enMessages) {
   return {
     getMessage(key, substitutions) {
-      const entry = enMessages[key];
+      const messages = typeof getMessages === 'function' ? getMessages() : getMessages;
+      const entry = messages[key];
       if (!entry || typeof entry.message !== 'string') return '';
       const args = Array.isArray(substitutions)
         ? substitutions
@@ -325,5 +326,88 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
     }
     expect(tab.querySelector('#more-rate-btn')).toBeNull();
     expect(tab.querySelector('#more-whats-new-btn')).toBeNull();
+  });
+
+  test('renders manifest version dynamically and refreshes it after locale sync', async () => {
+    const esMessages = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, '../_locales/es/messages.json'), 'utf8')
+    );
+    document.documentElement.innerHTML = popupHtml;
+    const state = createPopupState();
+    let activeMsgs = enMessages;
+
+    const bgmClient = createBgmClient({
+      defaultBaseUrl: 'https://boardgamematcher.com',
+      fetchImpl: async (url) => {
+        if (url.endsWith('/api/me')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ id: 7, username: 'alice', preferred_language: 'es' }),
+          };
+        }
+        return { ok: false, status: 404, json: async () => ({}) };
+      },
+    });
+
+    const chromeApi = {
+      i18n: makeI18n(() => activeMsgs),
+      runtime: {
+        getManifest: () => ({ version: '2.4.1' }),
+      },
+      storage: {
+        local: {
+          get: async () => ({}),
+          set: async () => {},
+        },
+      },
+    };
+
+    const bgmI18n = {
+      setLocale: async (locale) => {
+        activeMsgs = locale === 'es' ? esMessages : enMessages;
+      },
+    };
+
+    const workflow = createDashboardMoreWorkflow({
+      state,
+      bgmClient,
+      i18n: bgmI18n,
+      doc: document,
+      chromeApi,
+    });
+    activeWorkflow = workflow;
+    workflow.init();
+
+    expect(document.getElementById('more-version').textContent).toBe(
+      'BGM Companion v2.4.1 · open source'
+    );
+
+    await workflow.checkAuth();
+    expect(document.getElementById('more-version').textContent).toBe(
+      'BGM Companion v2.4.1 · código abierto'
+    );
+  });
+
+  test('keeps default open-source footer when manifest version is unavailable', () => {
+    document.documentElement.innerHTML = popupHtml;
+    const workflow = createDashboardMoreWorkflow({
+      state: createPopupState(),
+      bgmClient: createBgmClient({
+        defaultBaseUrl: 'https://boardgamematcher.com',
+        fetchImpl: async () => ({ ok: false, status: 401, json: async () => ({}) }),
+      }),
+      doc: document,
+      chromeApi: {
+        runtime: {},
+        storage: { local: { get: async () => ({}), set: async () => {} } },
+      },
+    });
+    activeWorkflow = workflow;
+    workflow.init();
+
+    expect(document.getElementById('more-version').textContent).toBe(
+      'BGM Companion · open source'
+    );
   });
 });
