@@ -120,20 +120,29 @@ async function main() {
     });
 
     // 2. Public Companion landing page & Help Center guide (en + fr)
-    await runCheck('Public /companion & /help/import-bga-plays (en + fr)', async () => {
-      const paths = ['/companion', '/fr/companion', '/help/import-bga-plays', '/fr/help/import-bga-plays'];
-      const statuses = [];
-      for (const p of paths) {
-        const res = await ctx.request.get(`${BGM_BASE}${p}`, {
-          headers: { 'User-Agent': 'BGM-E2E-Monitor/1.0' },
-        });
-        statuses.push(`${p}=${res.status()}`);
-        if (res.status() !== 200) {
-          throw new Error(`${p} returned HTTP ${res.status()}`);
+    if (args.includes('--extension-only')) {
+      results.push({
+        name: 'Public Companion pages (en + fr)',
+        status: 'SKIP',
+        ms: 0,
+        detail: 'Covered separately by web/tests/e2e/test_companion.py in the hourly web monitor',
+      });
+    } else {
+      await runCheck('Public /companion & /help/import-bga-plays (en + fr)', async () => {
+        const paths = ['/companion', '/fr/companion', '/help/import-bga-plays', '/fr/help/import-bga-plays'];
+        const statuses = [];
+        for (const p of paths) {
+          const res = await ctx.request.get(`${BGM_BASE}${p}`, {
+            headers: { 'User-Agent': 'BGM-E2E-Monitor/1.0' },
+          });
+          statuses.push(`${p}=${res.status()}`);
+          if (res.status() !== 200) {
+            throw new Error(`${p} returned HTTP ${res.status()}`);
+          }
         }
-      }
-      return statuses.join(', ');
-    });
+        return statuses.join(', ');
+      });
+    }
 
     // 3. Live end-to-end shop badge injection (Ludiprix -> real BGM /api/games/search)
     await runCheck('Live shop badge injection (Ludiprix → real BGM search)', async () => {
