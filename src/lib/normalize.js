@@ -80,7 +80,11 @@ function catalogSearchTitle(title, hostname) {
   ) {
     return null;
   }
-  if (/^(?:www\.)?amazon\.(?:com|de|fr)$/i.test(hostname)) {
+  if (
+    /^(?:www\.)?amazon\.(?:com|fr|de|co\.uk|es|it|nl|se|pl|ca|com\.au|co\.jp|be|at|com\.mx|com\.br)$/i.test(
+      hostname
+    )
+  ) {
     if (AMAZON_ACCESSORY_RE.test(folded) || AMAZON_FR_ACCESSORY_RE.test(folded)) return null;
     return cleanAmazonTitle(name);
   }

@@ -243,6 +243,84 @@
     return base + ' - ' + parts[1] + ' : Extension';
   }
 
+  function normalizeGtin14(raw) {
+    if (raw == null) return null;
+    const code = String(raw).trim();
+    if (!/^(?:\d{8}|\d{12,14})$/.test(code) || /^0+$/.test(code)) return null;
+    let sum = 0;
+    for (let i = 0; i < code.length; i++) {
+      const digit = Number(code[code.length - 1 - i]);
+      sum += digit * (i % 2 ? 3 : 1);
+    }
+    return sum % 10 === 0 ? code.padStart(14, '0') : null;
+  }
+
+  function extractGtinFromUrl(url) {
+    if (typeof url !== 'string' || !url) return null;
+    try {
+      const parsed = new URL(url);
+      if (!/(?:^|\.)philibertnet\.com$/i.test(parsed.hostname)) return null;
+      const m = parsed.pathname.match(/-(\d{8}|\d{12,14})\.html$/i);
+      return m ? normalizeGtin14(m[1]) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function collectJsonLdNodes(data) {
+    if (Array.isArray(data)) return data.flatMap(collectJsonLdNodes);
+    if (!data || typeof data !== 'object') return [];
+    return [
+      data,
+      ...collectJsonLdNodes(data['@graph']),
+      ...collectJsonLdNodes(data.mainEntity),
+      ...collectJsonLdNodes(data.hasVariant),
+    ];
+  }
+
+  function extractGtinFromDoc(rootDoc, url) {
+    const found = new Set();
+    if (rootDoc && typeof rootDoc.querySelectorAll === 'function') {
+      const products = [];
+      for (const el of rootDoc.querySelectorAll('script[type="application/ld+json"]')) {
+        try {
+          const nodes = collectJsonLdNodes(JSON.parse(el.textContent));
+          for (const item of nodes) {
+            const types = Array.isArray(item?.['@type']) ? item['@type'] : [item?.['@type']];
+            if (types.includes('Product')) products.push(item);
+          }
+        } catch {
+          // skip malformed JSON-LD
+        }
+      }
+      if (products.length === 1) {
+        for (const field of ['gtin14', 'gtin13', 'gtin12', 'gtin8', 'gtin']) {
+          const vals = Array.isArray(products[0][field])
+            ? products[0][field]
+            : products[0][field] != null
+              ? [products[0][field]]
+              : [];
+          for (const v of vals) {
+            const code = normalizeGtin14(v);
+            if (code) found.add(code);
+          }
+        }
+      }
+      if (found.size === 0) {
+        for (const el of rootDoc.querySelectorAll(
+          '[itemprop="gtin14"], [itemprop="gtin13"], [itemprop="gtin12"], [itemprop="gtin8"], [itemprop="gtin"]'
+        )) {
+          const raw = el.getAttribute?.('content') || el.textContent;
+          const code = normalizeGtin14(raw);
+          if (code) found.add(code);
+        }
+      }
+    }
+    const urlCode = extractGtinFromUrl(url || rootDoc?.location?.href);
+    if (urlCode) found.add(urlCode);
+    return found.size === 1 ? [...found][0] : null;
+  }
+
   function extractJsonLdTitle(rootDoc, selector = 'script[type="application/ld+json"]') {
     for (const el of rootDoc.querySelectorAll(selector)) {
       try {
@@ -329,6 +407,19 @@
       const sale_price = salePriceEl ? salePriceEl.textContent.trim() : null;
 
       const bgg_id = extractBggId(card, rootDoc, profile.bgg_id_selector);
+      let gtin = null;
+      if (profile.product_overlay) {
+        gtin = extractGtinFromDoc(rootDoc, rootDoc.location?.href);
+      } else if (profile.domain === 'philibertnet.com') {
+        const linkEl = card.querySelector('a[href]');
+        const href = linkEl?.href || linkEl?.getAttribute?.('href') || '';
+        if (href) {
+          const fullUrl = /^https?:\/\//i.test(href)
+            ? href
+            : `https://www.philibertnet.com${href.startsWith('/') ? '' : '/'}${href}`;
+          gtin = extractGtinFromUrl(fullUrl);
+        }
+      }
 
       const record = {
         name,
@@ -337,6 +428,7 @@
         sale_price: sale_price || null,
         bgg_id: bgg_id || null,
       };
+      if (gtin) record.gtin = gtin;
       if (profile.domain === 'philibertnet.com' && profile.product_overlay) {
         const product = philibertProduct(rootDoc, name);
         if (!product) continue;
@@ -433,6 +525,9 @@
   }
 
   const ProfileExtractor = {
+    normalizeGtin14,
+    extractGtinFromUrl,
+    extractGtinFromDoc,
     extractJsonLdTitle,
     philibertProduct,
     walkPath,

@@ -504,3 +504,64 @@ describe('catalog player counts for homonyms', () => {
     expect((await resolver.resolveOverlay(options)).game.id).toBe(1);
   });
 });
+
+describe('GTIN-14 resolution and title fallback', () => {
+  test('resolves via previewExtraction when GTIN is known, and falls back to title when unknown', async () => {
+    const targetGame = {
+      id: 42,
+      name: 'War Chest: Nobility',
+      slug: 'war-chest-nobility',
+    };
+    const previewCalls = [];
+    const bgmClient = {
+      async previewExtraction(games) {
+        previewCalls.push(games);
+        if (games[0].gtin === '03421272126521') {
+          return {
+            games: [
+              {
+                name: games[0].name,
+                status: 'new',
+                bgm_name: 'War Chest: Nobility',
+                slug: 'war-chest-nobility',
+              },
+            ],
+          };
+        }
+        return {
+          games: [{ name: games[0].name, status: 'unrecognised', bgm_name: null, slug: null }],
+        };
+      },
+      async request(path) {
+        if (path.includes('War%20Chest')) {
+          return { ok: true, json: async () => ({ games: [targetGame] }) };
+        }
+        if (path.includes('Azul')) {
+          return {
+            ok: true,
+            json: async () => ({ games: [{ id: 7, name: 'Azul', slug: 'azul' }] }),
+          };
+        }
+        return { ok: true, json: async () => ({ games: [] }) };
+      },
+    };
+    const resolver = createOverlayResolver({ bgmClient });
+
+    // Known GTIN resolves localized French title that wouldn't match by title alone
+    const byGtin = await resolver.searchGameByTitle("Champ d'honneur extension : Noblesse", {
+      gtin: '03421272126521',
+      catalog: true,
+    });
+    expect(byGtin.game).toEqual(targetGame);
+    expect(previewCalls[0]).toEqual([
+      { name: "Champ d'honneur extension : Noblesse", gtin: '03421272126521' },
+    ]);
+
+    // Unknown GTIN falls back cleanly to catalog title search
+    const fallback = await resolver.searchGameByTitle('Azul', {
+      gtin: '03770023051064',
+      catalog: true,
+    });
+    expect(fallback.game).toEqual({ id: 7, name: 'Azul', slug: 'azul' });
+  });
+});

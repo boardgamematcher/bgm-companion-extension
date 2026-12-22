@@ -193,13 +193,15 @@ function createOverlayResolver({
     }
   }
 
-  async function searchGameByTitle(rawTitle, { bggId, catalog = false, playerRange } = {}) {
+  async function searchGameByTitle(rawTitle, { bggId, gtin, catalog = false, playerRange } = {}) {
     if (!rawTitle || typeof rawTitle !== 'string' || !rawTitle.trim()) {
       return { error: 'invalid_title' };
     }
 
     const trimmed = rawTitle.trim();
     const byId = !catalog && Number.isSafeInteger(bggId) && bggId > 0;
+    const validGtin =
+      !byId && typeof gtin === 'string' && /^\d{14}$/.test(gtin.trim()) ? gtin.trim() : null;
     const range =
       catalog &&
       Number.isSafeInteger(playerRange?.min) &&
@@ -210,17 +212,20 @@ function createOverlayResolver({
         : null;
     const cacheKey = byId
       ? `bgmOverlayBgg:${bggId}`
-      : range
-        ? `bgmCatalogPlayers:${range.min}-${range.max}:${trimmed}`
-        : catalog
-          ? `bgmCatalogGame:${trimmed}`
-          : `bgmOverlayGame:${normalizeForMatch(trimmed)}`;
+      : validGtin
+        ? `bgmOverlayGtin:${validGtin}`
+        : range
+          ? `bgmCatalogPlayers:${range.min}-${range.max}:${trimmed}`
+          : catalog
+            ? `bgmCatalogGame:${trimmed}`
+            : `bgmOverlayGame:${normalizeForMatch(trimmed)}`;
     const cached = await readSessionCache(cacheKey);
     if (cached?.game) {
       return cached;
     }
 
     let slug;
+    let resolvedByGtin = false;
     try {
       let candidates;
       if (byId) {
@@ -231,7 +236,22 @@ function createOverlayResolver({
         slug = match.slug;
         candidates = [match.bgm_name];
       } else {
-        candidates = catalog ? catalogTitleCandidates(trimmed) : buildTitleCandidates(trimmed);
+        if (validGtin && typeof client.previewExtraction === 'function') {
+          try {
+            const preview = await client.previewExtraction([{ name: trimmed, gtin: validGtin }]);
+            const match = preview?.games?.[0];
+            if (match?.slug && match.bgm_name && match.status !== 'unrecognised') {
+              slug = match.slug;
+              candidates = [match.bgm_name];
+              resolvedByGtin = true;
+            }
+          } catch {
+            // Fall back to title search when GTIN preview fails
+          }
+        }
+        if (!resolvedByGtin) {
+          candidates = catalog ? catalogTitleCandidates(trimmed) : buildTitleCandidates(trimmed);
+        }
       }
       let bestCatalogMatch = null;
       for (const [index, candidate] of candidates.entries()) {
@@ -248,7 +268,10 @@ function createOverlayResolver({
         const wanted = normalizeForMatch(candidate);
         const wantedExact = normalizeExactTitle(candidate);
         let game;
-        if (catalog) {
+        if (byId || resolvedByGtin) {
+          game = games.find((g) => g.slug === slug);
+          if (!game) return { error: 'not_found' };
+        } else if (catalog) {
           for (const [rank, name] of candidates.entries()) {
             if (bestCatalogMatch && rank >= bestCatalogMatch.rank) break;
             game = findCatalogCandidate(games, name, range);
@@ -259,9 +282,6 @@ function createOverlayResolver({
             }
           }
           if (!bestCatalogMatch || bestCatalogMatch.rank > index) continue;
-        } else if (byId) {
-          game = games.find((g) => g.slug === slug);
-          if (!game) return { error: 'not_found' };
         } else {
           game =
             games.find(
@@ -273,10 +293,10 @@ function createOverlayResolver({
             ) ||
             games[0];
         }
-        if (catalog) game = bestCatalogMatch.game;
+        if (catalog && !resolvedByGtin) game = bestCatalogMatch.game;
         const related = [
           ...new Set(
-            (catalog ? bestCatalogMatch.games : games)
+            (catalog && !resolvedByGtin ? bestCatalogMatch.games : games)
               .filter((g) => g !== game)
               .slice(0, 5)
               .flatMap((g) => [g.name, g.matched_name])
@@ -346,10 +366,10 @@ function createOverlayResolver({
   }
 
   async function resolveOverlay(opts = {}) {
-    const { title, bggId, tabId, coverSelector, catalog, playerRange } =
+    const { title, bggId, gtin, tabId, coverSelector, catalog, playerRange } =
       typeof opts === 'string' ? { title: opts } : opts || {};
 
-    const found = await searchGameByTitle(title, { bggId, catalog, playerRange });
+    const found = await searchGameByTitle(title, { bggId, gtin, catalog, playerRange });
     if (found.error) return { error: found.error };
     const game = found.game;
 

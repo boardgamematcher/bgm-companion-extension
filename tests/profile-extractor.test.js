@@ -696,3 +696,40 @@ test.each([
     <div id="base">${bases.map((name) => '<a class="product-card__title">' + name + '</a>').join('')}</div></div>`);
   expect(ProfileExtractor.philibertProduct(doc, 'Base - Jungle').name).toBe(expected);
 });
+
+describe('GTIN-14 normalization and extraction', () => {
+  test('validates GS1 check digits and zero-pads to 14 digits', () => {
+    expect(ProfileExtractor.normalizeGtin14('3770023051064')).toBe('03770023051064');
+    expect(ProfileExtractor.normalizeGtin14('841333140229')).toBe('00841333140229');
+    expect(ProfileExtractor.normalizeGtin14('03770023051064')).toBe('03770023051064');
+    expect(ProfileExtractor.normalizeGtin14('3770023051065')).toBeNull();
+    expect(ProfileExtractor.normalizeGtin14('0000000000000')).toBeNull();
+    expect(ProfileExtractor.normalizeGtin14('ABC123')).toBeNull();
+  });
+
+  test('extracts GTIN from JSON-LD, Microdata, and Philibert URLs', () => {
+    const jsonLdDoc = buildDoc(
+      `<script type="application/ld+json">{"@graph":[{"@type":"Product","name":"Ark Nova","gtin13":"3770023051064"}]}</script>`
+    );
+    expect(ProfileExtractor.extractGtinFromDoc(jsonLdDoc)).toBe('03770023051064');
+
+    const microDoc = buildDoc(`<meta itemprop="gtin13" content="3770023051064" />`);
+    expect(ProfileExtractor.extractGtinFromDoc(microDoc)).toBe('03770023051064');
+
+    const emptyDoc = buildDoc('<h1>Ark Nova</h1>');
+    expect(
+      ProfileExtractor.extractGtinFromDoc(
+        emptyDoc,
+        'https://www.philibertnet.com/fr/super-meeple/105162-ark-nova-3770023051064.html'
+      )
+    ).toBe('03770023051064');
+
+    // Conflicting JSON-LD vs URL GTIN returns null
+    expect(
+      ProfileExtractor.extractGtinFromDoc(
+        jsonLdDoc,
+        'https://www.philibertnet.com/fr/other/1-other-0841333140229.html'
+      )
+    ).toBeNull();
+  });
+});

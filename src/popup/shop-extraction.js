@@ -193,7 +193,10 @@
       if ('domain' in ctx) reviewDomain = ctx.domain;
       else if (!reviewDomain) reviewDomain = snap.domain;
 
-      const amazon = /^(?:www\.)?amazon\.(?:com|de|fr)$/i.test(reviewDomain);
+      const amazon =
+        /^(?:www\.)?amazon\.(?:com|fr|de|co\.uk|es|it|nl|se|pl|ca|com\.au|co\.jp|be|at|com\.mx|com\.br)$/i.test(
+          reviewDomain
+        );
       if (amazon) {
         const normalize =
           typeof catalogSearchTitle === 'function'
@@ -370,6 +373,7 @@
               title,
               catalog: true,
               playerRange: item.playerRange,
+              ...(item.gtin ? { gtin: item.gtin } : {}),
             }));
           if (match?.game?.slug) {
             createTab(bgmClient.gameUrl(match.game.slug, 'open-on-bgm'));
