@@ -128,14 +128,28 @@ async function main() {
       try {
         const page = await monitor.newPage();
         for (const path of paths) {
-          const res = await page.goto(BGM_BASE + path, { waitUntil: 'domcontentloaded' });
+          const url = BGM_BASE + path;
+          let res = await page.goto(url, { waitUntil: 'commit' });
           if (!res) throw new Error(`${path} returned no document`);
+          // A managed challenge may reload the document automatically. Only accept
+          // a fresh main-frame response for the same URL, never the challenge page.
+          if (res.headers()['cf-mitigated'] === 'challenge') {
+            const challenge = res;
+            res = await page.waitForResponse(
+              (r) => r.url() === url && r.request().isNavigationRequest() && r.frame() === page.mainFrame(),
+              { timeout: 15000 }
+            ).catch((err) => {
+              if (err.name !== 'TimeoutError') throw err;
+              return challenge;
+            });
+          }
           const headers = res.headers();
           if (res.status() !== 200 || headers['cf-mitigated']) {
             throw new Error(
               `${path} returned HTTP ${res.status()} (cf-mitigated=${headers['cf-mitigated'] || 'none'}, cf-ray=${headers['cf-ray'] || 'none'})`
             );
           }
+          await res.finished();
           await page.locator('h1').first().waitFor({ state: 'visible', timeout: 5000 });
           statuses.push(`${path}=${res.status()}`);
         }
