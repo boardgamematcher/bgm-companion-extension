@@ -7,7 +7,7 @@ name: PR mergeability labels
 'on':
   push:
     branches: [main]
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
   workflow_dispatch:
 
@@ -22,6 +22,9 @@ permissions:
 
 jobs:
   sync-labels:
+    # Public repo blocks `pull_request_target` by default; `pull_request` works for same-repo PRs
+    # while fork PRs are still synced on `push` to `main`.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -71,7 +74,7 @@ jobs:
             }
 
             let prNumbers = [];
-            if (context.eventName === 'pull_request_target' && context.payload.pull_request) {
+            if (context.eventName === 'pull_request' && context.payload.pull_request) {
               prNumbers = [context.payload.pull_request.number];
             } else {
               // Give GitHub a brief moment after a push to main to invalidate cached merge commits.
