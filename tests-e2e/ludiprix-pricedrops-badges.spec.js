@@ -2,8 +2,7 @@ import { test, expect } from './fixtures/extension.js';
 import { serveFixture, mockJson } from './helpers/routes.js';
 
 const PAGE_URL = 'https://ludiprix.fr/item/pricedrops?order=absolute&best=1';
-const PROFILES_URL =
-  /raw\.githubusercontent\.com\/boardgamematcher\/site-profiles\/main\/profiles\.json/;
+const PROFILES_URL = /boardgamematcher\.com\/api\/companion\/profiles\.json/;
 
 test('Ludiprix price drops: badge on the cover, which sits in the cell before the card', async ({
   context,

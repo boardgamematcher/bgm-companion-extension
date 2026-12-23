@@ -75,7 +75,7 @@ test('Philibert Heat uses player counts for both the overlay and popup', async (
   );
   await mockJson(
     context,
-    /raw\.githubusercontent\.com\/boardgamematcher\/site-profiles\/main\/profiles\.json/,
+    /boardgamematcher\.com\/api\/companion\/profiles\.json/,
     profiles
   );
   const worker = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));

@@ -433,10 +433,7 @@
     "message": "Patrones personalizados"
   },
   "optionsHelpCustomBody": {
-    "message": "La pestaña Patrones personalizados te permite enseñarle a la extensión una nueva tienda. Consulta el README de site-profiles para ver el esquema y ejemplos."
-  },
-  "optionsHelpCustomLink": {
-    "message": "README de site-profiles"
+    "message": "La pestaña Patrones personalizados te permite enseñarle a la extensión una nueva tienda mediante un dominio, un patrón de URL y un selector CSS."
   },
   "optionsHelpSupportTitle": {
     "message": "¿Necesitas ayuda?"
@@ -1054,7 +1051,7 @@
     "message": "Perfiles actualizados."
   },
   "optionsProfilesFailed": {
-    "message": "No se pudo contactar con GitHub: se usan los perfiles guardados."
+    "message": "No se pudo contactar con BoardGameMatcher: se usan los perfiles guardados."
   },
   "optionsHelpDevModeTitle": {
     "message": "Modo desarrollador"

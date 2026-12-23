@@ -442,10 +442,7 @@
     "message": "Modèles personnalisés"
   },
   "optionsHelpCustomBody": {
-    "message": "L'onglet Modèles personnalisés vous permet d'apprendre à l'extension à reconnaître une nouvelle boutique. Consultez le README site-profiles pour le schéma et les exemples."
-  },
-  "optionsHelpCustomLink": {
-    "message": "README site-profiles"
+    "message": "L’onglet Modèles personnalisés vous permet d’apprendre à l’extension à reconnaître une nouvelle boutique à l’aide d’un domaine, d’un motif d’URL et d’un sélecteur CSS."
   },
   "optionsHelpSupportTitle": {
     "message": "Besoin d'aide ?"
@@ -1063,7 +1060,7 @@
     "message": "Profils à jour."
   },
   "optionsProfilesFailed": {
-    "message": "GitHub est injoignable : les profils enregistrés sont utilisés."
+    "message": "BoardGameMatcher est injoignable : les profils enregistrés sont utilisés."
   },
   "importNotOnYucataHistory": {
     "message": "Aucune partie trouvée sur la page. Assurez-vous d'être sur votre historique de parties Yucata."

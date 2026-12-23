@@ -433,10 +433,7 @@
     "message": "Pattern personalizzati"
   },
   "optionsHelpCustomBody": {
-    "message": "La scheda Pattern personalizzati ti permette di insegnare all'estensione un nuovo negozio. Consulta il README di site-profiles per lo schema e gli esempi."
-  },
-  "optionsHelpCustomLink": {
-    "message": "README di site-profiles"
+    "message": "La scheda Pattern personalizzati ti permette di insegnare all’estensione un nuovo negozio usando un dominio, un pattern URL e un selettore CSS."
   },
   "optionsHelpSupportTitle": {
     "message": "Hai bisogno di aiuto?"
@@ -1054,7 +1051,7 @@
     "message": "Profili aggiornati."
   },
   "optionsProfilesFailed": {
-    "message": "GitHub non raggiungibile: vengono usati i profili salvati."
+    "message": "BoardGameMatcher non raggiungibile: vengono usati i profili salvati."
   },
   "optionsHelpDevModeTitle": {
     "message": "Modalità sviluppatore"

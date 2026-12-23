@@ -548,12 +548,8 @@
     "description": "Subheading of the custom-patterns section in Help."
   },
   "optionsHelpCustomBody": {
-    "message": "The Custom Patterns tab lets you teach the extension a new shop. See the site-profiles README for the schema and examples.",
-    "description": "Help text about custom patterns. Linked text is a separate string."
-  },
-  "optionsHelpCustomLink": {
-    "message": "site-profiles README",
-    "description": "Link label inside the custom patterns help paragraph."
+    "message": "The Custom Patterns tab lets you teach the extension a new shop using a domain, URL pattern, and CSS selector.",
+    "description": "Help text about custom patterns."
   },
   "optionsHelpSupportTitle": {
     "message": "Need help?",
@@ -1269,7 +1265,7 @@
     "message": "Profiles are up to date."
   },
   "optionsProfilesFailed": {
-    "message": "Could not reach GitHub: using the saved profiles."
+    "message": "Could not reach BoardGameMatcher: using the saved profiles."
   },
   "importNotOnYucataHistory": {
     "message": "No plays found on the page. Make sure you are on the Yucata Game History page."

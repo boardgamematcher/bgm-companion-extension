@@ -2,8 +2,7 @@
 // + customPatterns merge + URL/domain matching.
 // Loaded in service-worker (importScripts) and Jest (CommonJS).
 
-const PROFILES_URL =
-  'https://raw.githubusercontent.com/boardgamematcher/site-profiles/main/profiles.json';
+const PROFILES_URL = 'https://boardgamematcher.com/api/companion/profiles.json';
 const PROFILES_CACHE_KEY = 'cachedProfiles';
 const PROFILES_REVALIDATE_AFTER = 15 * 60 * 1000;
 
@@ -83,9 +82,10 @@ function createProfileRepository({
     }
 
     try {
-      // A manual refresh bypasses GitHub's 5-minute edge cache with a fresh query param
+      // A manual refresh bypasses Cloudflare's edge cache with a fresh query param.
+      // Omit credentials so logged-in BGM session cookies are never sent and Cloudflare caches publicly.
       const url = forceRemote ? `${profilesUrl}?t=${currentNow}` : profilesUrl;
-      const fetchOpts = { cache: 'no-cache' };
+      const fetchOpts = { cache: 'no-cache', credentials: 'omit' };
       if (!forceRemote && entry?.etag) {
         fetchOpts.headers = { 'If-None-Match': entry.etag };
       }
@@ -116,11 +116,11 @@ function createProfileRepository({
             ...(etag ? { etag } : {}),
           },
         });
-        profilesSource = 'github';
+        profilesSource = 'remote';
         return profiles;
       }
     } catch {
-      console.warn('Failed to fetch profiles from GitHub, using fallback');
+      console.warn('Failed to fetch profiles from BGM, using fallback');
     }
 
     // A stale saved copy still beats the bundled one
@@ -199,7 +199,7 @@ function createProfileRepository({
   async function refreshRemote() {
     const res = await reload({ forceRemote: true });
     return {
-      success: res.source === 'github',
+      success: res.source === 'remote',
       source: res.source,
       count: res.count,
     };
