@@ -30,10 +30,10 @@ test('all 4 nav tabs render and Dashboard tab is active by default on neutral ta
   extensionId,
 }) => {
   const popup = await openPopupAt(context, extensionId);
-  await expect(popup.locator('#bn-extract')).toBeVisible();
-  await expect(popup.locator('#bn-games')).toBeVisible();
+  await expect(popup.locator('#bn-discover')).toBeVisible();
+  await expect(popup.locator('#bn-playlist')).toBeVisible();
   await expect(popup.locator('#bn-dashboard')).toBeVisible();
-  await expect(popup.locator('#bn-more')).toBeVisible();
+  await expect(popup.locator('#bn-extract')).toBeVisible();
   await expect(popup.locator('#bn-dashboard')).toHaveClass(/active/);
 });
 
@@ -95,8 +95,11 @@ test('Extract tab on compatible shop: shows display mode toggle with first-use h
 });
 
 test('Games tab: shows login strip; chips and footer hidden', async ({ context, extensionId }) => {
-  const popup = await openPopupAt(context, extensionId);
-  await popup.click('#bn-games');
+  const popup = await openPopupAt(
+    context,
+    extensionId,
+    'https://boardgamegeek.com/boardgame/266192/wingspan'
+  );
   await expect(popup.locator('#wl-login-strip')).toBeVisible({ timeout: 5000 });
   await expect(popup.locator('#wl-footer')).toHaveCSS('display', 'none');
   await expect(popup.locator('#col-chips-row')).toHaveCSS('display', 'none');
@@ -112,10 +115,10 @@ test('Dashboard tab: shows signed-out card; logged-in section hidden', async ({
   await expect(popup.locator('#dash-logged-in')).toHaveCSS('display', 'none');
 });
 
-test('More tab: renders without auth wall', async ({ context, extensionId }) => {
+test('Settings view: renders without auth wall', async ({ context, extensionId }) => {
   const popup = await openPopupAt(context, extensionId);
-  await popup.click('#bn-more');
-  await expect(popup.locator('#tab-more')).toBeVisible({ timeout: 5000 });
+  await popup.click('#settings-btn');
+  await expect(popup.locator('#view-settings')).toBeVisible({ timeout: 5000 });
 });
 
 test('BGA page: sign-in teaser row shown when logged out', async ({ context, extensionId }) => {

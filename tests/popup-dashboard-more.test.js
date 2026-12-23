@@ -372,9 +372,8 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
       'BGM Companion v1.2.3 · open source'
     );
 
-    // Switch to More tab first
-    document.getElementById('bn-more').click();
-    expect(document.getElementById('tab-more').classList.contains('active')).toBe(true);
+    // Direction A removed #bn-more from bottom nav (4 pillar tabs only)
+    expect(document.getElementById('bn-more')).toBeNull();
 
     // Import plays -> switches to extract tab and flashes #strip-play
     document.getElementById('more-import-plays-btn').click();

@@ -49,9 +49,11 @@ test.beforeEach(async ({ context }) => {
 });
 
 async function openGamesTab(context, extensionId) {
+  const worker = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));
+  await worker.evaluate(() => chrome.storage.session.set({ pendingPopupSearch: ' ' }));
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/src/popup/popup.html`);
-  await popup.click('#bn-games');
+  await expect(popup.locator('#tab-games')).toHaveClass(/active/, { timeout: 5000 });
   return popup;
 }
 

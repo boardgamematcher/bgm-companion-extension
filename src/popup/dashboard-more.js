@@ -75,6 +75,7 @@
 
     function renderManifestVersion() {
       const el = doc?.getElementById('more-version');
+      const settingsEl = doc?.getElementById('settings-version');
       const version = runtimeApi?.getManifest?.()?.version;
       if (el && version) {
         el.textContent = t(
@@ -82,6 +83,9 @@
           [version],
           `BGM Companion v${version} · open source`
         );
+      }
+      if (settingsEl && version) {
+        settingsEl.textContent = `v${version}`;
       }
     }
 
