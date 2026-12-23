@@ -248,9 +248,10 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
     expect(document.getElementById('dash-link-plays').dataset.href).toBe(
       'https://boardgamematcher.com/u/alice?tab=diary&utm_source=extension&utm_medium=companion&utm_content=dash-plays'
     );
-    expect(document.getElementById('dash-link-plays').classList.contains('dash-link-featured')).toBe(
+    expect(document.getElementById('dash-link-plays').classList.contains('platform-chip')).toBe(
       true
     );
+    expect(document.getElementById('dash-import-sub').textContent).toContain('14');
     expect(document.querySelectorAll('.dash-links-grid .dash-link-card')).toHaveLength(4);
     expect(document.getElementById('bgaStatsRow').style.display).toBe('');
     expect(document.getElementById('bgaStatText').textContent).toContain('14');
@@ -259,10 +260,14 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
     );
     expect(document.getElementById('extract-signin-card').style.display).toBe('none');
 
-    // External footer & BGA plays links open via chrome.tabs.create
+    // External footer, BGA plays, and 1-click platform links open via chrome.tabs.create
     document.querySelector('.ext-footer-link').click();
     document.getElementById('bgaPlaysLink').click();
     document.getElementById('dash-link-plays').click();
+    document.getElementById('dash-import-bga-btn').click();
+    document.getElementById('dash-chip-bgg').click();
+    document.getElementById('dash-chip-yucata').click();
+    document.getElementById('strip-shop-browse-link').click();
     expect(h.createdTabs).toEqual([
       { url: 'https://boardgamematcher.com/contact?subject=%5BCompanion%5D+Site+Request' },
       {
@@ -271,7 +276,43 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
       {
         url: 'https://boardgamematcher.com/u/alice?tab=diary&utm_source=extension&utm_medium=companion&utm_content=dash-plays',
       },
+      { url: 'https://boardgamearena.com/player' },
+      { url: 'https://boardgamegeek.com/' },
+      { url: 'https://www.yucata.de/en/GameHistory' },
+      {
+        url: 'https://boardgamematcher.com/companion?utm_source=extension&utm_medium=companion&utm_content=shop-list',
+      },
     ]);
+  });
+
+  test('defaults to Dashboard on neutral tab and auto-switches to Extract on shop/play sites', () => {
+    const h = createHarness();
+    activeWorkflow = h.workflow;
+    h.workflow.init();
+
+    // Neutral tab -> Dashboard active by default; display mode strip hidden
+    expect(document.getElementById('tab-dashboard').classList.contains('active')).toBe(true);
+    expect(document.getElementById('bn-dashboard').classList.contains('active')).toBe(true);
+    expect(document.getElementById('strip-display-mode').style.display).toBe('none');
+    expect(document.getElementById('display-mode-hint').style.display).toBe('none');
+    expect(document.getElementById('extract-open-bga-btn').style.display).toBe('');
+    expect(document.getElementById('extract-platform-chips').style.display).toBe('');
+
+    // Compatible shop -> switches to Extract and shows display mode strip
+    h.state.setSiteContext({ context: 'shop', domain: 'www.philibertnet.com' });
+    expect(document.getElementById('tab-extract').classList.contains('active')).toBe(true);
+    expect(document.getElementById('strip-display-mode').style.display).toBe('');
+
+    // Play site (BGA) -> stays on Extract, hides display mode strip and neutral BGA opener
+    h.state.setSiteContext({ context: 'bga', domain: 'boardgamearena.com' });
+    expect(document.getElementById('tab-extract').classList.contains('active')).toBe(true);
+    expect(document.getElementById('strip-display-mode').style.display).toBe('none');
+    expect(document.getElementById('extract-open-bga-btn').style.display).toBe('none');
+    expect(document.getElementById('extract-platform-chips').style.display).toBe('none');
+
+    // Back to neutral -> switches back to Dashboard
+    h.state.setSiteContext({ context: 'neutral', domain: 'example.com' });
+    expect(document.getElementById('tab-dashboard').classList.contains('active')).toBe(true);
   });
 
   test('checkAuth on 401 clears locale override and renders logged-out dashboard + BGA teaser', async () => {
@@ -351,17 +392,19 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
     expect(h.getOptionsOpened()).toBe(1);
   });
 
-  test('display mode strip shows first-use hint, switches badge <-> inline, and persists dismissal', async () => {
-    const h = createHarness();
+  test('display mode strip shows on shop tabs with first-use hint, switches badge <-> inline, and persists dismissal', async () => {
+    const h = createHarness({ initialState: { siteContext: 'shop' } });
     activeWorkflow = h.workflow;
     h.workflow.init();
     await new Promise((r) => setTimeout(r, 0));
 
+    const strip = document.getElementById('strip-display-mode');
     const badgeBtn = document.getElementById('display-mode-badge');
     const inlineBtn = document.getElementById('display-mode-inline');
     const hint = document.getElementById('display-mode-hint');
     const sub = document.getElementById('display-mode-sub');
 
+    expect(strip.style.display).toBe('');
     expect(badgeBtn.classList.contains('active')).toBe(true);
     expect(badgeBtn.getAttribute('aria-pressed')).toBe('true');
     expect(inlineBtn.classList.contains('active')).toBe(false);
@@ -383,8 +426,9 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
     expect(h.localData.catalogDisplayMode).toBe('badge');
     expect(badgeBtn.classList.contains('active')).toBe(true);
 
-    // Reopening with hint already dismissed keeps hint hidden and loads stored mode
+    // Reopening on shop tab with hint already dismissed keeps hint hidden and loads stored mode
     const h2 = createHarness({
+      initialState: { siteContext: 'shop' },
       localStore: { catalogDisplayMode: 'inline', bgmDisplayModeHintDismissed: true },
     });
     activeWorkflow = h2.workflow;
@@ -396,7 +440,7 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
   });
 
   test('dismissing first-use display mode hint hides it and persists bgmDisplayModeHintDismissed', async () => {
-    const h = createHarness();
+    const h = createHarness({ initialState: { siteContext: 'shop' } });
     activeWorkflow = h.workflow;
     h.workflow.init();
     await new Promise((r) => setTimeout(r, 0));

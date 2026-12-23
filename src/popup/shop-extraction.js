@@ -696,6 +696,7 @@
       const shopNameEl = doc.getElementById('ctx-shop-name');
       const stripSub = doc.getElementById('strip-shop-sub');
       const extractBtn = doc.getElementById('extract-btn');
+      const browseLink = doc.getElementById('strip-shop-browse-link');
       const bulkBtn = doc.getElementById('bulk-extract-btn');
 
       if (snap.siteContext === 'shop' && snap.matchedPattern) {
@@ -706,7 +707,11 @@
           stripSub.removeAttribute('data-i18n');
           stripSub.textContent = pattern.name;
         }
-        if (extractBtn) extractBtn.disabled = false;
+        if (extractBtn) {
+          extractBtn.disabled = false;
+          extractBtn.style.display = '';
+        }
+        if (browseLink) browseLink.style.display = 'none';
         const hasPagination = pattern.data_source !== 'next_data';
         if (bulkBtn) {
           bulkBtn.style.display = hasPagination ? '' : 'none';
@@ -738,7 +743,11 @@
             'Visit a supported shop to activate'
           );
         }
-        if (extractBtn) extractBtn.disabled = true;
+        if (extractBtn) {
+          extractBtn.disabled = true;
+          extractBtn.style.display = 'none';
+        }
+        if (browseLink) browseLink.style.display = '';
         if (bulkBtn) {
           bulkBtn.style.display = 'none';
           bulkBtn.disabled = true;

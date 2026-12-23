@@ -25,7 +25,7 @@ test.beforeEach(async ({ context }) => {
   await mockJson(context, 'https://boardgamematcher.com/api/me', {}, 401);
 });
 
-test('all 4 nav tabs render and Extract tab is active by default', async ({
+test('all 4 nav tabs render and Dashboard tab is active by default on neutral tab', async ({
   context,
   extensionId,
 }) => {
@@ -34,20 +34,41 @@ test('all 4 nav tabs render and Extract tab is active by default', async ({
   await expect(popup.locator('#bn-games')).toBeVisible();
   await expect(popup.locator('#bn-dashboard')).toBeVisible();
   await expect(popup.locator('#bn-more')).toBeVisible();
-  await expect(popup.locator('#bn-extract')).toHaveClass(/active/);
+  await expect(popup.locator('#bn-dashboard')).toHaveClass(/active/);
 });
 
-test('Extract tab: shows clear signed-out CTA explaining collection & ratings and allows switching display mode with first-use hint', async ({
+test('Extract tab on neutral tab: hides display mode & disabled extract button, shows sign-in CTA and play import links', async ({
   context,
   extensionId,
 }) => {
   const popup = await openPopupAt(context, extensionId);
+  await popup.click('#bn-extract');
   const signinCard = popup.locator('#extract-signin-card');
   await expect(signinCard).toBeVisible({ timeout: 5000 });
   await expect(signinCard).toContainText(/collection/i);
   await expect(signinCard).toContainText(/rating|notes/i);
   await expect(popup.locator('#extract-signin-btn')).toBeVisible();
   await expect(popup.locator('#extract-signup-link')).toBeVisible();
+
+  // Neutral tab hides shop display mode + amber hint + disabled Extract button
+  await expect(popup.locator('#strip-display-mode')).toBeHidden();
+  await expect(popup.locator('#display-mode-hint')).toBeHidden();
+  await expect(popup.locator('#extract-btn')).toBeHidden();
+  await expect(popup.locator('#strip-shop-browse-link')).toBeVisible();
+  await expect(popup.locator('#extract-open-bga-btn')).toBeVisible();
+});
+
+test('Extract tab on compatible shop: shows display mode toggle with first-use hint and persists selection', async ({
+  context,
+  extensionId,
+}) => {
+  const popup = await openPopupAt(
+    context,
+    extensionId,
+    'https://www.philibertnet.com/fr/1080-jeux-de-societe'
+  );
+  await expect(popup.locator('#bn-extract')).toHaveClass(/active/, { timeout: 5000 });
+  await expect(popup.locator('#strip-display-mode')).toBeVisible({ timeout: 5000 });
 
   // First-use display mode hint is visible and badge mode is active by default
   const hint = popup.locator('#display-mode-hint');
@@ -61,8 +82,12 @@ test('Extract tab: shows clear signed-out CTA explaining collection & ratings an
   await expect(popup.locator('#display-mode-badge')).toHaveAttribute('aria-pressed', 'false');
   await expect(hint).toBeHidden();
 
-  // Reopening popup remembers inline mode and keeps hint dismissed
-  const popup2 = await openPopupAt(context, extensionId);
+  // Reopening popup on a shop remembers inline mode and keeps hint dismissed
+  const popup2 = await openPopupAt(
+    context,
+    extensionId,
+    'https://www.philibertnet.com/fr/1080-jeux-de-societe'
+  );
   await expect(popup2.locator('#display-mode-inline')).toHaveAttribute('aria-pressed', 'true', {
     timeout: 5000,
   });

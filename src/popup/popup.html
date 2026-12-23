@@ -146,7 +146,7 @@
         <!-- ── Tab panes ── -->
         <div id="tab-panes">
           <!-- ══ EXTRACT TAB ══ -->
-          <div id="tab-extract" class="tab-pane active">
+          <div id="tab-extract" class="tab-pane">
             <!-- Signed-out onboarding invitation (hidden when signed in) -->
             <div id="extract-signin-card" class="signin-callout" style="display: none">
               <div class="signin-callout-title" data-i18n="popupSigninCalloutTitle">
@@ -176,153 +176,61 @@
             </div>
 
             <div class="ext-strips">
-              <!-- Strip 1: Shop scanner -->
-              <div class="ext-strip" id="strip-shop">
-                <div class="ext-strip-icon">
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <circle cx="9" cy="21" r="1" />
-                    <circle cx="20" cy="21" r="1" />
-                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-                  </svg>
-                </div>
-                <div class="ext-strip-body">
-                  <div class="ext-strip-title" data-i18n="popupShopScannerTitle">Shop scanner</div>
-                  <div
-                    class="ext-strip-sub"
-                    id="strip-shop-sub"
-                    data-i18n="popupShopScannerIdleSub"
-                  >
-                    Visit a supported shop to activate
+              <!-- Strip 1: Play history (first, actionable on neutral tabs) -->
+              <div class="ext-strip ext-play-strip" id="strip-play">
+                <div class="ext-play-top">
+                  <div class="ext-strip-icon">
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect x="2" y="3" width="20" height="14" rx="2" />
+                      <line x1="8" y1="21" x2="16" y2="21" />
+                      <line x1="12" y1="17" x2="12" y2="21" />
+                    </svg>
                   </div>
-                </div>
-                <button
-                  class="ext-strip-action"
-                  id="extract-btn"
-                  disabled
-                  data-i18n="popupExtractButton"
-                >
-                  Extract
-                </button>
-              </div>
-              <!-- hidden IDs needed by JS -->
-              <span id="ctx-shop-name" style="display: none"></span>
-              <div id="extract-ctx-pill" style="display: none">
-                <span class="dot"></span><span></span>
-              </div>
-              <button
-                class="btn-outline"
-                id="bulk-extract-btn"
-                disabled
-                data-i18n="popupBulkExtractButton"
-                style="display: none; margin-top: 4px"
-              ></button>
-              <p class="card-sub" id="shop-wishlist-count" style="display: none"></p>
-              <p class="card-sub" id="shop-last-extraction" style="display: none"></p>
-
-              <!-- Strip 2: Shop cards display mode + first-use hint -->
-              <div class="ext-strip ext-display-strip" id="strip-display-mode">
-                <div class="ext-strip-icon" aria-hidden="true">
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                </div>
-                <div class="ext-strip-body">
-                  <div class="ext-strip-title" data-i18n="popupDisplayModeTitle">
-                    Shop cards display
+                  <div class="ext-strip-body">
+                    <div class="ext-strip-title" data-i18n="popupPlayHistoryTitle">
+                      Play history
+                    </div>
+                    <div class="ext-strip-sub" data-i18n="popupPlayHistorySub">
+                      Open a platform to import plays into BGM
+                    </div>
                   </div>
-                  <div
-                    class="ext-strip-sub"
-                    id="display-mode-sub"
-                    data-i18n="popupDisplayModeBadgeSub"
+                  <a
+                    class="ext-strip-action ext-play-cta"
+                    id="extract-open-bga-btn"
+                    href="https://boardgamearena.com/player"
+                    target="_blank"
+                    rel="noopener"
+                    data-i18n="popupImportBgaShort"
+                    >Import BGA &#8599;</a
                   >
-                    BGM badge (details on hover)
-                  </div>
                 </div>
-                <div
-                  class="display-mode-toggle"
-                  role="group"
-                  data-i18n-aria-label="popupDisplayModeTitle"
-                  aria-label="Shop cards display"
-                >
-                  <button
-                    type="button"
-                    class="display-mode-btn active"
-                    id="display-mode-badge"
-                    data-mode="badge"
-                    aria-pressed="true"
-                    data-i18n="popupDisplayModeBadgeBtn"
+                <div class="platform-chips" id="extract-platform-chips">
+                  <a
+                    class="platform-chip"
+                    id="extract-chip-bgg"
+                    href="https://boardgamegeek.com/"
+                    target="_blank"
+                    rel="noopener"
+                    >BGG &#8599;</a
                   >
-                    Badge
-                  </button>
-                  <button
-                    type="button"
-                    class="display-mode-btn"
-                    id="display-mode-inline"
-                    data-mode="inline"
-                    aria-pressed="false"
-                    data-i18n="popupDisplayModeInlineBtn"
+                  <a
+                    class="platform-chip"
+                    id="extract-chip-yucata"
+                    href="https://www.yucata.de/en/GameHistory"
+                    target="_blank"
+                    rel="noopener"
+                    >Yucata &#8599;</a
                   >
-                    Inline bar
-                  </button>
-                </div>
-              </div>
-              <div id="display-mode-hint" class="display-mode-hint" style="display: none">
-                <span class="display-mode-hint-text" data-i18n="popupDisplayModeHint">
-                  Tip: switch between a compact hover badge or an inline rating bar on shop cards
-                  anytime.
-                </span>
-                <button
-                  type="button"
-                  class="display-mode-hint-dismiss"
-                  id="display-mode-hint-dismiss"
-                  data-i18n="popupDisplayModeHintDismiss"
-                >
-                  Got it
-                </button>
-              </div>
-
-              <!-- Strip 3: Play history -->
-              <div class="ext-strip" id="strip-play">
-                <div class="ext-strip-icon">
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <rect x="2" y="3" width="20" height="14" rx="2" />
-                    <line x1="8" y1="21" x2="16" y2="21" />
-                    <line x1="12" y1="17" x2="12" y2="21" />
-                  </svg>
-                </div>
-                <div class="ext-strip-body">
-                  <div class="ext-strip-title" data-i18n="popupPlayHistoryTitle">Play history</div>
-                  <div class="ext-strip-sub">BGA · BGG · Yucata · Tabletopia · Ludopedia</div>
                 </div>
               </div>
               <!-- Platform panels (shown/hidden by import scripts) -->
@@ -497,6 +405,145 @@
                   rel="noopener noreferrer"
                   style="display: none"
                 ></a>
+              </div>
+
+              <!-- Strip 2: Shop scanner (active on compatible shop; compact link on neutral tab) -->
+              <div class="ext-strip" id="strip-shop">
+                <div class="ext-strip-icon">
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="9" cy="21" r="1" />
+                    <circle cx="20" cy="21" r="1" />
+                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+                  </svg>
+                </div>
+                <div class="ext-strip-body">
+                  <div class="ext-strip-title" data-i18n="popupShopScannerTitle">Shop scanner</div>
+                  <div
+                    class="ext-strip-sub"
+                    id="strip-shop-sub"
+                    data-i18n="popupShopScannerIdleSub"
+                  >
+                    Active automatically on 68+ supported shops
+                  </div>
+                </div>
+                <button
+                  class="ext-strip-action"
+                  id="extract-btn"
+                  disabled
+                  style="display: none"
+                  data-i18n="popupExtractButton"
+                >
+                  Extract
+                </button>
+                <a
+                  class="ext-shop-browse-link"
+                  id="strip-shop-browse-link"
+                  href="https://boardgamematcher.com/companion"
+                  target="_blank"
+                  rel="noopener"
+                  data-i18n="popupShopBrowseLink"
+                  >See list &rarr;</a
+                >
+              </div>
+              <!-- hidden IDs needed by JS -->
+              <span id="ctx-shop-name" style="display: none"></span>
+              <div id="extract-ctx-pill" style="display: none">
+                <span class="dot"></span><span></span>
+              </div>
+              <button
+                class="btn-outline"
+                id="bulk-extract-btn"
+                disabled
+                data-i18n="popupBulkExtractButton"
+                style="display: none; margin-top: 4px"
+              ></button>
+              <p class="card-sub" id="shop-wishlist-count" style="display: none"></p>
+              <p class="card-sub" id="shop-last-extraction" style="display: none"></p>
+
+              <!-- Strip 3: Shop cards display mode + first-use hint (visible on shop tabs only) -->
+              <div
+                class="ext-strip ext-display-strip"
+                id="strip-display-mode"
+                style="display: none"
+              >
+                <div class="ext-strip-icon" aria-hidden="true">
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </div>
+                <div class="ext-strip-body">
+                  <div class="ext-strip-title" data-i18n="popupDisplayModeTitle">
+                    Shop cards display
+                  </div>
+                  <div
+                    class="ext-strip-sub"
+                    id="display-mode-sub"
+                    data-i18n="popupDisplayModeBadgeSub"
+                  >
+                    BGM badge (details on hover)
+                  </div>
+                </div>
+                <div
+                  class="display-mode-toggle"
+                  role="group"
+                  data-i18n-aria-label="popupDisplayModeTitle"
+                  aria-label="Shop cards display"
+                >
+                  <button
+                    type="button"
+                    class="display-mode-btn active"
+                    id="display-mode-badge"
+                    data-mode="badge"
+                    aria-pressed="true"
+                    data-i18n="popupDisplayModeBadgeBtn"
+                  >
+                    Badge
+                  </button>
+                  <button
+                    type="button"
+                    class="display-mode-btn"
+                    id="display-mode-inline"
+                    data-mode="inline"
+                    aria-pressed="false"
+                    data-i18n="popupDisplayModeInlineBtn"
+                  >
+                    Inline bar
+                  </button>
+                </div>
+              </div>
+              <div id="display-mode-hint" class="display-mode-hint" style="display: none">
+                <span class="display-mode-hint-text" data-i18n="popupDisplayModeHint">
+                  Tip: switch between a compact hover badge or an inline rating bar on shop cards
+                  anytime.
+                </span>
+                <button
+                  type="button"
+                  class="display-mode-hint-dismiss"
+                  id="display-mode-hint-dismiss"
+                  data-i18n="popupDisplayModeHintDismiss"
+                >
+                  Got it
+                </button>
               </div>
             </div>
             <!-- /.ext-strips -->
@@ -685,25 +732,133 @@
           <!-- /tab-games -->
 
           <!-- ══ DASHBOARD TAB ══ -->
-          <div id="tab-dashboard" class="tab-pane">
-            <!-- Logged out -->
+          <div id="tab-dashboard" class="tab-pane active">
+            <!-- Logged out: BGM autopromo + sign in + quick platform access -->
             <div id="dash-logged-out" style="display: none">
-              <p class="card-lead" style="margin-top: 4px" data-i18n="dashSigninLead"></p>
-              <button
-                class="btn-primary"
-                id="dash-signin-btn"
-                data-i18n="popupLoginButton"
-              ></button>
-              <a
-                class="card-sublink"
-                id="dash-signup-link"
-                href="#"
-                data-i18n="popupLoginSignup"
-              ></a>
+              <div class="dash-welcome-card">
+                <div class="dash-welcome-title" data-i18n="dashWelcomeTitle">
+                  Match games &amp; players that fit you
+                </div>
+                <p class="dash-welcome-body" data-i18n="dashWelcomeBody">
+                  Import your plays from BGA, BGG &amp; Yucata to sharpen recommendations and see
+                  your wishlist on 68+ shops.
+                </p>
+                <div class="dash-welcome-pills">
+                  <span class="dash-welcome-pill" data-i18n="dashWelcomePillImport">
+                    BGA · BGG · Yucata
+                  </span>
+                  <span class="dash-welcome-pill" data-i18n="dashWelcomePillShops">68+ shops</span>
+                </div>
+                <button
+                  class="btn-primary"
+                  id="dash-signin-btn"
+                  data-i18n="popupLoginButton"
+                ></button>
+                <div class="dash-welcome-footer">
+                  <a
+                    class="dash-welcome-signup"
+                    id="dash-signup-link"
+                    href="#"
+                    data-i18n="popupLoginSignup"
+                  ></a>
+                  <a
+                    class="dash-welcome-shops-link"
+                    id="dash-out-shops-link"
+                    href="https://boardgamematcher.com/companion"
+                    target="_blank"
+                    rel="noopener"
+                    data-i18n="dashWelcomeShopsLink"
+                    >68+ shops &#8599;</a
+                  >
+                </div>
+              </div>
+
+              <div class="dash-out-platforms">
+                <div class="dash-links-label" data-i18n="dashImportPlatformsLabel">
+                  Import plays from
+                </div>
+                <div class="platform-chips">
+                  <a
+                    class="platform-chip platform-chip--accent"
+                    id="dash-out-chip-bga"
+                    href="https://boardgamearena.com/player"
+                    target="_blank"
+                    rel="noopener"
+                    >BGA &#8599;</a
+                  >
+                  <a
+                    class="platform-chip"
+                    id="dash-out-chip-bgg"
+                    href="https://boardgamegeek.com/"
+                    target="_blank"
+                    rel="noopener"
+                    >BGG &#8599;</a
+                  >
+                  <a
+                    class="platform-chip"
+                    id="dash-out-chip-yucata"
+                    href="https://www.yucata.de/en/GameHistory"
+                    target="_blank"
+                    rel="noopener"
+                    >Yucata &#8599;</a
+                  >
+                </div>
+              </div>
             </div>
 
-            <!-- Logged in -->
+            <!-- Logged in: Compact Bento Import Card + Activity + Quick Links -->
             <div id="dash-logged-in" style="display: none">
+              <div class="dash-import-card" id="dash-import-card">
+                <div class="dash-import-top">
+                  <div class="dash-import-copy">
+                    <div class="dash-import-title" data-i18n="dashImportTitle">
+                      Match games &amp; players
+                    </div>
+                    <div
+                      class="dash-import-sub"
+                      id="dash-import-sub"
+                      data-i18n="dashImportSubEmpty"
+                    >
+                      Import your plays to sharpen recommendations
+                    </div>
+                  </div>
+                  <a
+                    class="dash-import-cta"
+                    id="dash-import-bga-btn"
+                    href="https://boardgamearena.com/player"
+                    target="_blank"
+                    rel="noopener"
+                    data-i18n="popupImportBgaShort"
+                    >Import BGA &#8599;</a
+                  >
+                </div>
+                <div class="platform-chips">
+                  <a
+                    class="platform-chip"
+                    id="dash-chip-bgg"
+                    href="https://boardgamegeek.com/"
+                    target="_blank"
+                    rel="noopener"
+                    >BGG &#8599;</a
+                  >
+                  <a
+                    class="platform-chip"
+                    id="dash-chip-yucata"
+                    href="https://www.yucata.de/en/GameHistory"
+                    target="_blank"
+                    rel="noopener"
+                    >Yucata &#8599;</a
+                  >
+                  <a
+                    class="platform-chip platform-chip--accent"
+                    id="dash-link-plays"
+                    href="#"
+                    data-i18n="dashLinkPlaysChip"
+                    >Journal &#8599;</a
+                  >
+                </div>
+              </div>
+
               <div class="dash-rows">
                 <a class="dash-row" id="dash-messages" href="#">
                   <span class="dash-row-icon">
@@ -782,31 +937,6 @@
 
               <div class="dash-links-label" data-i18n="dashQuickLinks"></div>
               <div class="dash-links">
-                <a class="dash-link-featured" id="dash-link-plays" href="#">
-                  <span class="dash-link-icon">
-                    <svg
-                      width="13"
-                      height="13"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                      <line x1="16" y1="2" x2="16" y2="6" />
-                      <line x1="8" y1="2" x2="8" y2="6" />
-                      <line x1="3" y1="10" x2="21" y2="10" />
-                    </svg>
-                  </span>
-                  <span class="dash-link-featured-body">
-                    <span class="dash-link-featured-title" data-i18n="dashLinkPlays"></span>
-                    <span class="dash-link-featured-sub" data-i18n="dashLinkPlaysSub"></span>
-                  </span>
-                  <span class="dash-link-featured-arrow" aria-hidden="true">›</span>
-                </a>
                 <div class="dash-links-grid">
                   <a class="dash-link-card" id="dash-link-collections" href="#">
                     <span class="dash-link-icon">
@@ -1088,7 +1218,7 @@
 
       <!-- ── Bottom nav ── -->
       <nav id="bottom-nav" class="bottom-nav">
-        <button class="bn-item active" id="bn-extract">
+        <button class="bn-item" id="bn-extract">
           <span class="bn-icon">
             <svg
               width="18"
@@ -1130,7 +1260,7 @@
           </span>
           <span data-i18n="bnGames">Games</span>
         </button>
-        <button class="bn-item" id="bn-dashboard">
+        <button class="bn-item active" id="bn-dashboard">
           <span class="bn-icon">
             <svg
               width="18"
