@@ -1498,5 +1498,157 @@
   },
   "popupPlaysShort": {
     "message": "Partien"
+  },
+  "popupLoading": {
+    "message": "Laden…"
+  },
+  "popupPlayersSubActivity": {
+    "message": "Aktivität"
+  },
+  "popupPlayersSubAffinities": {
+    "message": "Affinitäten"
+  },
+  "popupPlayersSubMessages": {
+    "message": "Nachrichten"
+  },
+  "popupPlayersMarkedAllRead": {
+    "message": "Alle Benachrichtigungen als gelesen markiert"
+  },
+  "popupPlayersActionError": {
+    "message": "Aktion konnte nicht ausgeführt werden"
+  },
+  "popupPlayersNotFriendsError": {
+    "message": "Du kannst nur Freunden auf BGM schreiben."
+  },
+  "popupPlayersJustNow": {
+    "message": "Gerade eben"
+  },
+  "popupPlayersMessageSent": {
+    "message": "Nachricht gesendet"
+  },
+  "popupPlayersSendError": {
+    "message": "Nachricht konnte nicht gesendet werden. Erneut versuchen."
+  },
+  "popupPlayersUnreadMessages": {
+    "message": "Ungelesene Nachrichten"
+  },
+  "popupPlayersNewMessagePreview": {
+    "message": "Hat dir eine Nachricht gesendet"
+  },
+  "popupPlayersReplyCta": {
+    "message": "Antworten"
+  },
+  "popupPlayersNotifications": {
+    "message": "Benachrichtigungen"
+  },
+  "popupPlayersMarkAllRead": {
+    "message": "Alle lesen"
+  },
+  "popupPlayersEmptyActivityTitle": {
+    "message": "Alles auf dem neuesten Stand"
+  },
+  "popupPlayersEmptyActivitySub": {
+    "message": "Nachrichten, Follower und Spielaktivitäten erscheinen hier."
+  },
+  "popupPlayersFollowing": {
+    "message": "Gefolgt"
+  },
+  "popupPlayersFollowBack": {
+    "message": "+ Zurückfolgen"
+  },
+  "popupPlayersProposeGame": {
+    "message": "Partie vorschlagen"
+  },
+  "popupPlayersInvitePrefill": {
+    "message": "Hallo $name$, Lust auf eine Partie?",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupPlayersOpenTarget": {
+    "message": "Ansehen ↗"
+  },
+  "popupPlayersProfileNudgeTitle": {
+    "message": "Verbessere deine Spieler-Matches"
+  },
+  "popupPlayersProfileNudgeSub": {
+    "message": "Füge deine Sprachen und Zeitzone auf BGM hinzu."
+  },
+  "popupPlayersCompleteProfile": {
+    "message": "Ergänzen ↗"
+  },
+  "popupPlayersNoMatchesTitle": {
+    "message": "Noch keine Spieler-Matches"
+  },
+  "popupPlayersNoMatchesSub": {
+    "message": "Bewerte mehr Spiele und füge Titel deiner Playlist hinzu, um passende Spieler zu finden."
+  },
+  "popupPlayersBrowseMatches": {
+    "message": "Spieler auf BGM finden ↗"
+  },
+  "popupPlayersSharedGames": {
+    "message": "$count$ gemeinsame Spiele",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupPlayersInviteCta": {
+    "message": "Einladen"
+  },
+  "popupPlayersInviteGamePrefill": {
+    "message": "Hallo $name$, Lust auf eine Partie $game$?",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "game": {
+        "content": "$2"
+      }
+    }
+  },
+  "popupPlayersAllMatchesLink": {
+    "message": "Alle Matches auf BGM ansehen ↗"
+  },
+  "popupPlayersNoMessagesTitle": {
+    "message": "Keine ungelesenen Nachrichten"
+  },
+  "popupPlayersNoMessagesSub": {
+    "message": "Öffne dein Postfach auf BGM oder lade einen Spieler unter Affinitäten ein."
+  },
+  "popupPlayersOpenInbox": {
+    "message": "BGM-Nachrichten öffnen ↗"
+  },
+  "popupPlayersThreadBack": {
+    "message": "← Zurück"
+  },
+  "popupPlayersThreadHint": {
+    "message": "Sende eine schnelle Nachricht an $name$.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupPlayersQuickTonight": {
+    "message": "Heute Abend Zeit?"
+  },
+  "popupPlayersQuickTomorrow": {
+    "message": "Morgen Lust auf eine Partie?"
+  },
+  "popupPlayersQuickBga": {
+    "message": "Spielen wir auf BGA?"
+  },
+  "popupPlayersReplyPlaceholder": {
+    "message": "Schnelle Antwort schreiben…"
+  },
+  "popupPlayersSending": {
+    "message": "Wird gesendet…"
+  },
+  "popupPlayersSendCta": {
+    "message": "Senden"
   }
 }

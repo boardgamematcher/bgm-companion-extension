@@ -1,4 +1,4 @@
-/* global createPopupState, detectSiteContext, createShopExtractionWorkflow, createGameQuickSearchWorkflow, createDashboardMoreWorkflow, createDiscoverPlaylistWorkflow */
+/* global createPopupState, detectSiteContext, createShopExtractionWorkflow, createGameQuickSearchWorkflow, createDashboardMoreWorkflow, createDiscoverPlaylistWorkflow, createPlayersPanelWorkflow */
 // BGM Companion — Thin popup bootstrap & workflow wiring (BGM-1487, BGM-1578).
 
 function createTabSwitcher(doc = document) {
@@ -52,6 +52,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         })
       : null;
 
+  const playersPanel =
+    typeof createPlayersPanelWorkflow === 'function'
+      ? createPlayersPanelWorkflow({
+          state: popupState,
+          bgmClient: BgmClient,
+          doc: document,
+          chromeApi: chrome,
+          showToast,
+        })
+      : null;
+
   const shopExtraction = createShopExtractionWorkflow({
     state: popupState,
     bgmClient: BgmClient,
@@ -71,6 +82,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   dashboardMore.init();
   discoverPlaylist?.init();
+  playersPanel?.init();
   shopExtraction.init();
   gameQuickSearch.init();
 

@@ -1498,5 +1498,157 @@
   },
   "popupPlaysShort": {
     "message": "parties"
+  },
+  "popupLoading": {
+    "message": "Chargement…"
+  },
+  "popupPlayersSubActivity": {
+    "message": "Activité"
+  },
+  "popupPlayersSubAffinities": {
+    "message": "Affinités"
+  },
+  "popupPlayersSubMessages": {
+    "message": "Messages"
+  },
+  "popupPlayersMarkedAllRead": {
+    "message": "Toutes les notifications ont été marquées comme lues"
+  },
+  "popupPlayersActionError": {
+    "message": "Action impossible pour le moment"
+  },
+  "popupPlayersNotFriendsError": {
+    "message": "Vous pouvez uniquement écrire à vos amis sur BGM."
+  },
+  "popupPlayersJustNow": {
+    "message": "À l’instant"
+  },
+  "popupPlayersMessageSent": {
+    "message": "Message envoyé"
+  },
+  "popupPlayersSendError": {
+    "message": "Impossible d’envoyer le message. Réessayez."
+  },
+  "popupPlayersUnreadMessages": {
+    "message": "Messages non lus"
+  },
+  "popupPlayersNewMessagePreview": {
+    "message": "Vous a envoyé un message"
+  },
+  "popupPlayersReplyCta": {
+    "message": "Répondre"
+  },
+  "popupPlayersNotifications": {
+    "message": "Notifications"
+  },
+  "popupPlayersMarkAllRead": {
+    "message": "Tout lire"
+  },
+  "popupPlayersEmptyActivityTitle": {
+    "message": "Tout est à jour"
+  },
+  "popupPlayersEmptyActivitySub": {
+    "message": "Vos messages, abonnements et activités de jeu apparaîtront ici."
+  },
+  "popupPlayersFollowing": {
+    "message": "Suivi"
+  },
+  "popupPlayersFollowBack": {
+    "message": "+ Suivre en retour"
+  },
+  "popupPlayersProposeGame": {
+    "message": "Proposer une partie"
+  },
+  "popupPlayersInvitePrefill": {
+    "message": "Salut $name$, partant pour une partie ?",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupPlayersOpenTarget": {
+    "message": "Voir ↗"
+  },
+  "popupPlayersProfileNudgeTitle": {
+    "message": "Affinez vos affinités joueurs"
+  },
+  "popupPlayersProfileNudgeSub": {
+    "message": "Ajoutez vos langues parlées et votre fuseau horaire sur BGM."
+  },
+  "popupPlayersCompleteProfile": {
+    "message": "Compléter ↗"
+  },
+  "popupPlayersNoMatchesTitle": {
+    "message": "Pas encore d’affinités"
+  },
+  "popupPlayersNoMatchesSub": {
+    "message": "Notez plus de jeux et ajoutez des titres à votre playlist pour trouver des joueurs compatibles."
+  },
+  "popupPlayersBrowseMatches": {
+    "message": "Trouver des joueurs sur BGM ↗"
+  },
+  "popupPlayersSharedGames": {
+    "message": "$count$ jeux en commun",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupPlayersInviteCta": {
+    "message": "Inviter"
+  },
+  "popupPlayersInviteGamePrefill": {
+    "message": "Salut $name$, partant pour une partie de $game$ ?",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "game": {
+        "content": "$2"
+      }
+    }
+  },
+  "popupPlayersAllMatchesLink": {
+    "message": "Voir toutes les affinités sur BGM ↗"
+  },
+  "popupPlayersNoMessagesTitle": {
+    "message": "Aucun message non lu"
+  },
+  "popupPlayersNoMessagesSub": {
+    "message": "Ouvrez votre messagerie BGM ou invitez un joueur depuis Affinités."
+  },
+  "popupPlayersOpenInbox": {
+    "message": "Ouvrir la messagerie BGM ↗"
+  },
+  "popupPlayersThreadBack": {
+    "message": "← Retour"
+  },
+  "popupPlayersThreadHint": {
+    "message": "Envoyez un message rapide à $name$.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupPlayersQuickTonight": {
+    "message": "Dispo ce soir ?"
+  },
+  "popupPlayersQuickTomorrow": {
+    "message": "Partant demain ?"
+  },
+  "popupPlayersQuickBga": {
+    "message": "On se lance sur BGA ?"
+  },
+  "popupPlayersReplyPlaceholder": {
+    "message": "Écrire une réponse rapide…"
+  },
+  "popupPlayersSending": {
+    "message": "Envoi…"
+  },
+  "popupPlayersSendCta": {
+    "message": "Envoyer"
   }
 }
