@@ -194,6 +194,39 @@ a:focus-visible,
   flex-direction: column;
 }
 
+.main,
+.inpopup-scroll,
+.f-tabs {
+  scrollbar-width: thin;
+  scrollbar-color: var(--bgm-border-active) transparent;
+}
+
+.main::-webkit-scrollbar,
+.inpopup-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.f-tabs::-webkit-scrollbar {
+  height: 0;
+}
+
+.main::-webkit-scrollbar-track,
+.inpopup-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.main::-webkit-scrollbar-thumb,
+.inpopup-scroll::-webkit-scrollbar-thumb {
+  background: var(--bgm-border-active);
+  border-radius: var(--bgm-radius-pill);
+}
+
+.main::-webkit-scrollbar-thumb:hover,
+.inpopup-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--bgm-text-muted);
+}
+
 .msg-banner--legacy-hidden,
 .ext-strips--legacy-hidden,
 .ext-footer {
