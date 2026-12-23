@@ -1,0 +1,125 @@
+# yamllint disable rule:line-length
+name: PR mergeability labels
+
+# Keeps `conflicts` and `behind-main` labels in sync on open PRs so the GitHub
+# Pull Requests list surfaces merge blockers without opening each PR.
+
+'on':
+  push:
+    branches: [main]
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
+  workflow_dispatch:
+
+concurrency:
+  group: pr-mergeability-labels-${{ github.event.pull_request.number || 'all' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  sync-labels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Sync conflicts and behind-main labels
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const MANAGED = [
+              {
+                name: 'conflicts',
+                color: 'd73a4a',
+                description: 'PR has merge conflicts with base branch',
+              },
+              {
+                name: 'behind-main',
+                color: 'fbca04',
+                description: 'PR branch is behind main and needs an update',
+              },
+            ];
+
+            for (const label of MANAGED) {
+              try {
+                await github.rest.issues.createLabel({ owner, repo, ...label });
+              } catch (err) {
+                if (err.status !== 422) throw err;
+              }
+            }
+
+            const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+            async function getPrWithMergeability(pullNumber) {
+              let pr;
+              for (const delayMs of [0, 3000, 5000, 8000]) {
+                if (delayMs > 0) await sleep(delayMs);
+                const res = await github.rest.pulls.get({
+                  owner,
+                  repo,
+                  pull_number: pullNumber,
+                });
+                pr = res.data;
+                if (pr.mergeable !== null && pr.mergeable_state !== 'unknown') {
+                  return pr;
+                }
+              }
+              return pr;
+            }
+
+            let prNumbers = [];
+            if (context.eventName === 'pull_request_target' && context.payload.pull_request) {
+              prNumbers = [context.payload.pull_request.number];
+            } else {
+              // Give GitHub a brief moment after a push to main to invalidate cached merge commits.
+              if (context.eventName === 'push') await sleep(3000);
+              const openPrs = await github.paginate(github.rest.pulls.list, {
+                owner,
+                repo,
+                state: 'open',
+                per_page: 100,
+              });
+              prNumbers = openPrs.map((p) => p.number);
+            }
+
+            for (const num of prNumbers) {
+              const pr = await getPrWithMergeability(num);
+              const existing = new Set((pr.labels || []).map((l) => l.name));
+              const desired = new Set();
+
+              if (pr.mergeable === false || pr.mergeable_state === 'dirty') {
+                desired.add('conflicts');
+              }
+              if (pr.mergeable_state === 'behind') {
+                desired.add('behind-main');
+              }
+
+              for (const { name } of MANAGED) {
+                if (desired.has(name) && !existing.has(name)) {
+                  await github.rest.issues.addLabels({
+                    owner,
+                    repo,
+                    issue_number: num,
+                    labels: [name],
+                  });
+                } else if (!desired.has(name) && existing.has(name)) {
+                  try {
+                    await github.rest.issues.removeLabel({
+                      owner,
+                      repo,
+                      issue_number: num,
+                      name,
+                    });
+                  } catch (err) {
+                    if (err.status !== 404) throw err;
+                  }
+                }
+              }
+
+              core.info(
+                `PR #${num}: mergeable=${pr.mergeable} state=${pr.mergeable_state} -> [${[...desired].join(', ') || 'clean'}]`
+              );
+            }
