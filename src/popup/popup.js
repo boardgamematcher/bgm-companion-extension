@@ -1,5 +1,5 @@
-/* global createPopupState, detectSiteContext, createShopExtractionWorkflow, createGameQuickSearchWorkflow, createDashboardMoreWorkflow */
-// BGM Companion — Thin popup bootstrap & workflow wiring (BGM-1487).
+/* global createPopupState, detectSiteContext, createShopExtractionWorkflow, createGameQuickSearchWorkflow, createDashboardMoreWorkflow, createDiscoverPlaylistWorkflow */
+// BGM Companion — Thin popup bootstrap & workflow wiring (BGM-1487, BGM-1578).
 
 function createTabSwitcher(doc = document) {
   return function switchTab(tabId) {
@@ -40,6 +40,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     switchTab,
   });
 
+  const discoverPlaylist =
+    typeof createDiscoverPlaylistWorkflow === 'function'
+      ? createDiscoverPlaylistWorkflow({
+          state: popupState,
+          bgmClient: BgmClient,
+          doc: document,
+          chromeApi: chrome,
+          switchTab,
+          showToast,
+        })
+      : null;
+
   const shopExtraction = createShopExtractionWorkflow({
     state: popupState,
     bgmClient: BgmClient,
@@ -58,8 +70,37 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   dashboardMore.init();
+  discoverPlaylist?.init();
   shopExtraction.init();
   gameQuickSearch.init();
+
+  document.getElementById('bn-discover')?.addEventListener('click', () => {
+    discoverPlaylist?.setOverlayView(null);
+    switchTab('discover');
+  });
+  document.getElementById('bn-playlist')?.addEventListener('click', () => {
+    discoverPlaylist?.setOverlayView(null);
+    switchTab('playlist');
+  });
+
+  if (discoverPlaylist) {
+    document.getElementById('settings-btn')?.addEventListener(
+      'click',
+      (e) => {
+        e.stopImmediatePropagation();
+        discoverPlaylist.setOverlayView('settings');
+      },
+      true
+    );
+    document.getElementById('user-avatar')?.addEventListener(
+      'click',
+      (e) => {
+        e.stopImmediatePropagation();
+        discoverPlaylist.setOverlayView('account');
+      },
+      true
+    );
+  }
 
   if (typeof createPlayImportController === 'function') {
     createPlayImportController({
@@ -77,6 +118,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       runtimeApi: chrome.runtime,
     }),
   ]);
+
+  if (popupState.getUser()) {
+    switchTab('discover');
+  } else {
+    switchTab('dashboard');
+  }
 
   await gameQuickSearch.applyPendingPopupSearch();
 });

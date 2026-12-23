@@ -1324,5 +1324,179 @@
   },
   "optionsShopThemeSystem": {
     "message": "Segui sistema"
+  },
+  "popupTabDiscover": {
+    "message": "Scopri"
+  },
+  "popupTabPlaylist": {
+    "message": "Playlist"
+  },
+  "popupTabPlayers": {
+    "message": "Giocatori"
+  },
+  "popupTabImport": {
+    "message": "Importa"
+  },
+  "popupDiscoverArrivals": {
+    "message": "Novità 7g"
+  },
+  "popupDiscoverForMe": {
+    "message": "Per me"
+  },
+  "popupPlaylistSearchPlaceholder": {
+    "message": "Aggiungi un gioco alla playlist…"
+  },
+  "popupFilterAll": {
+    "message": "Tutti"
+  },
+  "popupAddPlaylistShort": {
+    "message": "+ Playlist"
+  },
+  "popupInPlaylistShort": {
+    "message": "✓ Playlist"
+  },
+  "popupPlaylistMoveUp": {
+    "message": "Sposta su"
+  },
+  "popupPlaylistRemove": {
+    "message": "Rimuovi"
+  },
+  "popupUndo": {
+    "message": "Annulla"
+  },
+  "popupPlaylistRemoved": {
+    "message": "$NAME$ rimosso",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupRateGameAria": {
+    "message": "Valuta $NAME$ su 5 stelle",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupTasteProfileCount": {
+    "message": "$COUNT$ giochi valutati",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupTasteProfileHint": {
+    "message": "Valuta più giochi per migliorare consigli e affinità."
+  },
+  "popupRateMoreGamesCta": {
+    "message": "Valuta giochi ↗"
+  },
+  "popupDiscoverEmptyTitle": {
+    "message": "Nessuna novità sulle tue piattaforme"
+  },
+  "popupDiscoverEmptySub": {
+    "message": "Scegli le tue piattaforme digitali su BoardGameMatcher."
+  },
+  "popupChoosePlatformsCta": {
+    "message": "Scegli piattaforme ↗"
+  },
+  "popupSeeAllPlatformsCta": {
+    "message": "Tutte le piattaforme (7g)"
+  },
+  "popupDiscoverAllArrivals": {
+    "message": "Vedi agenda 7 giorni su BGM ↗"
+  },
+  "popupDiscoverMoreReco": {
+    "message": "Altri consigli su BGM ↗"
+  },
+  "popupPlaylistEmptyTitle": {
+    "message": "La tua playlist è vuota"
+  },
+  "popupPlaylistEmptySub": {
+    "message": "Aggiungi giochi da Scopri o dalla ricerca in alto."
+  },
+  "popupPlaylistExploreCta": {
+    "message": "Esplora Scopri"
+  },
+  "popupSearchNoResults": {
+    "message": "Nessun gioco trovato"
+  },
+  "popupSettingsBack": {
+    "message": "← Impostazioni"
+  },
+  "popupSettingsThemeTitle": {
+    "message": "Tema"
+  },
+  "popupSettingsThemeSub": {
+    "message": "Aspetto del popup"
+  },
+  "popupSettingsThemeDark": {
+    "message": "Scuro"
+  },
+  "popupSettingsThemeLight": {
+    "message": "Chiaro"
+  },
+  "popupSettingsSitesTitle": {
+    "message": "Info BGM sui tuoi siti"
+  },
+  "popupSettingsSitesSub": {
+    "message": "Mostra la scheda BGM direttamente su BGA, BGG, Philibert o Yucata."
+  },
+  "popupSettingsBeta": {
+    "message": "Beta"
+  },
+  "popupSettingsNotifsTitle": {
+    "message": "Notifiche Chrome"
+  },
+  "popupSettingsNotifsSub": {
+    "message": "Badge sull’icona e avvisi per messaggi e match"
+  },
+  "popupSettingsHelpLabel": {
+    "message": "Aiuto"
+  },
+  "popupSettingsReportLink": {
+    "message": "Suggerisci un sito o segnala un bug"
+  },
+  "popupAccountBack": {
+    "message": "← Il mio account"
+  },
+  "popupAccountConnected": {
+    "message": "Connesso"
+  },
+  "popupAccountRefineTitle": {
+    "message": "Affina i tuoi gusti"
+  },
+  "popupAccountPrefsLabel": {
+    "message": "Le tue preferenze BGM"
+  },
+  "popupAccountEdit": {
+    "message": "Modifica ↗"
+  },
+  "popupAccountPlatforms": {
+    "message": "Piattaforme"
+  },
+  "popupAccountLanguages": {
+    "message": "Lingue parlate"
+  },
+  "popupAccountTimezone": {
+    "message": "Fuso orario"
+  },
+  "popupAccountProfile": {
+    "message": "Il mio profilo BoardGameMatcher"
+  },
+  "popupAccountLogout": {
+    "message": "Esci"
+  },
+  "popupToComplete": {
+    "message": "Configura ↗"
+  },
+  "popupRatedShort": {
+    "message": "valutati"
+  },
+  "popupPlaysShort": {
+    "message": "partite"
   }
 }

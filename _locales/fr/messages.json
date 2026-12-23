@@ -1324,5 +1324,179 @@
   },
   "optionsShopThemeSystem": {
     "message": "Suivre le système"
+  },
+  "popupTabDiscover": {
+    "message": "Découvrir"
+  },
+  "popupTabPlaylist": {
+    "message": "Playlist"
+  },
+  "popupTabPlayers": {
+    "message": "Joueurs"
+  },
+  "popupTabImport": {
+    "message": "Importer"
+  },
+  "popupDiscoverArrivals": {
+    "message": "Sorties 7j"
+  },
+  "popupDiscoverForMe": {
+    "message": "Pour moi"
+  },
+  "popupPlaylistSearchPlaceholder": {
+    "message": "Ajouter un jeu à ma playlist…"
+  },
+  "popupFilterAll": {
+    "message": "Tous"
+  },
+  "popupAddPlaylistShort": {
+    "message": "+ Playlist"
+  },
+  "popupInPlaylistShort": {
+    "message": "✓ Playlist"
+  },
+  "popupPlaylistMoveUp": {
+    "message": "Monter"
+  },
+  "popupPlaylistRemove": {
+    "message": "Retirer"
+  },
+  "popupUndo": {
+    "message": "Annuler"
+  },
+  "popupPlaylistRemoved": {
+    "message": "$NAME$ retiré",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupRateGameAria": {
+    "message": "Noter $NAME$ sur 5 étoiles",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupTasteProfileCount": {
+    "message": "$COUNT$ jeux notés",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupTasteProfileHint": {
+    "message": "Plus vous notez de jeux, meilleurs sont vos matchs."
+  },
+  "popupRateMoreGamesCta": {
+    "message": "Noter des jeux ↗"
+  },
+  "popupDiscoverEmptyTitle": {
+    "message": "Aucune nouveauté sur vos plateformes"
+  },
+  "popupDiscoverEmptySub": {
+    "message": "Choisissez vos plateformes numériques sur BoardGameMatcher pour suivre les sorties qui vous concernent."
+  },
+  "popupChoosePlatformsCta": {
+    "message": "Choisir mes plateformes ↗"
+  },
+  "popupSeeAllPlatformsCta": {
+    "message": "Voir toutes les plateformes (7j)"
+  },
+  "popupDiscoverAllArrivals": {
+    "message": "Voir tout l’agenda 7j sur BGM ↗"
+  },
+  "popupDiscoverMoreReco": {
+    "message": "Plus de recommandations sur BGM ↗"
+  },
+  "popupPlaylistEmptyTitle": {
+    "message": "Votre playlist est vide"
+  },
+  "popupPlaylistEmptySub": {
+    "message": "Ajoutez des jeux depuis Découvrir ou la barre de recherche ci-dessus."
+  },
+  "popupPlaylistExploreCta": {
+    "message": "Explorer Découvrir"
+  },
+  "popupSearchNoResults": {
+    "message": "Aucun jeu trouvé"
+  },
+  "popupSettingsBack": {
+    "message": "← Paramètres"
+  },
+  "popupSettingsThemeTitle": {
+    "message": "Thème"
+  },
+  "popupSettingsThemeSub": {
+    "message": "Apparence du popup"
+  },
+  "popupSettingsThemeDark": {
+    "message": "Sombre"
+  },
+  "popupSettingsThemeLight": {
+    "message": "Clair"
+  },
+  "popupSettingsSitesTitle": {
+    "message": "Infos BGM sur vos sites"
+  },
+  "popupSettingsSitesSub": {
+    "message": "Affiche la fiche BGM directement sur BGA, BGG, Philibert ou Yucata."
+  },
+  "popupSettingsBeta": {
+    "message": "Bêta"
+  },
+  "popupSettingsNotifsTitle": {
+    "message": "Notifications Chrome"
+  },
+  "popupSettingsNotifsSub": {
+    "message": "Badge sur l’icône et alertes messages / matchs"
+  },
+  "popupSettingsHelpLabel": {
+    "message": "Aide"
+  },
+  "popupSettingsReportLink": {
+    "message": "Proposer un site ou signaler un bug"
+  },
+  "popupAccountBack": {
+    "message": "← Mon compte"
+  },
+  "popupAccountConnected": {
+    "message": "Connecté"
+  },
+  "popupAccountRefineTitle": {
+    "message": "Affinez vos goûts"
+  },
+  "popupAccountPrefsLabel": {
+    "message": "Vos préférences BGM"
+  },
+  "popupAccountEdit": {
+    "message": "Modifier ↗"
+  },
+  "popupAccountPlatforms": {
+    "message": "Plateformes"
+  },
+  "popupAccountLanguages": {
+    "message": "Langues parlées"
+  },
+  "popupAccountTimezone": {
+    "message": "Fuseau horaire"
+  },
+  "popupAccountProfile": {
+    "message": "Mon profil BoardGameMatcher"
+  },
+  "popupAccountLogout": {
+    "message": "Se déconnecter"
+  },
+  "popupToComplete": {
+    "message": "À renseigner ↗"
+  },
+  "popupRatedShort": {
+    "message": "notés"
+  },
+  "popupPlaysShort": {
+    "message": "parties"
   }
 }

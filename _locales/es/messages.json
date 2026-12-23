@@ -1324,5 +1324,179 @@
   },
   "optionsShopThemeSystem": {
     "message": "Seguir al sistema"
+  },
+  "popupTabDiscover": {
+    "message": "Descubrir"
+  },
+  "popupTabPlaylist": {
+    "message": "Playlist"
+  },
+  "popupTabPlayers": {
+    "message": "Jugadores"
+  },
+  "popupTabImport": {
+    "message": "Importar"
+  },
+  "popupDiscoverArrivals": {
+    "message": "Novedades 7d"
+  },
+  "popupDiscoverForMe": {
+    "message": "Para mí"
+  },
+  "popupPlaylistSearchPlaceholder": {
+    "message": "Añadir un juego a mi playlist…"
+  },
+  "popupFilterAll": {
+    "message": "Todos"
+  },
+  "popupAddPlaylistShort": {
+    "message": "+ Playlist"
+  },
+  "popupInPlaylistShort": {
+    "message": "✓ Playlist"
+  },
+  "popupPlaylistMoveUp": {
+    "message": "Subir"
+  },
+  "popupPlaylistRemove": {
+    "message": "Quitar"
+  },
+  "popupUndo": {
+    "message": "Deshacer"
+  },
+  "popupPlaylistRemoved": {
+    "message": "$NAME$ eliminado",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupRateGameAria": {
+    "message": "Valorar $NAME$ sobre 5 estrellas",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupTasteProfileCount": {
+    "message": "$COUNT$ juegos valorados",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupTasteProfileHint": {
+    "message": "Valora más juegos para mejorar tus recomendaciones y partidos."
+  },
+  "popupRateMoreGamesCta": {
+    "message": "Valorar juegos ↗"
+  },
+  "popupDiscoverEmptyTitle": {
+    "message": "Sin novedades en tus plataformas"
+  },
+  "popupDiscoverEmptySub": {
+    "message": "Elige tus plataformas digitales en BoardGameMatcher."
+  },
+  "popupChoosePlatformsCta": {
+    "message": "Elegir plataformas ↗"
+  },
+  "popupSeeAllPlatformsCta": {
+    "message": "Ver todas las plataformas (7d)"
+  },
+  "popupDiscoverAllArrivals": {
+    "message": "Ver agenda de 7 días en BGM ↗"
+  },
+  "popupDiscoverMoreReco": {
+    "message": "Más recomendaciones en BGM ↗"
+  },
+  "popupPlaylistEmptyTitle": {
+    "message": "Tu playlist está vacía"
+  },
+  "popupPlaylistEmptySub": {
+    "message": "Añade juegos desde Descubrir o la barra de búsqueda."
+  },
+  "popupPlaylistExploreCta": {
+    "message": "Explorar Descubrir"
+  },
+  "popupSearchNoResults": {
+    "message": "Ningún juego encontrado"
+  },
+  "popupSettingsBack": {
+    "message": "← Ajustes"
+  },
+  "popupSettingsThemeTitle": {
+    "message": "Tema"
+  },
+  "popupSettingsThemeSub": {
+    "message": "Apariencia del popup"
+  },
+  "popupSettingsThemeDark": {
+    "message": "Oscuro"
+  },
+  "popupSettingsThemeLight": {
+    "message": "Claro"
+  },
+  "popupSettingsSitesTitle": {
+    "message": "Info BGM en tus sitios"
+  },
+  "popupSettingsSitesSub": {
+    "message": "Muestra la ficha BGM directamente en BGA, BGG, Philibert o Yucata."
+  },
+  "popupSettingsBeta": {
+    "message": "Beta"
+  },
+  "popupSettingsNotifsTitle": {
+    "message": "Notificaciones de Chrome"
+  },
+  "popupSettingsNotifsSub": {
+    "message": "Insignia en el icono y alertas de mensajes y partidos"
+  },
+  "popupSettingsHelpLabel": {
+    "message": "Ayuda"
+  },
+  "popupSettingsReportLink": {
+    "message": "Proponer un sitio o reportar un error"
+  },
+  "popupAccountBack": {
+    "message": "← Mi cuenta"
+  },
+  "popupAccountConnected": {
+    "message": "Conectado"
+  },
+  "popupAccountRefineTitle": {
+    "message": "Afina tus gustos"
+  },
+  "popupAccountPrefsLabel": {
+    "message": "Tus preferencias BGM"
+  },
+  "popupAccountEdit": {
+    "message": "Editar ↗"
+  },
+  "popupAccountPlatforms": {
+    "message": "Plataformas"
+  },
+  "popupAccountLanguages": {
+    "message": "Idiomas hablados"
+  },
+  "popupAccountTimezone": {
+    "message": "Zona horaria"
+  },
+  "popupAccountProfile": {
+    "message": "Mi perfil de BoardGameMatcher"
+  },
+  "popupAccountLogout": {
+    "message": "Cerrar sesión"
+  },
+  "popupToComplete": {
+    "message": "Configurar ↗"
+  },
+  "popupRatedShort": {
+    "message": "valorados"
+  },
+  "popupPlaysShort": {
+    "message": "partidas"
   }
 }
