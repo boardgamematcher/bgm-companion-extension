@@ -154,6 +154,7 @@ test('wishlist badge renders in open Shadow DOM with dark default even on light 
       new Promise((r) =>
         chrome.storage.local.set(
           {
+            bgmWishlistBadgeEnabled: true,
             cachedWishlist: {
               wishlist: [{ slug: 'catan', title: 'Catan' }],
               timestamp: Date.now(),
