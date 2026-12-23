@@ -1715,5 +1715,157 @@
   },
   "popupPlaysShort": {
     "message": "plays"
+  },
+  "popupLoading": {
+    "message": "Loading…"
+  },
+  "popupPlayersSubActivity": {
+    "message": "Activity"
+  },
+  "popupPlayersSubAffinities": {
+    "message": "Affinities"
+  },
+  "popupPlayersSubMessages": {
+    "message": "Messages"
+  },
+  "popupPlayersMarkedAllRead": {
+    "message": "All notifications marked as read"
+  },
+  "popupPlayersActionError": {
+    "message": "Could not complete action"
+  },
+  "popupPlayersNotFriendsError": {
+    "message": "You can only message friends on BGM."
+  },
+  "popupPlayersJustNow": {
+    "message": "Just now"
+  },
+  "popupPlayersMessageSent": {
+    "message": "Message sent"
+  },
+  "popupPlayersSendError": {
+    "message": "Could not send message. Try again."
+  },
+  "popupPlayersUnreadMessages": {
+    "message": "Unread messages"
+  },
+  "popupPlayersNewMessagePreview": {
+    "message": "Sent you a message"
+  },
+  "popupPlayersReplyCta": {
+    "message": "Reply"
+  },
+  "popupPlayersNotifications": {
+    "message": "Notifications"
+  },
+  "popupPlayersMarkAllRead": {
+    "message": "Mark all read"
+  },
+  "popupPlayersEmptyActivityTitle": {
+    "message": "All caught up"
+  },
+  "popupPlayersEmptyActivitySub": {
+    "message": "Messages, follows, and game activity will appear here."
+  },
+  "popupPlayersFollowing": {
+    "message": "Following"
+  },
+  "popupPlayersFollowBack": {
+    "message": "+ Follow back"
+  },
+  "popupPlayersProposeGame": {
+    "message": "Propose a game"
+  },
+  "popupPlayersInvitePrefill": {
+    "message": "Hey $name$, up for a game?",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupPlayersOpenTarget": {
+    "message": "View ↗"
+  },
+  "popupPlayersProfileNudgeTitle": {
+    "message": "Improve your player matches"
+  },
+  "popupPlayersProfileNudgeSub": {
+    "message": "Add your spoken languages and timezone on BGM."
+  },
+  "popupPlayersCompleteProfile": {
+    "message": "Complete ↗"
+  },
+  "popupPlayersNoMatchesTitle": {
+    "message": "No player matches yet"
+  },
+  "popupPlayersNoMatchesSub": {
+    "message": "Rate more games and add titles to your playlist to find compatible players."
+  },
+  "popupPlayersBrowseMatches": {
+    "message": "Find players on BGM ↗"
+  },
+  "popupPlayersSharedGames": {
+    "message": "$count$ shared games",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupPlayersInviteCta": {
+    "message": "Invite"
+  },
+  "popupPlayersInviteGamePrefill": {
+    "message": "Hey $name$, up for a game of $game$?",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "game": {
+        "content": "$2"
+      }
+    }
+  },
+  "popupPlayersAllMatchesLink": {
+    "message": "See all matches on BGM ↗"
+  },
+  "popupPlayersNoMessagesTitle": {
+    "message": "No unread messages"
+  },
+  "popupPlayersNoMessagesSub": {
+    "message": "Open your inbox on BGM or invite a player from Affinities."
+  },
+  "popupPlayersOpenInbox": {
+    "message": "Open BGM messages ↗"
+  },
+  "popupPlayersThreadBack": {
+    "message": "← Back"
+  },
+  "popupPlayersThreadHint": {
+    "message": "Send a quick message to $name$.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupPlayersQuickTonight": {
+    "message": "Free tonight?"
+  },
+  "popupPlayersQuickTomorrow": {
+    "message": "Up for a game tomorrow?"
+  },
+  "popupPlayersQuickBga": {
+    "message": "Shall we play on BGA?"
+  },
+  "popupPlayersReplyPlaceholder": {
+    "message": "Write a quick reply…"
+  },
+  "popupPlayersSending": {
+    "message": "Sending…"
+  },
+  "popupPlayersSendCta": {
+    "message": "Send"
   }
 }

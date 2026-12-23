@@ -52,38 +52,42 @@ test('logged-in dashboard renders and logged-out card is hidden', async ({
 });
 
 test('unread messages badge visible when count > 0', async ({ context, extensionId }) => {
+  await mockJson(context, 'https://boardgamematcher.com/api/messages/unread-summary', {}, 404);
   const popup = await openDashboardWithStorage(context, extensionId, {
     unreadMessages: { count: 4, senders: ['Alice', 'Bob', 'Carol'] },
   });
-  await expect(popup.locator('#dash-messages-badge')).toBeVisible({ timeout: 5000 });
-  await expect(popup.locator('#dash-messages-badge')).toHaveText('4');
+  await expect(popup.locator('#players-sub-messages-badge')).toBeVisible({ timeout: 5000 });
+  await expect(popup.locator('#players-sub-messages-badge')).toHaveText('4');
+  await expect(popup.locator('#players-sub-activity-badge')).toBeVisible();
+  await expect(popup.locator('#players-sub-activity-badge')).toHaveText('4');
 });
 
 test('zero unread messages: badge hidden, sub-text shows "none" state', async ({
   context,
   extensionId,
 }) => {
+  await mockJson(context, 'https://boardgamematcher.com/api/messages/unread-summary', {}, 404);
   const popup = await openDashboardWithStorage(context, extensionId, {
     unreadMessages: { count: 0, senders: [] },
   });
   await expect(popup.locator('#dash-logged-in')).toBeVisible({ timeout: 5000 });
-  await expect(popup.locator('#dash-messages-badge')).toHaveCSS('display', 'none');
+  await expect(popup.locator('#players-sub-messages-badge')).toHaveCSS('display', 'none');
 });
 
-test('quick links include the shared Want to play page', async ({ context, extensionId }) => {
+test('Players panel sub-tabs render and Playlist tab opens Want to play', async ({
+  context,
+  extensionId,
+}) => {
   const popup = await openDashboard(context, extensionId);
   await expect(popup.locator('#dash-logged-in')).toBeVisible({ timeout: 5000 });
 
-  // Each quick-link element should be visible and have a boardgamematcher.com data-href
-  await expect(popup.locator('#dash-link-home')).toBeVisible();
-  await expect(popup.locator('#dash-link-collections')).toBeVisible();
-  await expect(popup.locator('#dash-link-wishlist')).toBeVisible();
-  const wantToPlay = popup.locator('#dash-link-want-to-play');
-  await expect(wantToPlay).toHaveText(/Want to play|Je veux jouer/);
-  await expect(wantToPlay).toHaveAttribute(
-    'data-href',
-    /^https:\/\/boardgamematcher\.com\/collections\/me\/want-to-play(?:\?|$)/
-  );
-  const home = await popup.locator('#dash-link-home').getAttribute('data-href');
-  expect(home).toContain('boardgamematcher.com');
+  await expect(popup.locator('#players-panel')).toBeVisible();
+  await expect(popup.locator('#players-tab-activity')).toBeVisible();
+  await expect(popup.locator('#players-tab-affinities')).toBeVisible();
+  await expect(popup.locator('#players-tab-messages')).toBeVisible();
+  await expect(popup.locator('#players-content')).toBeVisible();
+
+  await popup.click('#bn-playlist');
+  await expect(popup.locator('#tab-playlist')).toHaveClass(/active/);
+  await expect(popup.locator('#playlist-search-input')).toBeVisible();
 });

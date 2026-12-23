@@ -1,0 +1,1030 @@
+// Direction A (Editorial Clean) workflow for Panel 3 — Players (Activité, Affinités, Messages)
+// with inline quick-reply, mark-all-read, follow-back, and affinity invites (BGM-1579).
+// Loaded via <script src="players-panel.js"> in popup.html and CommonJS require() in Jest.
+(function (root) {
+  function resolveHelpers() {
+    if (root.BgmPopupHelpers) return root.BgmPopupHelpers;
+    if (typeof module !== 'undefined' && typeof module.require === 'function') {
+      return module.require('./popup-state.js').BgmPopupHelpers;
+    }
+    return null;
+  }
+
+  /**
+   * Parse notifications from either JSON ({ notifications: [...] }) or the HTMX
+   * HTML returned by GET /api/notifications.
+   */
+  function parseNotificationsHtml(html, doc) {
+    if (!html || !doc) return [];
+    const tpl = doc.createElement('template');
+    tpl.innerHTML = html;
+    const nodes = tpl.content.querySelectorAll('.notif-item');
+    const items = [];
+    nodes.forEach((node) => {
+      const onclick = node.getAttribute('onclick') || '';
+      const idMatch = onclick.match(/\/api\/notifications\/(\d+)\/read/);
+      const urlMatch = onclick.match(/window\.location\.href=['"]([^'"]+)['"]/);
+      const textEl = node.querySelector('.notif-text');
+      const strongEl = textEl?.querySelector('strong');
+      const title = (strongEl?.textContent || '').trim();
+      const fullText = (textEl?.textContent || '').trim();
+      let body = '';
+      if (title && fullText.startsWith(title)) {
+        body = fullText
+          .slice(title.length)
+          .replace(/^\s*[—–-]\s*/, '')
+          .trim();
+      } else {
+        body = fullText;
+      }
+      const time = (node.querySelector('.notif-time')?.textContent || '').trim();
+      const img = node.querySelector('.notif-thumb img')?.getAttribute('src') || '';
+      let url = urlMatch ? urlMatch[1] : '';
+      if (!url) {
+        const firstLink = node.querySelector('a[href]');
+        if (firstLink) url = firstLink.getAttribute('href') || '';
+      }
+      const userMatch = url.match(/\/u\/([^/?#]+)/);
+      const actorUsername = userMatch ? decodeURIComponent(userMatch[1]) : '';
+      const lower = `${title} ${body}`.toLowerCase();
+      let type = 'general';
+      if (lower.includes('follow') || lower.includes('suit') || lower.includes('suivi')) {
+        type = 'follow';
+      } else if (
+        lower.includes('comment') ||
+        lower.includes('répondu') ||
+        lower.includes('replied')
+      ) {
+        type = 'comment';
+      } else if (
+        lower.includes('want to play') ||
+        lower.includes('veut jouer') ||
+        lower.includes('playlist')
+      ) {
+        type = 'want_to_play';
+      }
+      items.push({
+        id: idMatch ? Number(idMatch[1]) : null,
+        title: title || fullText,
+        body,
+        time,
+        image: img,
+        url,
+        actor_username: actorUsername,
+        type,
+        is_read: !node.classList.contains('unread'),
+      });
+    });
+    return items;
+  }
+
+  function normalizeScorePercent(rawScore) {
+    const num = Number(rawScore);
+    if (!Number.isFinite(num) || num <= 0) return null;
+    if (num <= 1) return Math.round(num * 100);
+    return Math.min(100, Math.round(num));
+  }
+
+  function createPlayersPanelWorkflow({
+    state,
+    bgmClient = typeof BgmClient !== 'undefined' ? BgmClient : null,
+    doc = typeof document !== 'undefined' ? document : null,
+    chromeApi = typeof chrome !== 'undefined' ? chrome : null,
+    showToast = () => {},
+  } = {}) {
+    const helpers = resolveHelpers();
+    const tabsApi = chromeApi?.tabs || null;
+    const storageLocal = chromeApi?.storage?.local || null;
+
+    let initialized = false;
+    let unsubscribe = null;
+    let loadedUserKey = null;
+    let activeSubTab = 'activity'; // 'activity' | 'affinities' | 'messages'
+    let activeThread = null; // { username, displayName, preview, messages: [] }
+
+    let unreadSenders = []; // [{ username, displayName, preview, unread: true }]
+    let unreadCount = 0;
+    let notifications = [];
+    let matches = [];
+    let loading = false;
+    const followedSet = new Set();
+    const sentHistoryByUser = new Map(); // username -> [{ body, time, own: true }]
+
+    function t(key, substitutions, fallback = '') {
+      if (helpers && typeof helpers.translateMessage === 'function') {
+        return helpers.translateMessage(chromeApi, key, substitutions, fallback);
+      }
+      return fallback;
+    }
+
+    function openUrl(url) {
+      if (!url) return;
+      const target = /^https?:\/\//i.test(url) ? url : bgmClient.bgmUrl(url, 'players-panel');
+      if (tabsApi && typeof tabsApi.create === 'function') {
+        tabsApi.create({ url: target });
+      }
+    }
+
+    function updateNavBadges() {
+      if (!doc) return;
+      const unreadNotifs = notifications.filter((n) => !n.is_read).length;
+      const activityBadge = doc.getElementById('players-sub-activity-badge');
+      const affBadge = doc.getElementById('players-sub-affinities-badge');
+      const msgBadge = doc.getElementById('players-sub-messages-badge');
+
+      const totalActivity = unreadCount + unreadNotifs;
+      if (activityBadge) {
+        activityBadge.textContent = totalActivity > 0 ? String(totalActivity) : '';
+        activityBadge.style.display = totalActivity > 0 ? '' : 'none';
+      }
+      if (affBadge) {
+        affBadge.textContent = matches.length > 0 ? String(matches.length) : '';
+        affBadge.style.display = matches.length > 0 ? '' : 'none';
+      }
+      if (msgBadge) {
+        msgBadge.textContent = unreadCount > 0 ? String(unreadCount) : '';
+        msgBadge.style.display = unreadCount > 0 ? '' : 'none';
+      }
+    }
+
+    function setSubTab(subTab) {
+      activeSubTab = subTab;
+      activeThread = null;
+      render();
+    }
+
+    function openThread({ username, displayName, preview = '', prefill = '' }) {
+      if (!username) return;
+      const existing = sentHistoryByUser.get(username) || [];
+      activeThread = {
+        username,
+        displayName: displayName || username,
+        preview,
+        prefill,
+        messages: existing.slice(),
+        error: '',
+        sending: false,
+      };
+      render();
+      const input = doc?.getElementById('players-thread-input');
+      if (input && prefill) {
+        input.value = prefill;
+        input.focus();
+      }
+    }
+
+    function closeThread() {
+      activeThread = null;
+      render();
+    }
+
+    function createAvatarNode(name, avatarUrl) {
+      const wrap = doc.createElement('div');
+      wrap.className = 'pl-avatar';
+      const initial = (name || '?').trim().charAt(0).toUpperCase() || '?';
+      if (avatarUrl) {
+        const img = doc.createElement('img');
+        img.src = /^https?:\/\//i.test(avatarUrl) ? avatarUrl : bgmClient.bgmUrl(avatarUrl);
+        img.alt = '';
+        img.addEventListener('error', () => {
+          wrap.textContent = initial;
+        });
+        wrap.appendChild(img);
+      } else {
+        wrap.textContent = initial;
+      }
+      return wrap;
+    }
+
+    async function handleMarkAllRead() {
+      try {
+        const res = await bgmClient.request('/api/notifications/mark-read', { method: 'POST' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        notifications = notifications.map((n) => ({ ...n, is_read: true }));
+        updateNavBadges();
+        render();
+        showToast(
+          t('popupPlayersMarkedAllRead', [], 'All notifications marked as read'),
+          'success'
+        );
+      } catch (_err) {
+        showToast(t('popupPlayersActionError', [], 'Could not complete action'), 'error');
+      }
+    }
+
+    async function handleNotificationOpen(notif) {
+      if (!notif.is_read && notif.id != null) {
+        notif.is_read = true;
+        updateNavBadges();
+        render();
+        bgmClient
+          .request(`/api/notifications/${encodeURIComponent(notif.id)}/read`, { method: 'POST' })
+          .catch(() => {});
+      }
+      if (notif.url) {
+        openUrl(notif.url);
+      }
+    }
+
+    async function handleFollowToggle(username, btn) {
+      if (!username || !btn) return;
+      btn.disabled = true;
+      try {
+        const res = await bgmClient.request(`/api/users/${encodeURIComponent(username)}/follow`, {
+          method: 'POST',
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (followedSet.has(username)) {
+          followedSet.delete(username);
+        } else {
+          followedSet.add(username);
+        }
+        render();
+      } catch (_err) {
+        btn.disabled = false;
+        showToast(t('popupPlayersActionError', [], 'Could not complete action'), 'error');
+      }
+    }
+
+    async function handleSendReply(bodyText) {
+      if (!activeThread) return;
+      const trimmed = String(bodyText || '').trim();
+      if (!trimmed) return;
+
+      activeThread.sending = true;
+      activeThread.error = '';
+      render();
+
+      try {
+        const res = await bgmClient.request(
+          `/api/messages/${encodeURIComponent(activeThread.username)}/send`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({ body_md: trimmed }).toString(),
+          }
+        );
+
+        if (res.status === 403) {
+          activeThread.sending = false;
+          activeThread.error = t(
+            'popupPlayersNotFriendsError',
+            [],
+            'You can only message friends on BGM.'
+          );
+          render();
+          const input = doc?.getElementById('players-thread-input');
+          if (input) input.value = trimmed;
+          return;
+        }
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        const entry = {
+          body: trimmed,
+          time: t('popupPlayersJustNow', [], 'Just now'),
+          own: true,
+        };
+        const history = sentHistoryByUser.get(activeThread.username) || [];
+        history.push(entry);
+        sentHistoryByUser.set(activeThread.username, history);
+        activeThread.messages = history.slice();
+        activeThread.sending = false;
+        activeThread.prefill = '';
+
+        // Clear unread status locally for this sender if present
+        const senderIdx = unreadSenders.findIndex((s) => s.username === activeThread.username);
+        if (senderIdx !== -1 && unreadSenders[senderIdx].unread) {
+          unreadSenders[senderIdx] = { ...unreadSenders[senderIdx], unread: false };
+          unreadCount = Math.max(0, unreadCount - 1);
+          updateNavBadges();
+        }
+
+        render();
+        showToast(t('popupPlayersMessageSent', [], 'Message sent'), 'success');
+      } catch (_err) {
+        activeThread.sending = false;
+        activeThread.error = t('popupPlayersSendError', [], 'Could not send message. Try again.');
+        render();
+        const input = doc?.getElementById('players-thread-input');
+        if (input) input.value = trimmed;
+      }
+    }
+
+    function renderActivityView(container) {
+      const hasUnreadMsgs = unreadSenders.some((s) => s.unread);
+      if (hasUnreadMsgs) {
+        const hdr = doc.createElement('div');
+        hdr.className = 'ed-sec-head';
+        hdr.textContent = t('popupPlayersUnreadMessages', [], 'Unread messages');
+        container.appendChild(hdr);
+
+        unreadSenders
+          .filter((s) => s.unread)
+          .forEach((sender) => {
+            const row = doc.createElement('div');
+            row.className = 'pl-row pl-row--clickable';
+            row.dataset.username = sender.username;
+
+            const dot = doc.createElement('span');
+            dot.className = 'pl-unread-dot';
+            row.appendChild(dot);
+
+            row.appendChild(createAvatarNode(sender.displayName || sender.username));
+
+            const body = doc.createElement('div');
+            body.className = 'pl-body';
+            const title = doc.createElement('div');
+            title.className = 'pl-title';
+            title.textContent = sender.displayName || sender.username;
+            const sub = doc.createElement('div');
+            sub.className = 'pl-sub';
+            sub.textContent =
+              sender.preview || t('popupPlayersNewMessagePreview', [], 'Sent you a message');
+            body.appendChild(title);
+            body.appendChild(sub);
+            row.appendChild(body);
+
+            const replyBtn = doc.createElement('button');
+            replyBtn.type = 'button';
+            replyBtn.className = 'ed-text-action pl-inline-btn';
+            replyBtn.textContent = t('popupPlayersReplyCta', [], 'Reply');
+            row.appendChild(replyBtn);
+
+            row.addEventListener('click', () => {
+              openThread({
+                username: sender.username,
+                displayName: sender.displayName || sender.username,
+                preview: sender.preview,
+              });
+            });
+
+            container.appendChild(row);
+          });
+      }
+
+      const notifHdr = doc.createElement('div');
+      notifHdr.className = 'ed-sec-head';
+      const notifTitle = doc.createElement('span');
+      notifTitle.textContent = t('popupPlayersNotifications', [], 'Notifications');
+      notifHdr.appendChild(notifTitle);
+
+      if (notifications.some((n) => !n.is_read)) {
+        const markAllBtn = doc.createElement('button');
+        markAllBtn.type = 'button';
+        markAllBtn.id = 'players-mark-all-read';
+        markAllBtn.className = 'ed-text-action pl-inline-btn';
+        markAllBtn.textContent = t('popupPlayersMarkAllRead', [], 'Mark all read');
+        markAllBtn.addEventListener('click', handleMarkAllRead);
+        notifHdr.appendChild(markAllBtn);
+      }
+      container.appendChild(notifHdr);
+
+      if (!notifications.length && !hasUnreadMsgs) {
+        const empty = doc.createElement('div');
+        empty.className = 'ed-empty';
+        const et = doc.createElement('div');
+        et.className = 'ed-empty-title';
+        et.textContent = t('popupPlayersEmptyActivityTitle', [], 'All caught up');
+        const es = doc.createElement('p');
+        es.className = 'ed-empty-sub';
+        es.textContent = t(
+          'popupPlayersEmptyActivitySub',
+          [],
+          'Messages, follows, and game activity will appear here.'
+        );
+        empty.appendChild(et);
+        empty.appendChild(es);
+        container.appendChild(empty);
+        return;
+      }
+
+      notifications.forEach((n) => {
+        const row = doc.createElement('div');
+        row.className = `pl-row ${n.is_read ? 'pl-row--read' : 'pl-row--unread'}`;
+
+        const dot = doc.createElement('span');
+        dot.className = n.is_read ? 'pl-unread-dot pl-unread-dot--read' : 'pl-unread-dot';
+        row.appendChild(dot);
+
+        const body = doc.createElement('div');
+        body.className = 'pl-body';
+
+        const top = doc.createElement('div');
+        top.className = 'pl-notif-head';
+        const titleEl = doc.createElement('span');
+        titleEl.className = 'pl-title';
+        titleEl.textContent = n.title;
+        top.appendChild(titleEl);
+        if (n.time) {
+          const timeEl = doc.createElement('span');
+          timeEl.className = 'pl-time';
+          timeEl.textContent = n.time;
+          top.appendChild(timeEl);
+        }
+        body.appendChild(top);
+
+        if (n.body) {
+          const quote = doc.createElement('div');
+          quote.className = n.type === 'comment' ? 'pl-quote' : 'pl-sub';
+          quote.textContent = n.body;
+          body.appendChild(quote);
+        }
+
+        const actions = doc.createElement('div');
+        actions.className = 'pl-actions';
+
+        if (n.type === 'follow' && n.actor_username) {
+          const isFollowing = followedSet.has(n.actor_username);
+          const fBtn = doc.createElement('button');
+          fBtn.type = 'button';
+          fBtn.className = isFollowing
+            ? 'ed-btn-pl ed-btn-pl--added pl-action-btn'
+            : 'ed-btn-pl ed-btn-pl--add pl-action-btn';
+          fBtn.dataset.followUser = n.actor_username;
+          fBtn.textContent = isFollowing
+            ? t('popupPlayersFollowing', [], 'Following')
+            : t('popupPlayersFollowBack', [], '+ Follow back');
+          fBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            handleFollowToggle(n.actor_username, fBtn);
+          });
+          actions.appendChild(fBtn);
+        }
+
+        if (n.type === 'want_to_play' && n.actor_username) {
+          const inviteBtn = doc.createElement('button');
+          inviteBtn.type = 'button';
+          inviteBtn.className = 'ed-btn-pl ed-btn-pl--add pl-action-btn';
+          inviteBtn.textContent = t('popupPlayersProposeGame', [], 'Propose a game');
+          inviteBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openThread({
+              username: n.actor_username,
+              displayName: n.actor_username,
+              prefill: t(
+                'popupPlayersInvitePrefill',
+                [n.actor_username],
+                `Hey ${n.actor_username}, up for a game?`
+              ),
+            });
+          });
+          actions.appendChild(inviteBtn);
+        }
+
+        if (n.url) {
+          const openBtn = doc.createElement('button');
+          openBtn.type = 'button';
+          openBtn.className = 'ed-text-action pl-inline-btn';
+          openBtn.textContent = t('popupPlayersOpenTarget', [], 'View ↗');
+          openBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            handleNotificationOpen(n);
+          });
+          actions.appendChild(openBtn);
+        }
+
+        if (actions.childNodes.length > 0) {
+          body.appendChild(actions);
+        }
+
+        row.appendChild(body);
+        row.addEventListener('click', () => handleNotificationOpen(n));
+        container.appendChild(row);
+      });
+    }
+
+    function renderAffinitiesView(container) {
+      const user = state?.getUser?.();
+      const missingLangs =
+        !Array.isArray(user?.languages_spoken) || user.languages_spoken.length === 0;
+      const missingTz = !user?.timezone;
+
+      if (user && (missingLangs || missingTz)) {
+        const nudge = doc.createElement('div');
+        nudge.id = 'players-profile-nudge';
+        nudge.className = 'ed-nudge';
+        const copy = doc.createElement('div');
+        copy.className = 'ed-nudge-copy';
+        const nt = doc.createElement('div');
+        nt.className = 'ed-nudge-title';
+        nt.textContent = t('popupPlayersProfileNudgeTitle', [], 'Improve your player matches');
+        const ns = doc.createElement('div');
+        ns.className = 'ed-nudge-sub';
+        ns.textContent = t(
+          'popupPlayersProfileNudgeSub',
+          [],
+          'Add your spoken languages and timezone on BGM.'
+        );
+        copy.appendChild(nt);
+        copy.appendChild(ns);
+        const btn = doc.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ed-btn-pl ed-btn-pl--add';
+        btn.textContent = t('popupPlayersCompleteProfile', [], 'Complete ↗');
+        btn.addEventListener('click', () => openUrl('/settings'));
+        nudge.appendChild(copy);
+        nudge.appendChild(btn);
+        container.appendChild(nudge);
+      }
+
+      if (!matches.length) {
+        const empty = doc.createElement('div');
+        empty.className = 'ed-empty';
+        const et = doc.createElement('div');
+        et.className = 'ed-empty-title';
+        et.textContent = t('popupPlayersNoMatchesTitle', [], 'No player matches yet');
+        const es = doc.createElement('p');
+        es.className = 'ed-empty-sub';
+        es.textContent = t(
+          'popupPlayersNoMatchesSub',
+          [],
+          'Rate more games and add titles to your playlist to find compatible players.'
+        );
+        const cta = doc.createElement('button');
+        cta.type = 'button';
+        cta.className = 'ed-btn-pl ed-btn-pl--add';
+        cta.textContent = t('popupPlayersBrowseMatches', [], 'Find players on BGM ↗');
+        cta.addEventListener('click', () => openUrl('/friends/suggestions'));
+        empty.appendChild(et);
+        empty.appendChild(es);
+        empty.appendChild(cta);
+        container.appendChild(empty);
+        return;
+      }
+
+      matches.forEach((m) => {
+        const username = m.username || '';
+        const displayName = m.display_name || username;
+        const pct = normalizeScorePercent(m.score);
+
+        const row = doc.createElement('div');
+        row.className = 'pl-row';
+        row.dataset.matchUsername = username;
+
+        row.appendChild(createAvatarNode(displayName, m.avatar_url));
+
+        const body = doc.createElement('div');
+        body.className = 'pl-body';
+
+        const top = doc.createElement('div');
+        top.className = 'pl-notif-head';
+
+        const nameLink = doc.createElement('button');
+        nameLink.type = 'button';
+        nameLink.className = 'pl-title pl-title-link';
+        nameLink.textContent = displayName;
+        nameLink.addEventListener('click', () => openUrl(`/u/${encodeURIComponent(username)}`));
+        top.appendChild(nameLink);
+
+        if (pct !== null) {
+          const scoreEl = doc.createElement('span');
+          scoreEl.className = 'pl-score';
+          scoreEl.textContent = `${pct}%`;
+          top.appendChild(scoreEl);
+        }
+        body.appendChild(top);
+
+        const metaParts = [];
+        if (m.top_shared_game) {
+          metaParts.push(m.top_shared_game);
+        } else if (m.shared_game_count > 0) {
+          metaParts.push(
+            t(
+              'popupPlayersSharedGames',
+              [String(m.shared_game_count)],
+              `${m.shared_game_count} shared games`
+            )
+          );
+        }
+        if (Array.isArray(m.explanations) && m.explanations.length > 0) {
+          metaParts.push(m.explanations[0]);
+        }
+        if (Array.isArray(m.availability_slots) && m.availability_slots.length > 0) {
+          metaParts.push(m.availability_slots.slice(0, 2).join(', '));
+        }
+
+        if (metaParts.length > 0) {
+          const meta = doc.createElement('div');
+          meta.className = 'pl-sub';
+          meta.textContent = metaParts.join(' · ');
+          body.appendChild(meta);
+        }
+
+        row.appendChild(body);
+
+        const inviteBtn = doc.createElement('button');
+        inviteBtn.type = 'button';
+        inviteBtn.className = 'ed-btn-pl ed-btn-pl--add pl-invite-btn';
+        inviteBtn.textContent = t('popupPlayersInviteCta', [], 'Invite');
+        inviteBtn.addEventListener('click', () => {
+          const prefill = m.top_shared_game
+            ? t(
+                'popupPlayersInviteGamePrefill',
+                [displayName, m.top_shared_game],
+                `Hey ${displayName}, up for a game of ${m.top_shared_game}?`
+              )
+            : t('popupPlayersInvitePrefill', [displayName], `Hey ${displayName}, up for a game?`);
+          openThread({ username, displayName, prefill });
+        });
+        row.appendChild(inviteBtn);
+
+        container.appendChild(row);
+      });
+
+      const footer = doc.createElement('a');
+      footer.className = 'ed-footer-link';
+      footer.href = '#';
+      footer.textContent = t('popupPlayersAllMatchesLink', [], 'See all matches on BGM ↗');
+      footer.addEventListener('click', (e) => {
+        e.preventDefault();
+        openUrl('/friends/suggestions');
+      });
+      container.appendChild(footer);
+    }
+
+    function renderMessagesView(container) {
+      const threads = new Map();
+      unreadSenders.forEach((s) => {
+        threads.set(s.username, { ...s });
+      });
+      sentHistoryByUser.forEach((msgs, username) => {
+        const last = msgs[msgs.length - 1];
+        const prev = threads.get(username);
+        threads.set(username, {
+          username,
+          displayName: prev?.displayName || username,
+          preview: last ? last.body : prev?.preview || '',
+          unread: prev?.unread || false,
+        });
+      });
+
+      const list = Array.from(threads.values());
+      if (!list.length) {
+        const empty = doc.createElement('div');
+        empty.className = 'ed-empty';
+        const et = doc.createElement('div');
+        et.className = 'ed-empty-title';
+        et.textContent = t('popupPlayersNoMessagesTitle', [], 'No unread messages');
+        const es = doc.createElement('p');
+        es.className = 'ed-empty-sub';
+        es.textContent = t(
+          'popupPlayersNoMessagesSub',
+          [],
+          'Open your inbox on BGM or invite a player from Affinities.'
+        );
+        empty.appendChild(et);
+        empty.appendChild(es);
+        container.appendChild(empty);
+      } else {
+        list.forEach((item) => {
+          const row = doc.createElement('div');
+          row.className = 'pl-row pl-row--clickable';
+          row.dataset.threadUsername = item.username;
+
+          const dot = doc.createElement('span');
+          dot.className = item.unread ? 'pl-unread-dot' : 'pl-unread-dot pl-unread-dot--read';
+          row.appendChild(dot);
+
+          row.appendChild(createAvatarNode(item.displayName || item.username));
+
+          const body = doc.createElement('div');
+          body.className = 'pl-body';
+          const title = doc.createElement('div');
+          title.className = 'pl-title';
+          title.textContent = item.displayName || item.username;
+          const sub = doc.createElement('div');
+          sub.className = 'pl-sub';
+          sub.textContent =
+            item.preview || t('popupPlayersNewMessagePreview', [], 'Sent you a message');
+          body.appendChild(title);
+          body.appendChild(sub);
+          row.appendChild(body);
+
+          const chevron = doc.createElement('span');
+          chevron.className = 'ed-muted-arrow';
+          chevron.textContent = '›';
+          row.appendChild(chevron);
+
+          row.addEventListener('click', () => {
+            openThread({
+              username: item.username,
+              displayName: item.displayName || item.username,
+              preview: item.preview,
+            });
+          });
+          container.appendChild(row);
+        });
+      }
+
+      const footer = doc.createElement('a');
+      footer.className = 'ed-footer-link';
+      footer.href = '#';
+      footer.textContent = t('popupPlayersOpenInbox', [], 'Open BGM messages ↗');
+      footer.addEventListener('click', (e) => {
+        e.preventDefault();
+        openUrl('/messages');
+      });
+      container.appendChild(footer);
+    }
+
+    function renderThreadView(container) {
+      const hdr = doc.createElement('div');
+      hdr.className = 'pl-thread-hdr';
+
+      const backBtn = doc.createElement('button');
+      backBtn.type = 'button';
+      backBtn.id = 'players-thread-back';
+      backBtn.className = 'inpopup-back';
+      backBtn.textContent = t('popupPlayersThreadBack', [], '← Back');
+      backBtn.addEventListener('click', closeThread);
+      hdr.appendChild(backBtn);
+
+      const peer = doc.createElement('span');
+      peer.className = 'pl-thread-peer';
+      peer.textContent = activeThread.displayName || activeThread.username;
+      hdr.appendChild(peer);
+
+      const extLink = doc.createElement('button');
+      extLink.type = 'button';
+      extLink.className = 'ed-text-action pl-inline-btn';
+      extLink.textContent = 'BGM ↗';
+      extLink.addEventListener('click', () =>
+        openUrl(`/messages/${encodeURIComponent(activeThread.username)}`)
+      );
+      hdr.appendChild(extLink);
+
+      container.appendChild(hdr);
+
+      const msgsBox = doc.createElement('div');
+      msgsBox.className = 'pl-thread-messages';
+
+      if (activeThread.preview) {
+        const incoming = doc.createElement('div');
+        incoming.className = 'pl-bubble pl-bubble--in';
+        incoming.textContent = activeThread.preview;
+        msgsBox.appendChild(incoming);
+      }
+
+      activeThread.messages.forEach((msg) => {
+        const bubble = doc.createElement('div');
+        bubble.className = 'pl-bubble pl-bubble--out';
+        bubble.textContent = msg.body;
+        msgsBox.appendChild(bubble);
+      });
+
+      if (!activeThread.preview && activeThread.messages.length === 0) {
+        const hint = doc.createElement('div');
+        hint.className = 'pl-thread-hint';
+        hint.textContent = t(
+          'popupPlayersThreadHint',
+          [activeThread.displayName || activeThread.username],
+          `Send a quick message to ${activeThread.displayName || activeThread.username}.`
+        );
+        msgsBox.appendChild(hint);
+      }
+
+      container.appendChild(msgsBox);
+
+      const chips = doc.createElement('div');
+      chips.className = 'pl-quick-chips';
+      const quickReplies = [
+        t('popupPlayersQuickTonight', [], 'Free tonight?'),
+        t('popupPlayersQuickTomorrow', [], 'Up for a game tomorrow?'),
+        t('popupPlayersQuickBga', [], 'Shall we play on BGA?'),
+      ];
+      quickReplies.forEach((chipText) => {
+        const chip = doc.createElement('button');
+        chip.type = 'button';
+        chip.className = 'pl-quick-chip';
+        chip.textContent = chipText;
+        chip.addEventListener('click', () => {
+          const input = doc.getElementById('players-thread-input');
+          if (input) {
+            input.value = chipText;
+            input.focus();
+          }
+        });
+        chips.appendChild(chip);
+      });
+      container.appendChild(chips);
+
+      if (activeThread.error) {
+        const errEl = doc.createElement('div');
+        errEl.className = 'pl-thread-error';
+        errEl.textContent = activeThread.error;
+        container.appendChild(errEl);
+      }
+
+      const form = doc.createElement('form');
+      form.id = 'players-thread-form';
+      form.className = 'pl-composer';
+
+      const input = doc.createElement('input');
+      input.type = 'text';
+      input.id = 'players-thread-input';
+      input.className = 'ed-search-input pl-composer-input';
+      input.placeholder = t('popupPlayersReplyPlaceholder', [], 'Write a quick reply…');
+      if (activeThread.prefill) input.value = activeThread.prefill;
+      input.disabled = activeThread.sending;
+
+      const sendBtn = doc.createElement('button');
+      sendBtn.type = 'submit';
+      sendBtn.id = 'players-thread-send';
+      sendBtn.className = 'ed-btn-pl ed-btn-pl--add';
+      sendBtn.disabled = activeThread.sending;
+      sendBtn.textContent = activeThread.sending
+        ? t('popupPlayersSending', [], 'Sending…')
+        : t('popupPlayersSendCta', [], 'Send');
+
+      form.appendChild(input);
+      form.appendChild(sendBtn);
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        handleSendReply(input.value);
+      });
+      container.appendChild(form);
+    }
+
+    function render() {
+      if (!doc) return;
+      const subbar = doc.getElementById('players-subbar');
+      const body = doc.getElementById('players-content');
+      if (!body) return;
+
+      if (subbar) {
+        subbar.style.display = activeThread ? 'none' : '';
+        subbar.querySelectorAll('.f-tab').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.subtab === activeSubTab);
+        });
+      }
+
+      body.textContent = '';
+
+      if (loading && !activeThread) {
+        const msg = doc.createElement('div');
+        msg.className = 'ed-empty-sub pl-loading';
+        msg.textContent = t('popupLoading', [], 'Loading…');
+        body.appendChild(msg);
+        return;
+      }
+
+      if (activeThread) {
+        renderThreadView(body);
+        return;
+      }
+
+      if (activeSubTab === 'affinities') {
+        renderAffinitiesView(body);
+      } else if (activeSubTab === 'messages') {
+        renderMessagesView(body);
+      } else {
+        renderActivityView(body);
+      }
+    }
+
+    async function loadData() {
+      loading = true;
+      render();
+
+      const [storedMsg, unreadRes, notifsRes, matchesRes] = await Promise.all([
+        helpers
+          ? helpers.storageGet(storageLocal, 'unreadMessages').catch(() => ({}))
+          : Promise.resolve({}),
+        bgmClient.request('/api/messages/unread-summary').catch(() => null),
+        bgmClient.request('/api/notifications').catch(() => null),
+        bgmClient.request('/api/matches/new').catch(() => null),
+      ]);
+
+      // 1. Unread messages
+      let summary = storedMsg?.unreadMessages || null;
+      if (unreadRes && unreadRes.ok) {
+        try {
+          summary = await unreadRes.json();
+        } catch (_e) {
+          // keep stored summary
+        }
+      }
+      unreadCount = Number(summary?.count || 0);
+      const rawSenders = Array.isArray(summary?.senders) ? summary.senders : [];
+      unreadSenders = rawSenders
+        .map((s) =>
+          typeof s === 'string'
+            ? { username: s, displayName: s, preview: '', unread: true }
+            : {
+                username: s.username || s.display_name || '',
+                displayName: s.display_name || s.username || '',
+                preview: s.preview || s.last_message || '',
+                unread: true,
+              }
+        )
+        .filter((s) => s.username);
+
+      // 2. Notifications (JSON or HTMX HTML)
+      notifications = [];
+      if (notifsRes && notifsRes.ok) {
+        const ct =
+          typeof notifsRes.headers?.get === 'function'
+            ? String(notifsRes.headers.get('content-type') || '')
+            : '';
+        try {
+          if (ct.includes('application/json')) {
+            const data = await notifsRes.json();
+            notifications = Array.isArray(data?.notifications) ? data.notifications : [];
+          } else if (typeof notifsRes.text === 'function') {
+            const txt = await notifsRes.text();
+            if (txt.trim().startsWith('{')) {
+              const data = JSON.parse(txt);
+              notifications = Array.isArray(data?.notifications) ? data.notifications : [];
+            } else {
+              notifications = parseNotificationsHtml(txt, doc);
+            }
+          } else if (typeof notifsRes.json === 'function') {
+            const data = await notifsRes.json();
+            notifications = Array.isArray(data?.notifications) ? data.notifications : [];
+          }
+        } catch (_e) {
+          notifications = [];
+        }
+      }
+
+      // 3. Matches / Affinities
+      matches = [];
+      if (matchesRes && matchesRes.ok) {
+        try {
+          const data = await matchesRes.json();
+          matches = Array.isArray(data?.matches) ? data.matches : [];
+        } catch (_e) {
+          matches = [];
+        }
+      }
+
+      loading = false;
+      updateNavBadges();
+      render();
+    }
+
+    function onStateChange(snap) {
+      const user = snap?.user || null;
+      const key = user ? String(user.id || user.username || 'auth') : null;
+      if (key && key !== loadedUserKey) {
+        loadedUserKey = key;
+        loadData();
+      } else if (!key) {
+        loadedUserKey = null;
+        unreadSenders = [];
+        unreadCount = 0;
+        notifications = [];
+        matches = [];
+        activeThread = null;
+        updateNavBadges();
+      }
+    }
+
+    function init() {
+      if (initialized || !doc) return;
+      initialized = true;
+
+      doc.querySelectorAll('#players-subbar .f-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setSubTab(btn.dataset.subtab || 'activity');
+        });
+      });
+
+      if (state && typeof state.subscribe === 'function') {
+        unsubscribe = state.subscribe(onStateChange);
+        onStateChange(state.getState ? state.getState() : { user: state.getUser?.() });
+      }
+    }
+
+    function destroy() {
+      if (unsubscribe) {
+        unsubscribe();
+        unsubscribe = null;
+      }
+      initialized = false;
+    }
+
+    return {
+      init,
+      destroy,
+      loadData,
+      setSubTab,
+      openThread,
+      closeThread,
+      handleMarkAllRead,
+      parseNotificationsHtml,
+    };
+  }
+
+  root.createPlayersPanelWorkflow = createPlayersPanelWorkflow;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+      createPlayersPanelWorkflow,
+      parseNotificationsHtml,
+      normalizeScorePercent,
+    };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : window);
