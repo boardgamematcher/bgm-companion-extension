@@ -106,6 +106,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     discoverPlaylist?.setOverlayView(null);
     switchTab('playlist');
   });
+  document.getElementById('bn-dashboard')?.addEventListener(
+    'click',
+    () => {
+      discoverPlaylist?.setOverlayView(null);
+      switchTab('dashboard');
+    },
+    true
+  );
+  document.getElementById('bn-extract')?.addEventListener(
+    'click',
+    () => {
+      discoverPlaylist?.setOverlayView(null);
+      switchTab('extract');
+    },
+    true
+  );
 
   if (discoverPlaylist) {
     document.getElementById('settings-btn')?.addEventListener(
@@ -143,13 +159,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     }),
   ]);
 
-  const { siteContext } = popupState.getState();
-  if (siteContext === 'neutral') {
-    if (popupState.getUser()) {
-      switchTab('discover');
-    } else {
-      switchTab('dashboard');
-    }
+  // Always open on Discover when signed in (never hijack to hidden legacy tabs)
+  if (popupState.getUser()) {
+    switchTab('discover');
+  } else {
+    switchTab('dashboard');
   }
 
   await gameQuickSearch.applyPendingPopupSearch();

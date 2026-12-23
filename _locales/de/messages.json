@@ -1748,5 +1748,8 @@
   },
   "overlayHintPlayableOn": {
     "message": "Online spielbar"
+  },
+  "cardViewOnBgm": {
+    "message": "Auf BGM ansehen ↗"
   }
 }

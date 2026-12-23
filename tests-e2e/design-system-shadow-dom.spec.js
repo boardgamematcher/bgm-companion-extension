@@ -27,7 +27,8 @@ test('popup and options render Archivo font and canonical dark/light tokens', as
   expect(popupFonts.fontFamily).toContain('Archivo');
   expect(popupFonts.bgBase).toBe('rgb(20, 24, 28)');
 
-  await popup.click('#theme-toggle-btn');
+  await popup.click('#settings-btn');
+  await popup.click('#setting-theme-light');
   const popupLight = await popup.evaluate(() => ({
     bgBase: getComputedStyle(document.body).backgroundColor,
     amber: getComputedStyle(document.body).getPropertyValue('--bgm-amber').trim(),
@@ -95,29 +96,26 @@ test('shop overlay resists hostile CSS, loads cover in Shadow DOM, defaults to d
   await page.goto(url);
 
   const overlay = page.locator('#bgm-overlay');
-  await expect(overlay.locator('.bgm-overlay-game-name')).toHaveText('Catan', { timeout: 8000 });
+  await expect(overlay.locator('.bgm-strip-card')).toBeVisible({ timeout: 8000 });
 
   const darkCheck = await page.evaluate(() => {
     const host = document.getElementById('bgm-overlay');
     const root = host.shadowRoot.querySelector('.bgm-shadow-root');
-    const link = root.querySelector('.bgm-overlay-open-link');
-    const cover = root.querySelector('.bgm-overlay-cover');
+    const comm = root.querySelector('.bgm-strip-comm');
     return {
       mode: host.shadowRoot.mode,
       hasLightClass: root.classList.contains('light'),
       surfaceBg: getComputedStyle(root).backgroundColor,
-      linkColor: getComputedStyle(link).color,
+      commColor: getComputedStyle(comm).color,
       fontFamily: getComputedStyle(root).fontFamily,
-      coverBgImage: getComputedStyle(cover).backgroundImage,
     };
   });
 
   expect(darkCheck.mode).toBe('open');
   expect(darkCheck.hasLightClass).toBe(false);
-  expect(darkCheck.surfaceBg).toBe('rgb(27, 32, 40)');
-  expect(darkCheck.linkColor).toBe('rgb(245, 166, 35)');
+  expect(darkCheck.surfaceBg).toBe('rgb(20, 24, 28)');
+  expect(darkCheck.commColor).toBe('rgb(245, 166, 35)');
   expect(darkCheck.fontFamily).not.toContain('Comic Sans MS');
-  expect(darkCheck.coverBgImage).toContain('data:image/png;base64,');
 
   // Switch Options -> Theme on shop pages: Follow system
   const options = await context.newPage();
@@ -125,7 +123,7 @@ test('shop overlay resists hostile CSS, loads cover in Shadow DOM, defaults to d
   await options.selectOption('#shop-theme-mode', 'follow-system');
   await expect(options.locator('#shop-theme-mode')).toHaveValue('follow-system');
 
-  await expect(page.locator('#bgm-overlay .bgm-overlay-open-link')).toHaveCSS(
+  await expect(page.locator('#bgm-overlay .bgm-strip-comm')).toHaveCSS(
     'color',
     'rgb(168, 98, 0)'
   );
@@ -140,7 +138,7 @@ test('shop overlay resists hostile CSS, loads cover in Shadow DOM, defaults to d
   });
 
   expect(lightCheck.hasLightClass).toBe(true);
-  expect(lightCheck.surfaceBg).toBe('rgb(255, 255, 255)');
+  expect(lightCheck.surfaceBg).toBe('rgb(234, 231, 225)');
 });
 
 test('wishlist badge renders in open Shadow DOM with dark default even on light OS', async ({

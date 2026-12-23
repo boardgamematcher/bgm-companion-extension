@@ -419,6 +419,61 @@
   /**
    * Render and wire an interactive BGM boardgame card inside `container`.
    */
+  function buildStripMarkup({ game, collectionTypes, currentRating, gameUrl, contextHint }) {
+    const rating = getRatingHelpers();
+    const bggRating = rating ? rating.pickDisplayRating(game) : null;
+    const votesLabel = rating && bggRating != null ? rating.formatVoteCount(game.users_rated) : '';
+    const inPlaylist = new Set(collectionTypes || []).has('wanttoplay');
+    const commHtml =
+      bggRating != null
+        ? `<span class="bgm-strip-comm">★ ${bggRating.toFixed(1)}</span>${
+            votesLabel ? `<span class="bgm-strip-votes">${escapeHtml(votesLabel)}</span>` : ''
+          }`
+        : '';
+
+    const myStarsHtml = [1, 2, 3, 4, 5]
+      .map((n) => {
+        const cls =
+          currentRating >= n
+            ? 'bgm-my-star bgm-my-star-on'
+            : currentRating > n - 1
+              ? 'bgm-my-star bgm-my-star-half'
+              : 'bgm-my-star';
+        return `<button type="button" class="${cls}" data-value="${n}" title="${n} / 5">★</button>`;
+      })
+      .join('');
+
+    const plLabel = inPlaylist
+      ? tr('popupInPlaylist', [], '✓ In playlist')
+      : tr('popupAddToPlaylist', [], '+ My playlist');
+    const plCls = inPlaylist
+      ? 'bgm-collection-pill bgm-strip-pl bgm-active'
+      : 'bgm-collection-pill bgm-strip-pl';
+    const hintHtml = contextHint
+      ? `<div class="bgm-strip-hint">${escapeHtml(contextHint)}</div>`
+      : '';
+
+    return `
+      <div class="bgm-strip-card">
+        <div class="bgm-strip-left">
+          <div class="bgm-strip-logo">BGM</div>
+          <div class="bgm-strip-info">
+            <div class="bgm-strip-metrics">
+              ${commHtml}
+              ${commHtml ? '<span class="bgm-strip-sep">|</span>' : ''}
+              <div class="bgm-my-stars" role="group" aria-label="${escapeAttr(tr('cardYourRating', [], 'Your rating'))}">${myStarsHtml}</div>
+            </div>
+            ${hintHtml}
+          </div>
+        </div>
+        <div class="bgm-strip-actions">
+          <button type="button" class="${plCls}" data-type="wanttoplay">${escapeHtml(plLabel)}</button>
+          <a class="bgm-overlay-open-link bgm-strip-link" href="${escapeAttr(gameUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(tr('cardViewOnBgm', [], 'View on BGM ↗'))}</a>
+        </div>
+      </div>
+    `;
+  }
+
   function mount(
     container,
     {
@@ -439,6 +494,30 @@
     const send = typeof sendMessage === 'function' ? sendMessage : defaultSendMessage;
     const initialRating = userRating != null && Number(userRating) > 0 ? Number(userRating) : 0;
     const gameUrl = resolveGameUrl(game.slug);
+
+    if (variant === 'strip') {
+      container.innerHTML = buildStripMarkup({
+        game,
+        collectionTypes,
+        currentRating: initialRating,
+        gameUrl,
+        contextHint: typeof contextHint === 'string' ? contextHint : '',
+      });
+      bindOpenTabLinks(container, send);
+      bindCollectionPills(container, v, game.id, send);
+      bindRatingStars(container, v, game.id, initialRating, gameUrl, send);
+      const plBtn = container.querySelector('.bgm-strip-pl');
+      if (plBtn) {
+        const obs = new MutationObserver(() => {
+          const active = plBtn.classList.contains('bgm-active');
+          plBtn.textContent = active
+            ? tr('popupInPlaylist', [], '✓ In playlist')
+            : tr('popupAddToPlaylist', [], '+ My playlist');
+        });
+        obs.observe(plBtn, { attributes: true, attributeFilter: ['class'] });
+      }
+      return container;
+    }
 
     container.innerHTML = buildCardMarkup({
       v,

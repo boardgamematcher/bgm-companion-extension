@@ -2,10 +2,10 @@
 
 :host(#bgm-overlay) {
   position: fixed;
-  bottom: 20px;
-  right: 20px;
+  bottom: 16px;
+  right: 16px;
   z-index: 2147483647;
-  width: 240px;
+  width: 300px;
   display: block;
   transition:
     opacity 0.2s var(--bgm-ease),
@@ -24,8 +24,137 @@
   right: auto;
   z-index: auto;
   width: 100%;
-  max-width: 420px;
+  max-width: 100%;
   margin: 10px 0;
+}
+
+:host(#bgm-overlay) .bgm-shadow-root {
+  width: 100%;
+  background: var(--bgm-bg-base);
+  border: 1px solid var(--bgm-border-hover);
+  border-top: 3px solid var(--bgm-amber);
+  border-radius: var(--bgm-radius-lg);
+  box-shadow: var(--bgm-shadow-lg);
+  font-size: 13px;
+  color: var(--bgm-text-primary);
+  overflow: hidden;
+}
+
+:host(#bgm-overlay.bgm-overlay-inline) .bgm-shadow-root {
+  border-top: 1px solid var(--bgm-border-hover);
+  border-left: 3px solid var(--bgm-amber);
+  box-shadow: var(--bgm-shadow-md);
+}
+
+:host(#bgm-overlay.bgm-overlay-inline) .bgm-overlay-header {
+  display: none;
+}
+
+.bgm-strip-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 10px 13px;
+}
+
+.bgm-strip-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bgm-strip-logo {
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--bgm-radius-sm);
+  background: var(--bgm-amber);
+  color: var(--bgm-amber-on-btn);
+  font-weight: 900;
+  font-size: 9.5px;
+  letter-spacing: 0.4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+:host(#bgm-overlay:not(.bgm-overlay-inline)) .bgm-strip-logo {
+  display: none;
+}
+
+.bgm-strip-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.bgm-strip-metrics {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.bgm-strip-comm {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--bgm-amber);
+  font-variant-numeric: tabular-nums;
+}
+
+.bgm-strip-votes {
+  font-size: 11px;
+  color: var(--bgm-text-muted);
+}
+
+.bgm-strip-sep {
+  color: var(--bgm-border-hover);
+}
+
+.bgm-strip-hint {
+  font-size: 11px;
+  color: var(--bgm-text-secondary);
+}
+
+.bgm-strip-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.bgm-strip-pl {
+  padding: 6px 11px;
+  border-radius: var(--bgm-radius-md);
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--bgm-amber);
+  color: var(--bgm-amber-on-btn);
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bgm-strip-pl.bgm-active {
+  background: var(--bgm-bg-elevated);
+  color: var(--bgm-green);
+  border: 1px solid var(--bgm-border-hover);
+}
+
+.bgm-strip-link {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--bgm-text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.bgm-strip-link:hover {
+  color: var(--bgm-amber);
 }
 
 .bgm-overlay-context {
@@ -33,17 +162,6 @@
   font-weight: 600;
   color: var(--bgm-amber);
   margin: -4px 0 8px;
-}
-
-:host(#bgm-overlay) .bgm-shadow-root {
-  width: 100%;
-  background: var(--bgm-bg-surface);
-  border: 1px solid var(--bgm-border-hover);
-  border-radius: var(--bgm-radius-md);
-  box-shadow: var(--bgm-shadow-lg);
-  font-size: 13px;
-  color: var(--bgm-text-primary);
-  overflow: hidden;
 }
 
 /* Header */
