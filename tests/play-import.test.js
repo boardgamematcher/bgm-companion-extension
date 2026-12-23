@@ -576,6 +576,34 @@ describe('createPlayImportController (popup/play-import.js)', () => {
     controller.destroy();
   });
 
+  test('truncates long legacyReviewTableIds lists to 5 IDs plus (+N) in BGA summary', async () => {
+    const legacyIds = [8401, 8402, 8403, 8404, 8405, 8406, 8407, 8408];
+    const tabsApi = makeTabsApi('https://boardgamearena.com/gamestats?player=1', () => ({
+      success: true,
+      data: {
+        imported: 3,
+        duplicates: 244,
+        skipped: 0,
+        legacyReviewTableIds: legacyIds,
+      },
+    }));
+
+    const controller = createPlayImportController({
+      getCurrentUser: () => ({ id: 1, username: 'alice' }),
+      bgmClient,
+      tabsApi,
+      runtimeApi: runtimeMock,
+      i18nApi: makeI18n(),
+    });
+    await controller.init();
+
+    await controller.runImport(DEFAULT_PLATFORMS.find((p) => p.id === 'bga'));
+    const statusText = document.getElementById('bgaStatus').textContent;
+    expect(statusText).toContain('8401, 8402, 8403, 8404, 8405 (+3)');
+    expect(statusText).not.toContain('8406');
+    controller.destroy();
+  });
+
   test('supports BGG secondary collection sync button through the same preflight & runner', async () => {
     const syncBtn = document.createElement('button');
     syncBtn.id = 'bgg-sync-collection-btn';

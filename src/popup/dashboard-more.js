@@ -225,7 +225,10 @@
       if (!user || !doc) return;
       const playsLink = doc.getElementById('bgaPlaysLink');
       if (playsLink && user.username) {
-        playsLink.href = bgmClient.userProfileUrl(user.username, 'bga-plays-history');
+        playsLink.href = bgmClient.bgmUrl(
+          `/u/${encodeURIComponent(user.username)}?tab=diary`,
+          'bga-plays-history'
+        );
       }
       try {
         const res = await bgmClient.request('/api/plays/summary');

@@ -247,6 +247,9 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
     );
     expect(document.getElementById('bgaStatsRow').style.display).toBe('');
     expect(document.getElementById('bgaStatText').textContent).toContain('14');
+    expect(document.getElementById('bgaPlaysLink').href).toBe(
+      'https://boardgamematcher.com/u/alice?tab=diary&utm_source=extension&utm_medium=companion&utm_content=bga-plays-history'
+    );
     expect(document.getElementById('extract-signin-card').style.display).toBe('none');
   });
 
