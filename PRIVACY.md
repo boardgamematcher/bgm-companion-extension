@@ -1,6 +1,6 @@
 # Privacy Policy — BoardGameMatcher Companion
 
-_Last updated: 2026-12-22_
+_Last updated: 2026-12-23_
 
 The BoardGameMatcher Companion browser extension ("the extension") is a companion for [boardgamematcher.com](https://boardgamematcher.com) ("BGM"). This document describes what data the extension reads, what it transmits, what it stores locally, and why each browser permission is requested.
 
@@ -14,7 +14,7 @@ Content scripts run only on explicitly declared supported board game shops and p
 
 | Site | What the extension reads | When |
 | --- | --- | --- |
-| Supported board game shops (62 retail domains) | Product titles, prices, links, image URLs, and player-count / JSON-LD metadata from the page DOM (or `__NEXT_DATA__` / Redux state for Next.js shops such as Veepee and Privalia) | On supported catalog/product pages to display BGM wishlist badges, catalog ratings, or product cards/overlays, and when you click **Extract** in the popup |
+| Supported board game shops (62 retail domains) | Product titles, prices, links, image URLs, and product metadata (player counts, designer/author, EAN/GTIN barcodes, JSON-LD) from the page DOM (or `__NEXT_DATA__` / Redux state for Next.js shops such as Veepee and Privalia) | On supported catalog/product pages to display BGM wishlist badges, catalog ratings, or product cards/overlays, and when you click **Extract** in the popup |
 | Board Game Arena (`boardgamearena.com`, `en.boardgamearena.com`) | Your play history (table IDs, games, dates, player counts, outcomes), public tournament metadata on `/group*` pages, game info on `/gamepanel*`, and the `TournoiEnLigneidt` session token cookie required as `X-Request-Token` by BGA's tournament API | Play history only when you click **Import BGA Plays**; tournament sync on BGA `/group*` pages; game info on `/gamepanel*` |
 | BoardGameGeek (`boardgamegeek.com`, `www.boardgamegeek.com`) | Your logged plays from BGG, and the page title on `/boardgame/*` detail pages (to pre-fill popup quick search) | Plays only when you click **Import BGG Plays**; `/boardgame/*` title when you open the popup |
 | Yucata.de (`www.yucata.de`) | Your play history from the Game History page | Only when you click **Import Yucata Plays** |
@@ -31,6 +31,7 @@ All user-data transmissions go strictly to `https://boardgamematcher.com` (and t
 | Endpoint | Payload / Data | Purpose |
 | --- | --- | --- |
 | `POST /api/extract/preview`, `POST /api/extract/extension` | `{ source, url, games[] }` (extracted shop titles/prices/images) | Match shop products against the BGM catalog and open extraction results |
+| `POST /api/gtins/observations` (sent with `credentials: "omit"`, zero cookies) | `{ gtin14, boardgame_id / bgg_id, confidence_signal, shop_domain }` (and strict match title/designer/player range when no BGG link is present; never page URLs or account identifiers; can be disabled in Settings) | Anonymously enrich BGM's shared barcode index when ≥ 2 independent sources agree |
 | `POST /api/plays/bga/batch`, `POST /api/plays/batch` | `{ plays[], digital_platform_slug }` (game ID/name, `bga_table_id` or `external_play_id`, date, player count, outcome) | Import plays into your BGM play journal (deduplicated by table/play ID) |
 | `POST /api/tournaments` | Public BGA tournament metadata (name, game, dates, URL) | Sync public BGA group tournaments to BGM |
 | `GET / POST / DELETE /api/collections/{game_id}[/{type}]`, `GET /api/collections/me`, `GET /api/me/wishlist` | Game ID and collection status (e.g. owned, played, wishlist, want to play, want to learn, can teach) | Display wishlist badges and manage your BGM collections from the popup or in-page card |
@@ -49,7 +50,8 @@ Stored in your browser's `chrome.storage.local` and `chrome.storage.session`, ne
 
 - Cached shop profiles and ETag metadata (from `boardgamematcher/site-profiles`)
 - Custom site extraction patterns you create (when Developer Mode is enabled)
-- UI preferences (theme, display language override, catalog badge/inline display mode, developer mode, notification toggles, selected collection chips)
+- UI preferences (theme, display language override, catalog badge/inline display mode, developer mode, notification toggles, selected collection chips, anonymous barcode-enrichment opt-out)
+- Local deduplication cache (`gtinObservedCache`, 30-day TTL) for recently observed `(barcode, game, shop domain)` tuples so duplicate observations are not re-sent
 - Notification deduplication IDs (last seen news/message/friend-request/match IDs) and unread message count/senders summary
 - Cached wishlist, synced BGA tournament IDs, and weekly-cached BGA game-list map
 - Last extraction summary (domain, count, timestamp) and temporary session caches (pending context-menu search, options scroll target, pending notification click URLs, 24h overlay game-lookup cache, overlay dismissal flags)

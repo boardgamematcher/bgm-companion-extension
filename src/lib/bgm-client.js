@@ -423,6 +423,16 @@ function createBgmClient({
     return res.json().catch(() => ({}));
   }
 
+  async function submitGtinObservation(payload) {
+    const baseUrl = await getBaseUrl();
+    return doFetch(`${baseUrl}/api/gtins/observations`, {
+      method: 'POST',
+      credentials: 'omit',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  }
+
   return {
     getBaseUrl,
     bgmUrl,
@@ -436,6 +446,7 @@ function createBgmClient({
     setGameRating,
     previewExtraction,
     submitExtraction,
+    submitGtinObservation,
     updatePreferences,
   };
 }

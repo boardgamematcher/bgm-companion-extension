@@ -1472,5 +1472,17 @@
   "tooltipDisplaySettings": {
     "message": "Display settings",
     "description": "Accessible label for the settings gear icon in the catalog badge hover tooltip."
+  },
+  "optionsGtinTitle": {
+    "message": "Barcode catalog"
+  },
+  "optionsGtinSubtitle": {
+    "message": "Help improve shop game matching across BoardGameMatcher without sharing browsing history."
+  },
+  "optionsGtinLabel": {
+    "message": "Share anonymous barcode matches"
+  },
+  "optionsGtinDesc": {
+    "message": "When a shop page links a game with high certainty to an unknown EAN/GTIN barcode, send only the barcode, game ID, and shop domain (never page URLs or your account)."
   }
 }

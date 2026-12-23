@@ -157,8 +157,7 @@ function createShopTitleMatcher({ bgmClient, readCache, writeCache } = {}) {
 
     const trimmed = rawTitle.trim();
     const byId = !catalog && Number.isSafeInteger(bggId) && bggId > 0;
-    const validGtin =
-      !byId && typeof gtin === 'string' && /^\d{14}$/.test(gtin.trim()) ? gtin.trim() : null;
+    const validGtin = typeof gtin === 'string' && /^\d{14}$/.test(gtin.trim()) ? gtin.trim() : null;
     let cleanedTitle = trimmed;
     if (!byId && (catalog || hostname)) {
       const filtered = shopCatalogSearchTitle(trimmed, hostname);
@@ -195,24 +194,35 @@ function createShopTitleMatcher({ bgmClient, readCache, writeCache } = {}) {
 
     let slug;
     let resolvedByGtin = false;
+    let gtinKnown = false;
     try {
       let candidates;
       if (byId) {
-        const preview = await client.previewExtraction([{ name: trimmed, bgg_id: bggId }]);
+        const previewItem = validGtin
+          ? { name: trimmed, bgg_id: bggId, gtin: validGtin }
+          : { name: trimmed, bgg_id: bggId };
+        const preview = await client.previewExtraction([previewItem]);
         if (!preview) return { error: 'preview_failed' };
         const found = preview.games?.[0];
         if (!found?.slug || !found.bgm_name) return { error: 'not_found' };
         slug = found.slug;
+        gtinKnown = found.gtin_matched === true;
         candidates = [found.bgm_name];
       } else {
         if (validGtin && typeof client.previewExtraction === 'function') {
           try {
             const preview = await client.previewExtraction([{ name: trimmed, gtin: validGtin }]);
             const found = preview?.games?.[0];
-            if (found?.slug && found.bgm_name && found.status !== 'unrecognised') {
+            if (
+              found?.slug &&
+              found.bgm_name &&
+              found.status !== 'unrecognised' &&
+              found.gtin_matched !== false
+            ) {
               slug = found.slug;
               candidates = [found.bgm_name];
               resolvedByGtin = true;
+              gtinKnown = true;
             }
           } catch {
             // Fall back to title search when GTIN preview fails
@@ -225,6 +235,7 @@ function createShopTitleMatcher({ bgmClient, readCache, writeCache } = {}) {
         }
       }
       let bestCatalogMatch = null;
+      const exactCatalogIdentity = catalog ? normalizeCatalogIdentity(cleanedTitle) : '';
       for (const [index, candidate] of candidates.entries()) {
         const path = `/api/games/search?q=${encodeURIComponent(candidate)}`;
         const res = await client.request(path);
@@ -239,9 +250,11 @@ function createShopTitleMatcher({ bgmClient, readCache, writeCache } = {}) {
         const wanted = shopNormalizeName(candidate);
         const wantedExact = normalizeExactTitle(candidate);
         let game;
+        let resolvedBy;
         if (byId || resolvedByGtin) {
           game = games.find((g) => g.slug === slug);
           if (!game) return { error: 'not_found' };
+          resolvedBy = byId ? 'bgg_id' : 'gtin';
         } else if (catalog) {
           for (const [rank, name] of candidates.entries()) {
             if (bestCatalogMatch && rank >= bestCatalogMatch.rank) break;
@@ -253,6 +266,12 @@ function createShopTitleMatcher({ bgmClient, readCache, writeCache } = {}) {
             }
           }
           if (!bestCatalogMatch || bestCatalogMatch.rank > index) continue;
+          game = bestCatalogMatch.game;
+          const isExact =
+            bestCatalogMatch.rank === 0 &&
+            (normalizeCatalogIdentity(game.name) === exactCatalogIdentity ||
+              normalizeCatalogIdentity(game.matched_name) === exactCatalogIdentity);
+          resolvedBy = isExact ? 'title_exact' : 'title_variant';
         } else {
           game =
             games.find(
@@ -263,8 +282,13 @@ function createShopTitleMatcher({ bgmClient, readCache, writeCache } = {}) {
               (g) => g.matched_name && normalizeExactTitle(g.matched_name) === wantedExact
             ) ||
             games[0];
+          const isExact =
+            index === 0 &&
+            (normalizeExactTitle(game.name) === wantedExact ||
+              normalizeExactTitle(game.matched_name) === wantedExact);
+          resolvedBy = isExact ? 'title_exact' : 'title_variant';
         }
-        if (catalog && !resolvedByGtin) game = bestCatalogMatch.game;
+
         const related = [
           ...new Set(
             (catalog && !resolvedByGtin ? bestCatalogMatch.games : games)
@@ -276,9 +300,9 @@ function createShopTitleMatcher({ bgmClient, readCache, writeCache } = {}) {
         ];
 
         if (typeof writeCache === 'function') {
-          await writeCache(cacheKey, game, related);
+          await writeCache(cacheKey, game, related, resolvedBy, gtinKnown);
         }
-        return { game, related };
+        return { game, related, resolvedBy, gtinKnown };
       }
       return { error: 'not_found' };
     } catch (e) {

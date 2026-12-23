@@ -733,3 +733,72 @@ describe('GTIN-14 normalization and extraction', () => {
     ).toBeNull();
   });
 });
+
+
+describe('Designer and player range extraction (BGM-1514)', () => {
+  test('extracts designer and player range from JSON-LD Product metadata', () => {
+    const doc = buildDoc(`
+      <script type="application/ld+json">
+      {
+        "@type": "Product",
+        "name": "Ark Nova",
+        "author": {"@type": "Person", "name": "Mathias Wigge"},
+        "numberOfPlayers": {"@type": "QuantitativeValue", "minValue": 1, "maxValue": 4}
+      }
+      </script>
+    `);
+    expect(ProfileExtractor.extractDesignerFromDoc(doc)).toBe('Mathias Wigge');
+    expect(ProfileExtractor.extractPlayerRangeFromDoc(doc)).toEqual({ min: 1, max: 4 });
+  });
+
+  test('extracts designer and player range from spec tables and Microdata without confusing brand', () => {
+    const doc = buildDoc(`
+      <script type="application/ld+json">
+      {"@type": "Product", "name": "7 Wonders Architects", "brand": {"@type": "Brand", "name": "Repos Production"}}
+      </script>
+      <table>
+        <tr><th>Auteur(s)</th><td>Antoine Bauza</td></tr>
+        <tr><th>Nombre de joueurs</th><td>2 à 7 joueurs</td></tr>
+      </table>
+    `);
+    expect(ProfileExtractor.extractDesignerFromDoc(doc)).toBe('Antoine Bauza');
+    expect(ProfileExtractor.extractPlayerRangeFromDoc(doc)).toEqual({ min: 2, max: 7 });
+
+    const microDoc = buildDoc(`<meta itemprop="creator" content="Uwe Rosenberg" />`);
+    expect(ProfileExtractor.extractDesignerFromDoc(microDoc)).toBe('Uwe Rosenberg');
+
+    // Review author microdata must not be treated as game designer
+    const reviewDoc = buildDoc(`
+      <div itemprop="review" itemtype="https://schema.org/Review">
+        <span itemprop="author">Random Customer</span>
+      </div>
+    `);
+    expect(ProfileExtractor.extractDesignerFromDoc(reviewDoc)).toBeNull();
+
+    // Brand-only JSON-LD must not be treated as designer
+    const brandOnly = buildDoc(
+      `<script type="application/ld+json">{"@type": "Product", "name": "Azul", "brand": {"@type": "Brand", "name": "Next Move"}}</script>`
+    );
+    expect(ProfileExtractor.extractDesignerFromDoc(brandOnly)).toBeNull();
+  });
+
+  test('extractBggIdFromDoc resolves JSON-LD sameAs only for a single Product node', () => {
+    const { extractBggIdFromDoc } = require('../src/content/game-overlay.js');
+    const singleDoc = buildDoc(`
+      <script type="application/ld+json">
+      {"@type": "Product", "name": "Ark Nova", "sameAs": ["https://boardgamegeek.com/boardgame/342942/ark-nova"]}
+      </script>
+    `);
+    expect(extractBggIdFromDoc(singleDoc, {})).toBe(342942);
+
+    const multiDoc = buildDoc(`
+      <script type="application/ld+json">
+      [
+        {"@type": "Product", "name": "Main", "sameAs": "https://boardgamegeek.com/boardgame/1"},
+        {"@type": "Product", "name": "Related", "sameAs": "https://boardgamegeek.com/boardgame/2"}
+      ]
+      </script>
+    `);
+    expect(extractBggIdFromDoc(multiDoc, {})).toBeNull();
+  });
+});

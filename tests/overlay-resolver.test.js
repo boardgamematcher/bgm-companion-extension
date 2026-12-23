@@ -565,3 +565,144 @@ describe('GTIN-14 resolution and title fallback', () => {
     expect(fallback.game).toEqual({ id: 7, name: 'Azul', slug: 'azul' });
   });
 });
+
+describe('Organic GTIN observation via OverlayResolver (BGM-1514)', () => {
+  test('fires anonymized GTIN observation on high-certainty unknown GTIN and skips when known', async () => {
+    const observations = [];
+    const storageLocal = {
+      data: {},
+      async get(key) {
+        return key in this.data ? { [key]: this.data[key] } : {};
+      },
+      async set(entries) {
+        Object.assign(this.data, entries);
+      },
+    };
+    const bgmClient = {
+      async previewExtraction(games) {
+        if (games[0].gtin === '03421272126521') {
+          return {
+            games: [
+              {
+                name: games[0].name,
+                status: 'new',
+                bgm_name: 'War Chest',
+                slug: 'war-chest',
+                gtin_matched: true,
+              },
+            ],
+          };
+        }
+        if (games[0].bgg_id === 342942) {
+          return {
+            games: [
+              {
+                name: games[0].name,
+                status: 'new',
+                bgm_name: 'Ark Nova',
+                slug: 'ark-nova',
+                gtin_matched: false,
+              },
+            ],
+          };
+        }
+        return {
+          games: [
+            {
+              name: games[0].name,
+              status: 'new',
+              bgm_name: 'Ark Nova',
+              slug: 'ark-nova',
+              gtin_matched: false,
+            },
+          ],
+        };
+      },
+      async request(path) {
+        if (path.includes('War%20Chest')) {
+          return {
+            ok: true,
+            json: async () => ({
+              games: [{ id: 10, name: 'War Chest', slug: 'war-chest', min_players: 2, max_players: 4 }],
+            }),
+          };
+        }
+        if (path.includes('Ark%20Nova')) {
+          return {
+            ok: true,
+            json: async () => ({
+              games: [{ id: 42, name: 'Ark Nova', slug: 'ark-nova', min_players: 1, max_players: 4 }],
+            }),
+          };
+        }
+        if (path.startsWith('/api/collections/')) {
+          return { ok: true, json: async () => ({ collection_types: [] }) };
+        }
+        if (path.endsWith('/my-stats')) {
+          return { ok: true, json: async () => ({ my_rating: null }) };
+        }
+        return { ok: true, json: async () => ({ games: [] }) };
+      },
+      async submitGtinObservation(payload) {
+        observations.push(payload);
+        return { ok: true, status: 202 };
+      },
+    };
+
+    const resolver = createOverlayResolver({ bgmClient, storageLocal });
+
+    // Unknown GTIN + exact title + designer + matching playerRange -> observes
+    await resolver.resolveOverlay({
+      title: 'Ark Nova',
+      gtin: '03770023051064',
+      catalog: true,
+      shopDomain: 'www.philibertnet.com',
+      designer: 'Mathias Wigge',
+      playerRange: { min: 1, max: 4 },
+    });
+    await new Promise((r) => setTimeout(r, 10));
+    expect(observations).toEqual([
+      {
+        gtin14: '03770023051064',
+        boardgame_id: '42',
+        confidence_signal: 'strict_title_designer_players',
+        shop_domain: 'philibertnet.com',
+        evidence: {
+          title: 'Ark Nova',
+          designer: 'Mathias Wigge',
+          min_players: 1,
+          max_players: 4,
+        },
+      },
+    ]);
+
+    // Known GTIN resolved via game_gtins -> does NOT submit observation
+    await resolver.resolveOverlay({
+      title: 'War Chest',
+      gtin: '03421272126521',
+      catalog: true,
+      shopDomain: 'philibertnet.com',
+      designer: 'Trevor Benjamin',
+      playerRange: { min: 2, max: 4 },
+    });
+    await new Promise((r) => setTimeout(r, 10));
+    expect(observations).toHaveLength(1);
+
+    // Direct BGG link with unknown GTIN -> submits direct_bgg_link; known GTIN -> skips
+    await resolver.resolveOverlay({
+      title: 'Ark Nova',
+      bggId: 342942,
+      gtin: '00841333140229',
+      shopDomain: 'www.ludiprix.fr',
+    });
+    await new Promise((r) => setTimeout(r, 10));
+    expect(observations).toHaveLength(2);
+    expect(observations[1]).toEqual({
+      gtin14: '00841333140229',
+      bgg_id: 342942,
+      boardgame_id: '42',
+      confidence_signal: 'direct_bgg_link',
+      shop_domain: 'ludiprix.fr',
+    });
+  });
+});

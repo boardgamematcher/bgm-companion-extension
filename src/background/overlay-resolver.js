@@ -1,4 +1,4 @@
-/* global createShopTitleMatcher, buildTitleCandidates, normalizeName */
+/* global createShopTitleMatcher, buildTitleCandidates, normalizeName, createGtinObserver */
 // Overlay game resolver: delegates title matching to ShopTitleMatcher, adds 60s
 // collections/rating cache with mutation invalidation, and CSP-safe Base64 cover CSS injection.
 // Loaded in service-worker (importScripts) and Jest (CommonJS).
@@ -20,6 +20,13 @@ const titleMatcherModule =
       ? module.require('../lib/shop-title-matcher.js')
       : null;
 
+const gtinObserverFactory =
+  typeof createGtinObserver === 'function'
+    ? createGtinObserver
+    : typeof module !== 'undefined'
+      ? module.require('../lib/gtin-observer.js').createGtinObserver
+      : null;
+
 const normalizeForMatch = titleMatcherModule.normalizeForMatch;
 const resolvedBuildTitleCandidates = titleMatcherModule.buildTitleCandidates;
 const resolvedCreateShopTitleMatcher = titleMatcherModule.createShopTitleMatcher;
@@ -29,10 +36,17 @@ function createOverlayResolver({
   fetchImpl,
   scriptingApi = globalThis.chrome?.scripting,
   storageSession,
+  storageLocal,
+  gtinObserver,
   now = Date.now,
 } = {}) {
   const client = bgmClient || globalThis.BgmClient;
   const collectionsCache = new Map();
+  const observer =
+    gtinObserver ||
+    (typeof gtinObserverFactory === 'function'
+      ? gtinObserverFactory({ bgmClient: client, storageLocal, now })
+      : null);
 
   function doFetch(...args) {
     if (typeof fetchImpl === 'function') {
@@ -47,7 +61,12 @@ function createOverlayResolver({
       const cached = await storageSession.get(cacheKey);
       const entry = cached?.[cacheKey];
       if (entry && now() - entry.timestamp < OVERLAY_GAME_CACHE_TTL) {
-        return { game: entry.game, related: entry.related || [] };
+        return {
+          game: entry.game,
+          related: entry.related || [],
+          resolvedBy: entry.resolvedBy || 'cache',
+          gtinKnown: Boolean(entry.gtinKnown),
+        };
       }
     } catch {
       // Ignore session cache read failures
@@ -55,11 +74,17 @@ function createOverlayResolver({
     return null;
   }
 
-  async function writeSessionCache(cacheKey, game, related) {
+  async function writeSessionCache(cacheKey, game, related, resolvedBy, gtinKnown) {
     if (!storageSession || typeof storageSession.set !== 'function') return;
     try {
       await storageSession.set({
-        [cacheKey]: { game, related, timestamp: now() },
+        [cacheKey]: {
+          game,
+          related,
+          resolvedBy,
+          gtinKnown: Boolean(gtinKnown),
+          timestamp: now(),
+        },
       });
     } catch {
       // Ignore session cache write failures
@@ -128,12 +153,34 @@ function createOverlayResolver({
   }
 
   async function resolveOverlay(opts = {}) {
-    const { title, bggId, gtin, tabId, coverSelector, catalog, playerRange } =
+    const { title, bggId, gtin, tabId, coverSelector, catalog, playerRange, designer, shopDomain } =
       typeof opts === 'string' ? { title: opts } : opts || {};
 
-    const found = await searchGameByTitle(title, { bggId, gtin, catalog, playerRange });
+    const found = await searchGameByTitle(title, {
+      bggId,
+      gtin,
+      catalog,
+      playerRange,
+      ...(shopDomain ? { hostname: shopDomain } : {}),
+    });
     if (found.error) return { error: found.error };
     const game = found.game;
+
+    if (observer && gtin && shopDomain) {
+      void observer
+        .maybeObserve({
+          gtin,
+          shopDomain,
+          bggId,
+          game,
+          resolvedBy: found.resolvedBy,
+          gtinKnown: found.gtinKnown,
+          title,
+          designer,
+          playerRange,
+        })
+        .catch(() => {});
+    }
 
     const [{ collectionTypes, userRating }, imageDataUrl] = await Promise.all([
       loadUserGameState(game.id, game.slug),

@@ -1254,5 +1254,17 @@
   },
   "tooltipDisplaySettings": {
     "message": "Paramètres d’affichage"
+  },
+  "optionsGtinTitle": {
+    "message": "Catalogue de codes-barres"
+  },
+  "optionsGtinSubtitle": {
+    "message": "Aidez à améliorer la reconnaissance des jeux sur les boutiques sans partager votre historique de navigation."
+  },
+  "optionsGtinLabel": {
+    "message": "Partager des correspondances anonymes de codes-barres"
+  },
+  "optionsGtinDesc": {
+    "message": "Lorsqu’une fiche boutique associe avec certitude un jeu à un code EAN/GTIN inconnu, envoie uniquement le code-barres, l’identifiant du jeu et le domaine de la boutique (jamais l’URL de la page ni votre compte)."
   }
 }
