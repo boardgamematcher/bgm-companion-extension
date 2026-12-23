@@ -1,4 +1,4 @@
-/* global createProfileRepository, createNotificationPoller, createOverlayResolver */
+/* global createProfileRepository, createNotificationPoller, createOverlayResolver, createImportRunner */
 // Background service worker — thin MV3 event-wiring adapter.
 importScripts(
   '../lib/bgm-client.js',
@@ -7,7 +7,8 @@ importScripts(
   '../lib/shop-title-matcher.js',
   './profile-repository.js',
   './notification-poller.js',
-  './overlay-resolver.js'
+  './overlay-resolver.js',
+  './import-runner.js'
 );
 
 BgmClient.getBaseUrl().catch(() => {});
@@ -47,6 +48,11 @@ const notificationPoller = createNotificationPoller({ bgmClient: BgmClient });
 const overlayResolver = createOverlayResolver({
   bgmClient: BgmClient,
   storageSession: chrome.storage.session,
+  storageLocal: chrome.storage.local,
+});
+const importRunner = createImportRunner({
+  tabsApi: chrome.tabs,
+  scriptingApi: chrome.scripting,
   storageLocal: chrome.storage.local,
 });
 
@@ -335,6 +341,37 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       .then((c) => sendResponse({ value: c?.value || null }))
       .catch(() => sendResponse({ value: null }));
     return true;
+  }
+
+  if (message.action === 'startBackgroundImport' && message.platform) {
+    importRunner
+      .startImport(message.platform)
+      .then(({ accepted, status, alreadyRunning, error }) =>
+        sendResponse({ accepted, status, alreadyRunning: Boolean(alreadyRunning), error })
+      )
+      .catch((err) => sendResponse({ accepted: false, error: err?.message || 'failed' }));
+    return true;
+  }
+
+  if (message.action === 'startBackgroundSyncAll') {
+    importRunner
+      .startSyncAll(message.platforms)
+      .then(({ accepted, platforms }) => sendResponse({ accepted, platforms }))
+      .catch((err) => sendResponse({ accepted: false, error: err?.message || 'failed' }));
+    return true;
+  }
+
+  if (message.action === 'getImportJobs') {
+    importRunner
+      .getJobs()
+      .then((jobs) => sendResponse({ jobs }))
+      .catch(() => sendResponse({ jobs: {} }));
+    return true;
+  }
+
+  if (message.action === 'playsImportProgress' && message.platform) {
+    importRunner.handleProgress(message).catch(() => {});
+    return false;
   }
 });
 
