@@ -19,9 +19,14 @@ body {
   font-size: 13px;
   color: var(--bgm-text-primary);
   background: var(--bgm-bg-base);
+  color-scheme: dark;
   width: 380px;
   height: 600px;
   overflow: hidden;
+}
+
+body.light {
+  color-scheme: light;
 }
 
 .popup {
@@ -194,21 +199,18 @@ a:focus-visible,
   flex-direction: column;
 }
 
-.main,
-.inpopup-scroll,
 .f-tabs {
-  scrollbar-width: thin;
-  scrollbar-color: var(--bgm-border-active) transparent;
+  scrollbar-width: none;
+}
+
+.f-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .main::-webkit-scrollbar,
 .inpopup-scroll::-webkit-scrollbar {
   width: 5px;
   height: 5px;
-}
-
-.f-tabs::-webkit-scrollbar {
-  height: 0;
 }
 
 .main::-webkit-scrollbar-track,
