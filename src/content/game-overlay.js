@@ -14,7 +14,7 @@ function escapeAttr(str) {
 }
 
 function overlayMsg(key, fallback) {
-  return chrome.i18n?.getMessage(key) || fallback;
+  return (typeof chrome !== 'undefined' && chrome.i18n?.getMessage?.(key)) || fallback;
 }
 
 function formatOverlayError(code) {
@@ -175,17 +175,19 @@ function resolveInsertTarget(rootDoc, overlayCfg) {
   return { anchor, position };
 }
 
-// Non-retail SPA platform adapter (not part of retail site-profiles).
+// Non-retail SPA / flagship platform adapters (BGA, Yucata, BGG — BGM-1581).
 const BGA_ADAPTER = {
+  id: 'bga',
+  anchorSelectors: ['.game_panel_header', '#game_play_header', '.panel-header'],
   matchesHost(hostname) {
     return hostname === 'boardgamearena.com' || hostname === 'en.boardgamearena.com';
   },
-  isProductPage() {
-    return location.pathname === '/gamepanel' && new URLSearchParams(location.search).has('game');
+  isProductPage(loc = location) {
+    return loc.pathname === '/gamepanel' && new URLSearchParams(loc.search).has('game');
   },
-  extractTitle() {
+  extractTitle(rootDoc = document) {
     // BGA's #game_name anchor is server-rendered and locale-independent
-    const nameEl = document.querySelector('a#game_name, span#game_name');
+    const nameEl = rootDoc.querySelector('a#game_name, span#game_name');
     if (nameEl?.textContent?.trim()) return nameEl.textContent.trim();
 
     // BGA title pattern varies by locale but always wraps the game name:
@@ -195,22 +197,22 @@ const BGA_ADAPTER = {
     const BGA_TITLE_RE =
       /^(?:Play|Jouer\s+[aà]|Spielen?\s+(?:Sie\s+)?|Jugar?\s+(?:a\s+)?|Gioca(?:re)?\s+(?:a\s+)?|Speel\s+|Zagraj\s+w\s+|Hrát?\s+)\s*(.+?)\s+(?:online|en\s+ligne|en\s+l[ií]nea|in\s+lijn)\b/i;
 
-    const og = document.querySelector('meta[property="og:title"]');
+    const og = rootDoc.querySelector('meta[property="og:title"]');
     if (og?.content) {
       const m = og.content.match(BGA_TITLE_RE);
       if (m) return m[1].trim();
     }
 
-    const titleMatch = document.title.match(BGA_TITLE_RE);
+    const titleMatch = (rootDoc.title || '').match(BGA_TITLE_RE);
     if (titleMatch) return titleMatch[1].trim();
 
     return null;
   },
   // BGA is a SPA — the game name lands in the DOM after JS runs.
   // Poll for up to 3 s before giving up.
-  async extractTitleAsync() {
+  async extractTitleAsync(rootDoc = document) {
     for (let i = 0; i < 30; i++) {
-      const title = this.extractTitle();
+      const title = this.extractTitle(rootDoc);
       if (title) return title;
       await new Promise((r) => setTimeout(r, 100));
     }
@@ -218,8 +220,105 @@ const BGA_ADAPTER = {
   },
 };
 
+const YUCATA_ADAPTER = {
+  id: 'yucata',
+  anchorSelectors: ['.game-info-header', '#content h1', 'h1'],
+  matchesHost(hostname) {
+    const clean = String(hostname || '')
+      .toLowerCase()
+      .replace(/^www\./, '');
+    return clean === 'yucata.de';
+  },
+  isProductPage(loc = location) {
+    return /\/GameInfo\//i.test(loc.pathname || '');
+  },
+  extractTitle(rootDoc = document) {
+    const h1 = rootDoc.querySelector('.game-title, #content h1, h1');
+    if (h1?.textContent?.trim()) return h1.textContent.trim();
+    const docTitle = (rootDoc.title || '').replace(/\s*[-|–]\s*Yucata.*$/i, '').trim();
+    return docTitle || null;
+  },
+};
+
+const BGG_ADAPTER = {
+  id: 'bgg',
+  anchorSelectors: ['.game-header-body', '.game-header-primary-actions', 'h1'],
+  matchesHost(hostname) {
+    const clean = String(hostname || '')
+      .toLowerCase()
+      .replace(/^www\./, '');
+    return clean === 'boardgamegeek.com';
+  },
+  isProductPage(loc = location) {
+    return /^\/boardgame\/\d+/i.test(loc.pathname || '');
+  },
+  extractBggId(loc = location) {
+    const m = (loc.pathname || '').match(/^\/boardgame\/(\d+)/i);
+    return m ? parseInt(m[1], 10) : null;
+  },
+  extractTitle(rootDoc = document) {
+    const h1 = rootDoc.querySelector(
+      '.game-header-title-info h1 a, .game-header-title-info h1, h1 a, h1'
+    );
+    if (h1?.textContent?.trim()) return h1.textContent.trim();
+    const docTitle = (rootDoc.title || '')
+      .replace(/\s*\|\s*Board\s*Game\s*\|\s*BoardGameGeek.*$/i, '')
+      .trim();
+    return docTitle || null;
+  },
+};
+
+function resolveFlagshipPlacement(rootDoc, adapter, overlayCfg) {
+  if (adapter?.anchorSelectors) {
+    for (const sel of adapter.anchorSelectors) {
+      const el = rootDoc.querySelector(sel);
+      if (el) {
+        return { anchor: el, position: 'afterend', isInline: true };
+      }
+    }
+  }
+  if (overlayCfg?.anchor_selector) {
+    const el = rootDoc.querySelector(overlayCfg.anchor_selector);
+    if (el && el !== rootDoc.body) {
+      const position = VALID_INSERT_POSITIONS.has(overlayCfg.insert_position)
+        ? overlayCfg.insert_position
+        : 'afterend';
+      return { anchor: el, position, isInline: true };
+    }
+  }
+  const fallback = resolveInsertTarget(rootDoc, overlayCfg);
+  return { ...fallback, isInline: fallback.anchor !== rootDoc.body };
+}
+
+function buildContextHint(adapterId, game) {
+  if (adapterId === 'bga' || adapterId === 'yucata') {
+    return overlayMsg('overlayHintPlayers', 'Find BGM players for this game');
+  }
+  const platforms = Array.isArray(game?.digital_platforms) ? game.digital_platforms : [];
+  if (platforms.length > 0) {
+    const names = platforms
+      .slice(0, 2)
+      .map((p) => (typeof p === 'string' ? p : p?.name || p?.slug || ''))
+      .filter(Boolean)
+      .join(', ');
+    if (names) {
+      return overlayMsg('overlayHintPlayableOn', `Playable online: ${names}`);
+    }
+  }
+  return '';
+}
+
 async function bgmGameOverlay() {
   if (typeof chrome === 'undefined' || !chrome.runtime) return;
+
+  // Respect Panel 5 Settings toggle (bgmOverlaysEnabled, default true)
+  try {
+    const pref = await chrome.storage?.local?.get?.('bgmOverlaysEnabled');
+    if (pref && pref.bgmOverlaysEnabled === false) return;
+  } catch (_) {
+    // ignore
+  }
+
   await BgmClient.getBaseUrl().catch(() => {});
 
   const hostname = location.hostname.replace(/^www\./, '');
@@ -228,11 +327,22 @@ async function bgmGameOverlay() {
   let gtin = null;
   let designer = null;
   let overlayCfg = null;
+  let activeAdapter = null;
   let playerRange;
 
   if (BGA_ADAPTER.matchesHost(location.hostname)) {
     if (!BGA_ADAPTER.isProductPage()) return;
+    activeAdapter = BGA_ADAPTER;
     title = await BGA_ADAPTER.extractTitleAsync();
+  } else if (YUCATA_ADAPTER.matchesHost(location.hostname)) {
+    if (!YUCATA_ADAPTER.isProductPage()) return;
+    activeAdapter = YUCATA_ADAPTER;
+    title = YUCATA_ADAPTER.extractTitle();
+  } else if (BGG_ADAPTER.matchesHost(location.hostname)) {
+    if (!BGG_ADAPTER.isProductPage()) return;
+    activeAdapter = BGG_ADAPTER;
+    bggId = BGG_ADAPTER.extractBggId();
+    title = BGG_ADAPTER.extractTitle();
   } else {
     const profile = await findProductOverlayProfile({
       url: location.href,
@@ -318,7 +428,14 @@ async function bgmGameOverlay() {
 
   BgmGameCard.bindOpenTabLinks(overlayRoot);
 
-  const { anchor, position } = resolveInsertTarget(document, overlayCfg);
+  const { anchor, position, isInline } = resolveFlagshipPlacement(
+    document,
+    activeAdapter,
+    overlayCfg
+  );
+  if (isInline) {
+    overlay.classList.add('bgm-overlay-inline');
+  }
   anchor.insertAdjacentElement(position, overlay);
 
   console.debug('[BGM overlay] resolving game for title:', title);
@@ -363,6 +480,8 @@ async function bgmGameOverlay() {
     userRating,
     hasCover: Boolean(coverInjected ?? imageFetched),
     showReviewLink: true,
+    hideWishlist: true,
+    contextHint: buildContextHint(activeAdapter?.id || hostname, game),
   });
 }
 
@@ -376,5 +495,10 @@ if (typeof module !== 'undefined' && module.exports) {
     extractBggIdFromDoc,
     findProductOverlayProfile,
     resolveInsertTarget,
+    resolveFlagshipPlacement,
+    buildContextHint,
+    BGA_ADAPTER,
+    YUCATA_ADAPTER,
+    BGG_ADAPTER,
   };
 }

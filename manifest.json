@@ -291,7 +291,9 @@
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://www.yucata.de/*"],
+      "matches": [
+        "https://www.yucata.de/*"
+      ],
       "js": [
         "src/lib/yucata-mapper.js",
         "src/content/yucata-scraper.js",
@@ -299,25 +301,53 @@
       ]
     },
     {
-      "matches": ["https://boardgamearena.com/*", "https://en.boardgamearena.com/*"],
-      "js": ["src/content/bga-scraper.js", "src/content/play-import-bridge.js"]
+      "matches": [
+        "https://boardgamearena.com/*",
+        "https://en.boardgamearena.com/*"
+      ],
+      "js": [
+        "src/content/bga-scraper.js",
+        "src/content/play-import-bridge.js"
+      ]
     },
     {
-      "matches": ["https://boardgamearena.com/group*", "https://en.boardgamearena.com/group*"],
-      "js": ["src/content/bga-tournament-scraper.js"],
+      "matches": [
+        "https://boardgamearena.com/group*",
+        "https://en.boardgamearena.com/group*"
+      ],
+      "js": [
+        "src/content/bga-tournament-scraper.js"
+      ],
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://boardgamegeek.com/*", "https://www.boardgamegeek.com/*"],
-      "js": ["src/content/bgg-scraper.js", "src/content/play-import-bridge.js"]
+      "matches": [
+        "https://boardgamegeek.com/*",
+        "https://www.boardgamegeek.com/*"
+      ],
+      "js": [
+        "src/content/bgg-scraper.js",
+        "src/content/play-import-bridge.js"
+      ]
     },
     {
-      "matches": ["https://tabletopia.com/*"],
-      "js": ["src/content/tabletopia-scraper.js", "src/content/play-import-bridge.js"]
+      "matches": [
+        "https://tabletopia.com/*"
+      ],
+      "js": [
+        "src/content/tabletopia-scraper.js",
+        "src/content/play-import-bridge.js"
+      ]
     },
     {
-      "matches": ["https://ludopedia.com.br/*", "https://www.ludopedia.com.br/*"],
-      "js": ["src/content/ludopedia-scraper.js", "src/content/play-import-bridge.js"]
+      "matches": [
+        "https://ludopedia.com.br/*",
+        "https://www.ludopedia.com.br/*"
+      ],
+      "js": [
+        "src/content/ludopedia-scraper.js",
+        "src/content/play-import-bridge.js"
+      ]
     },
     {
       "matches": [
@@ -357,7 +387,10 @@
         "*://*.spiele-offensive.de/*",
         "*://*.zatu.com/*",
         "*://boardgamearena.com/gamepanel*",
-        "*://en.boardgamearena.com/gamepanel*"
+        "*://en.boardgamearena.com/gamepanel*",
+        "*://*.yucata.de/*/GameInfo*",
+        "*://*.yucata.de/GameInfo*",
+        "*://*.boardgamegeek.com/boardgame/*"
       ],
       "js": [
         "src/lib/rating.js",
@@ -423,20 +456,38 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["patterns/built-in.json"],
-      "matches": ["<all_urls>"]
+      "resources": [
+        "patterns/built-in.json"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
     },
     {
-      "resources": ["patterns/yucata-mapping.json", "src/content/yucata-page-extract.js"],
-      "matches": ["https://www.yucata.de/*"]
+      "resources": [
+        "patterns/yucata-mapping.json",
+        "src/content/yucata-page-extract.js"
+      ],
+      "matches": [
+        "https://www.yucata.de/*"
+      ]
     },
     {
-      "resources": ["patterns/bga-mapping.json"],
-      "matches": ["https://boardgamearena.com/*", "https://en.boardgamearena.com/*"]
+      "resources": [
+        "patterns/bga-mapping.json"
+      ],
+      "matches": [
+        "https://boardgamearena.com/*",
+        "https://en.boardgamearena.com/*"
+      ]
     },
     {
-      "resources": ["patterns/tabletopia-mapping.json"],
-      "matches": ["https://tabletopia.com/*"]
+      "resources": [
+        "patterns/tabletopia-mapping.json"
+      ],
+      "matches": [
+        "https://tabletopia.com/*"
+      ]
     }
   ]
 }
