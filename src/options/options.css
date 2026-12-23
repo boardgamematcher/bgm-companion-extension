@@ -1,62 +1,8 @@
-/* ── BGM Design System Tokens ── */
-:root {
-  --bg-base: #14181c;
-  --bg-surface: #1b2028;
-  --bg-elevated: #242c34;
-  --bg-hover: #2c353e;
-
-  --text-primary: #e1e3e5;
-  --text-secondary: #99aabb;
-  --text-muted: #8fa1b3;
-
-  --amber: #f5a623;
-  --amber-dim: #c4872a;
-  --amber-bright: #ffc64d;
-  --amber-glow: rgba(245, 166, 35, 0.12);
-  --amber-on-btn: #14181c;
-
-  --green: #00c030;
-  --red: #e74c3c;
-  --blue: #5b9bd5;
-
-  --border: rgba(255, 255, 255, 0.06);
-  --border-hover: rgba(255, 255, 255, 0.12);
-
-  --radius: 4px;
-  --radius-md: 6px;
-
-  --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-body.light {
-  --bg-base: #f4f5f7;
-  --bg-surface: #ffffff;
-  --bg-elevated: #eceff2;
-  --bg-hover: #e2e6ea;
-
-  --text-primary: #1a1a1a;
-  --text-secondary: #4a4a4a;
-  --text-muted: #59616b;
-
-  --amber: #a86200;
-  --amber-dim: #8a5000;
-  --amber-bright: #8c5200;
-  --amber-glow: rgba(168, 98, 0, 0.1);
-  --amber-on-btn: #ffffff;
-
-  --green: #0c7c26;
-  --red: #d43b2e;
-  --blue: #3a7fc4;
-
-  --border: rgba(0, 0, 0, 0.08);
-  --border-hover: rgba(0, 0, 0, 0.16);
-}
-
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 2px solid var(--amber);
+  outline: 2px solid var(--bgm-amber);
   outline-offset: 2px;
 }
 
@@ -68,29 +14,23 @@ select:focus-visible {
 }
 
 body {
-  font-family:
-    'Archivo',
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
+  font-family: var(--bgm-font-body);
   font-size: 14px;
-  color: var(--text-primary);
-  background: var(--bg-base);
+  color: var(--bgm-text-primary);
+  background: var(--bgm-bg-base);
 }
 
 .container {
   max-width: 900px;
   margin: 0 auto;
-  background: var(--bg-base);
+  background: var(--bgm-bg-base);
   min-height: 100vh;
 }
 
 header {
-  background: var(--bg-surface);
-  border-bottom: 1px solid var(--border);
-  color: var(--text-primary);
+  background: var(--bgm-bg-surface);
+  border-bottom: 1px solid var(--bgm-border);
+  color: var(--bgm-text-primary);
   padding: 24px;
   text-align: center;
 }
@@ -104,8 +44,8 @@ header h1 {
 /* ── Tabs ── */
 .tabs {
   display: flex;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-surface);
+  border-bottom: 1px solid var(--bgm-border);
+  background: var(--bgm-bg-surface);
   position: sticky;
   top: 0;
   z-index: 10;
@@ -119,22 +59,22 @@ header h1 {
   border-bottom: 2px solid transparent;
   font-size: 13px;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--bgm-text-muted);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: all var(--bgm-duration-fast) var(--bgm-ease);
   font-family: inherit;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
 .tab-btn:hover {
-  background: var(--bg-elevated);
-  color: var(--text-secondary);
+  background: var(--bgm-bg-elevated);
+  color: var(--bgm-text-secondary);
 }
 
 .tab-btn.active {
-  color: var(--amber);
-  border-bottom-color: var(--amber);
+  color: var(--bgm-amber);
+  border-bottom-color: var(--bgm-amber);
 }
 
 main {
@@ -188,7 +128,7 @@ body:not(.dev-mode) .dev-only {
 }
 
 .subtitle {
-  color: var(--text-muted);
+  color: var(--bgm-text-muted);
   font-size: 13px;
 }
 
@@ -200,23 +140,23 @@ body:not(.dev-mode) .dev-only {
 .search-box input {
   width: 100%;
   padding: 10px 14px;
-  border: 1px solid var(--border-hover);
-  border-radius: var(--radius);
+  border: 1px solid var(--bgm-border-hover);
+  border-radius: var(--bgm-radius-sm);
   font-size: 13px;
-  background: var(--bg-elevated);
-  color: var(--text-primary);
+  background: var(--bgm-bg-elevated);
+  color: var(--bgm-text-primary);
   font-family: inherit;
-  transition: border-color var(--transition-fast);
+  transition: border-color var(--bgm-duration-fast) var(--bgm-ease);
 }
 
 .search-box input::placeholder {
-  color: var(--text-muted);
+  color: var(--bgm-text-muted);
 }
 
 .search-box input:focus {
   outline: none;
-  border-color: var(--amber);
-  box-shadow: 0 0 0 2px var(--amber-glow);
+  border-color: var(--bgm-amber);
+  box-shadow: 0 0 0 2px var(--bgm-amber-glow);
 }
 
 /* ── Actions ── */
@@ -228,19 +168,19 @@ body:not(.dev-mode) .dev-only {
 
 .primary-btn {
   padding: 9px 20px;
-  background: var(--amber);
-  color: var(--amber-on-btn);
+  background: var(--bgm-amber);
+  color: var(--bgm-amber-on-btn);
   border: none;
-  border-radius: var(--radius);
+  border-radius: var(--bgm-radius-sm);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: all var(--bgm-duration-fast) var(--bgm-ease);
   font-family: inherit;
 }
 
 .primary-btn:hover:not(:disabled) {
-  background: var(--amber-bright);
+  background: var(--bgm-amber-bright);
 }
 
 .primary-btn:disabled {
@@ -251,19 +191,19 @@ body:not(.dev-mode) .dev-only {
 .secondary-btn {
   padding: 9px 20px;
   background: transparent;
-  color: var(--amber);
-  border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent);
-  border-radius: var(--radius);
+  color: var(--bgm-amber);
+  border: 1px solid color-mix(in srgb, var(--bgm-amber) 35%, transparent);
+  border-radius: var(--bgm-radius-sm);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: all var(--bgm-duration-fast) var(--bgm-ease);
   font-family: inherit;
 }
 
 .secondary-btn:hover:not(:disabled) {
-  background: var(--amber-glow);
-  border-color: var(--amber);
+  background: var(--bgm-amber-glow);
+  border-color: var(--bgm-amber);
 }
 
 .secondary-btn:disabled {
@@ -283,9 +223,9 @@ body:not(.dev-mode) .dev-only {
   justify-content: center;
   height: 28px;
   padding: 0 8px;
-  border-radius: var(--radius);
-  background: var(--amber);
-  color: var(--amber-on-btn);
+  border-radius: var(--bgm-radius-sm);
+  background: var(--bgm-amber);
+  color: var(--bgm-amber-on-btn);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -301,14 +241,14 @@ body:not(.dev-mode) .dev-only {
 
 .pattern-card {
   padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  transition: border-color var(--transition-fast);
+  border: 1px solid var(--bgm-border);
+  border-radius: var(--bgm-radius-md);
+  background: var(--bgm-bg-surface);
+  transition: border-color var(--bgm-duration-fast) var(--bgm-ease);
 }
 
 .pattern-card:hover {
-  border-color: var(--border-hover);
+  border-color: var(--bgm-border-hover);
 }
 
 .pattern-header {
@@ -325,7 +265,7 @@ body:not(.dev-mode) .dev-only {
 }
 
 .pattern-domain {
-  color: var(--text-muted);
+  color: var(--bgm-text-muted);
   font-size: 12px;
 }
 
@@ -337,25 +277,25 @@ body:not(.dev-mode) .dev-only {
 .icon-btn {
   padding: 5px 10px;
   background: none;
-  border: 1px solid var(--border-hover);
-  border-radius: var(--radius);
+  border: 1px solid var(--bgm-border-hover);
+  border-radius: var(--bgm-radius-sm);
   font-size: 12px;
-  color: var(--text-secondary);
+  color: var(--bgm-text-secondary);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: all var(--bgm-duration-fast) var(--bgm-ease);
   font-family: inherit;
 }
 
 .icon-btn:hover {
-  background: var(--bg-elevated);
-  border-color: var(--text-muted);
-  color: var(--text-primary);
+  background: var(--bgm-bg-elevated);
+  border-color: var(--bgm-text-muted);
+  color: var(--bgm-text-primary);
 }
 
 .icon-btn.delete:hover {
   background: rgba(231, 76, 60, 0.12);
-  border-color: var(--red);
-  color: var(--red);
+  border-color: var(--bgm-red);
+  color: var(--bgm-red);
 }
 
 .pattern-details {
@@ -372,20 +312,20 @@ body:not(.dev-mode) .dev-only {
 .pattern-label {
   font-weight: 600;
   min-width: 80px;
-  color: var(--text-muted);
+  color: var(--bgm-text-muted);
 }
 
 .pattern-value {
   flex: 1;
   font-family: 'Courier New', monospace;
-  color: var(--text-secondary);
+  color: var(--bgm-text-secondary);
   word-break: break-all;
 }
 
 .empty-state {
   text-align: center;
   padding: 48px 24px;
-  color: var(--text-muted);
+  color: var(--bgm-text-muted);
 }
 
 .empty-state p {
@@ -394,7 +334,7 @@ body:not(.dev-mode) .dev-only {
 
 .hint {
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--bgm-text-muted);
 }
 
 /* ── Help ── */
@@ -406,33 +346,33 @@ body:not(.dev-mode) .dev-only {
   font-size: 16px;
   font-weight: 700;
   margin-bottom: 10px;
-  color: var(--text-primary);
+  color: var(--bgm-text-primary);
 }
 
 .help-section p {
   margin-bottom: 10px;
   line-height: 1.6;
-  color: var(--text-secondary);
+  color: var(--bgm-text-secondary);
 }
 
 .help-section ul,
 .help-section ol {
   margin-left: 24px;
   line-height: 1.8;
-  color: var(--text-secondary);
+  color: var(--bgm-text-secondary);
 }
 
 .help-section code {
-  background: var(--bg-elevated);
+  background: var(--bgm-bg-elevated);
   padding: 2px 6px;
-  border-radius: var(--radius);
+  border-radius: var(--bgm-radius-sm);
   font-family: 'Courier New', monospace;
   font-size: 12px;
-  color: var(--amber);
+  color: var(--bgm-amber);
 }
 
 .help-section a {
-  color: var(--amber);
+  color: var(--bgm-amber);
   text-decoration: none;
 }
 
@@ -459,9 +399,9 @@ body:not(.dev-mode) .dev-only {
 }
 
 .modal-content {
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  background: var(--bgm-bg-surface);
+  border: 1px solid var(--bgm-border);
+  border-radius: var(--bgm-radius-md);
   width: 90%;
   max-width: 500px;
   max-height: 90vh;
@@ -473,7 +413,7 @@ body:not(.dev-mode) .dev-only {
   justify-content: space-between;
   align-items: center;
   padding: 20px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--bgm-border);
 }
 
 .modal-header h2 {
@@ -485,7 +425,7 @@ body:not(.dev-mode) .dev-only {
   background: none;
   border: none;
   font-size: 22px;
-  color: var(--text-muted);
+  color: var(--bgm-text-muted);
   cursor: pointer;
   padding: 0;
   width: 30px;
@@ -493,11 +433,11 @@ body:not(.dev-mode) .dev-only {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: color var(--transition-fast);
+  transition: color var(--bgm-duration-fast) var(--bgm-ease);
 }
 
 .close-btn:hover {
-  color: var(--text-primary);
+  color: var(--bgm-text-primary);
 }
 
 #pattern-form {
@@ -513,31 +453,31 @@ body:not(.dev-mode) .dev-only {
   font-weight: 600;
   margin-bottom: 6px;
   font-size: 12px;
-  color: var(--text-secondary);
+  color: var(--bgm-text-secondary);
 }
 
 .form-group input[type='text'] {
   width: 100%;
   padding: 9px 12px;
-  border: 1px solid var(--border-hover);
-  border-radius: var(--radius);
+  border: 1px solid var(--bgm-border-hover);
+  border-radius: var(--bgm-radius-sm);
   font-size: 13px;
-  background: var(--bg-elevated);
-  color: var(--text-primary);
+  background: var(--bgm-bg-elevated);
+  color: var(--bgm-text-primary);
   font-family: inherit;
 }
 
 .form-group input[type='text']:focus {
   outline: none;
-  border-color: var(--amber);
-  box-shadow: 0 0 0 2px var(--amber-glow);
+  border-color: var(--bgm-amber);
+  box-shadow: 0 0 0 2px var(--bgm-amber-glow);
 }
 
 .form-group .hint {
   display: block;
   margin-top: 4px;
   font-size: 11px;
-  color: var(--text-muted);
+  color: var(--bgm-text-muted);
 }
 
 .checkbox-group {
@@ -551,14 +491,14 @@ body:not(.dev-mode) .dev-only {
   gap: 8px;
   font-weight: normal;
   cursor: pointer;
-  color: var(--text-secondary);
+  color: var(--bgm-text-secondary);
 }
 
 .checkbox-group input[type='checkbox'] {
   width: 16px;
   height: 16px;
   cursor: pointer;
-  accent-color: var(--amber);
+  accent-color: var(--bgm-amber);
 }
 
 .modal-actions {
@@ -567,7 +507,7 @@ body:not(.dev-mode) .dev-only {
   justify-content: flex-end;
   margin-top: 24px;
   padding-top: 20px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--bgm-border);
 }
 
 /* ── Language selector ── */
@@ -577,24 +517,24 @@ body:not(.dev-mode) .dev-only {
   justify-content: space-between;
   gap: 16px;
   padding: 14px 16px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  background: var(--bgm-bg-surface);
+  border: 1px solid var(--bgm-border);
+  border-radius: var(--bgm-radius-sm);
   margin-top: 8px;
   margin-bottom: 24px;
 }
 
 .lang-label {
   font-size: 14px;
-  color: var(--text-primary);
+  color: var(--bgm-text-primary);
 }
 
 .lang-select {
   font-size: 13px;
   padding: 6px 10px;
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  border: 1px solid var(--border);
+  background: var(--bgm-bg-elevated);
+  color: var(--bgm-text-primary);
+  border: 1px solid var(--bgm-border);
   border-radius: 6px;
   cursor: pointer;
   min-width: 180px;
@@ -602,7 +542,7 @@ body:not(.dev-mode) .dev-only {
 
 .lang-select:hover,
 .lang-select:focus {
-  border-color: var(--amber);
+  border-color: var(--bgm-amber);
   outline: none;
 }
 
@@ -620,14 +560,14 @@ body:not(.dev-mode) .dev-only {
   justify-content: space-between;
   gap: 16px;
   padding: 14px 16px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  background: var(--bgm-bg-surface);
+  border: 1px solid var(--bgm-border);
+  border-radius: var(--bgm-radius-sm);
   cursor: pointer;
 }
 
 .notif-row:hover {
-  border-color: var(--amber);
+  border-color: var(--bgm-amber);
 }
 
 .notif-info {
@@ -638,12 +578,12 @@ body:not(.dev-mode) .dev-only {
 
 .notif-label {
   font-size: 14px;
-  color: var(--text-primary);
+  color: var(--bgm-text-primary);
 }
 
 .notif-desc {
   font-size: 12px;
-  color: var(--text-secondary);
+  color: var(--bgm-text-secondary);
 }
 
 .notif-toggle {
@@ -651,5 +591,5 @@ body:not(.dev-mode) .dev-only {
   height: 18px;
   flex-shrink: 0;
   cursor: pointer;
-  accent-color: var(--amber);
+  accent-color: var(--bgm-amber);
 }

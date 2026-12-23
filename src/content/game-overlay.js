@@ -28,7 +28,8 @@ function formatOverlayError(code) {
 }
 
 function showOverlayError(overlay, code) {
-  const loadingEl = overlay.querySelector('.bgm-overlay-loading');
+  const root = overlay.shadowRoot || overlay;
+  const loadingEl = root.querySelector('.bgm-overlay-loading');
   if (!loadingEl) return;
   loadingEl.outerHTML = `<div class="bgm-overlay-error">${escapeHtml(formatOverlayError(code))}</div>`;
 }
@@ -273,28 +274,39 @@ async function bgmGameOverlay() {
     // ignore
   }
 
-  const overlay = document.createElement('div');
-  overlay.id = 'bgm-overlay';
+  const {
+    cssFiles: overlayCssFiles,
+    themeController,
+    ready,
+  } = BgmBadge.prepare(['src/content/game-overlay.css']);
+  await ready;
+
   const dismissLabel =
     (typeof chrome !== 'undefined' && chrome.i18n?.getMessage?.('cardDismiss')) || 'Dismiss';
   const loadingLabel =
     (typeof chrome !== 'undefined' && chrome.i18n?.getMessage?.('cardLoading')) || 'Loading…';
 
-  overlay.innerHTML = `
-    <div class="bgm-overlay-header">
-      <a class="bgm-overlay-brand" href="${escapeAttr(BgmClient.bgmUrl('/'))}" target="_blank" rel="noopener noreferrer">
-        <div class="bgm-overlay-logo">BGM</div>
-        <span class="bgm-overlay-title">BoardGameMatcher</span>
-      </a>
-      <button type="button" class="bgm-overlay-dismiss" title="${escapeAttr(dismissLabel)}" aria-label="${escapeAttr(dismissLabel)}">×</button>
-    </div>
-    <div class="bgm-overlay-loading">
-      <div class="bgm-spinner"></div>
-      <span>${escapeHtml(loadingLabel)}</span>
-    </div>
-  `;
+  const overlay = BgmBadge.createDetailSurface({
+    id: 'bgm-overlay',
+    themeController,
+    cssFiles: overlayCssFiles,
+    innerHtml: `
+      <div class="bgm-overlay-header">
+        <a class="bgm-overlay-brand" href="${escapeAttr(BgmClient.bgmUrl('/'))}" target="_blank" rel="noopener noreferrer">
+          <div class="bgm-overlay-logo">BGM</div>
+          <span class="bgm-overlay-title">BoardGameMatcher</span>
+        </a>
+        <button type="button" class="bgm-overlay-dismiss" title="${escapeAttr(dismissLabel)}" aria-label="${escapeAttr(dismissLabel)}">×</button>
+      </div>
+      <div class="bgm-overlay-loading">
+        <div class="bgm-spinner"></div>
+        <span>${escapeHtml(loadingLabel)}</span>
+      </div>
+    `,
+  });
 
-  overlay.querySelector('.bgm-overlay-dismiss').addEventListener('click', async () => {
+  const overlayRoot = overlay.shadowRoot;
+  overlayRoot.querySelector('.bgm-overlay-dismiss').addEventListener('click', async () => {
     overlay.classList.add('bgm-hidden');
     setTimeout(() => overlay.remove(), 250);
     try {
@@ -304,7 +316,7 @@ async function bgmGameOverlay() {
     }
   });
 
-  BgmGameCard.bindOpenTabLinks(overlay);
+  BgmGameCard.bindOpenTabLinks(overlayRoot);
 
   const { anchor, position } = resolveInsertTarget(document, overlayCfg);
   anchor.insertAdjacentElement(position, overlay);
@@ -338,7 +350,8 @@ async function bgmGameOverlay() {
   }
 
   const { game, collectionTypes, userRating, coverInjected, imageFetched } = gameData;
-  const loadingEl = overlay.querySelector('.bgm-overlay-loading');
+  overlay.dataset.gameId = String(game.id);
+  const loadingEl = overlayRoot.querySelector('.bgm-overlay-loading');
   const contentSlot = document.createElement('div');
   contentSlot.className = 'bgm-overlay-content';
   loadingEl.replaceWith(contentSlot);

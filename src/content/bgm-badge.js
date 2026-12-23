@@ -1,0 +1,442 @@
+// Unified Shadow DOM badge & detail surface for shop pages (BGM-1560 / BGM-1509).
+// Isolates compact, inline, and detail surfaces inside open Shadow DOM roots
+// with dark theme by default (#1b2028 + #f5a623) and zero !important overrides.
+(function (global) {
+  if (global.BgmBadge) {
+    if (typeof module !== 'undefined' && module.exports) {
+      module.exports = global.BgmBadge;
+    }
+    return;
+  }
+
+  const TOKENS_CSS_FILE = 'src/shared/bgm-tokens.css';
+  const BASE_CSS_FILE = 'src/content/bgm-badge.css';
+  const VALID_CORNERS = new Set(['top-right', 'top-left', 'bottom-right', 'bottom-left']);
+
+  const cssTextCache = new Map();
+  const cssInFlight = new Map();
+  const sheetCache = new Map();
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function escapeAttr(str) {
+    return escapeHtml(str).replace(/"/g, '&quot;');
+  }
+
+  function buildShadowTokensCss(tokensCss) {
+    return String(tokensCss || '').replace(/:root\b/g, ':host');
+  }
+
+  function supportsAdoptedStyleSheets() {
+    return (
+      typeof CSSStyleSheet !== 'undefined' &&
+      typeof CSSStyleSheet.prototype?.replaceSync === 'function' &&
+      typeof ShadowRoot !== 'undefined' &&
+      'adoptedStyleSheets' in ShadowRoot.prototype
+    );
+  }
+
+  async function fetchCssFilesFromExtension(files, deps = {}) {
+    const sendMessage =
+      deps.sendMessage ??
+      (typeof chrome !== 'undefined' && typeof chrome.runtime?.sendMessage === 'function'
+        ? (p) => chrome.runtime.sendMessage(p)
+        : null);
+
+    if (sendMessage) {
+      try {
+        const res = await sendMessage({ action: 'getShadowCss', files });
+        if (res?.css && typeof res.css === 'object') {
+          return res.css;
+        }
+      } catch {
+        // Fall back to direct extension URL fetch if available
+      }
+    }
+
+    const fetchImpl = deps.fetchImpl ?? (typeof fetch === 'function' ? fetch : null);
+    const getURL =
+      deps.getURL ??
+      (typeof chrome !== 'undefined' && typeof chrome.runtime?.getURL === 'function'
+        ? (p) => chrome.runtime.getURL(p)
+        : null);
+
+    if (!fetchImpl || !getURL) return {};
+
+    const out = {};
+    await Promise.all(
+      files.map(async (file) => {
+        try {
+          const resp = await fetchImpl(getURL(file));
+          if (resp?.ok) out[file] = await resp.text();
+        } catch {
+          // Ignore unavailable stylesheet in isolated test environments
+        }
+      })
+    );
+    return out;
+  }
+
+  async function ensureStyles(files = [], deps = {}) {
+    const requested = files.filter(Boolean);
+    const missing = requested.filter((f) => !cssTextCache.has(f));
+
+    if (missing.length > 0) {
+      const batchKey = missing.join('|');
+      let pending = cssInFlight.get(batchKey);
+      if (!pending) {
+        pending = fetchCssFilesFromExtension(missing, deps)
+          .then((loaded) => {
+            for (const file of missing) {
+              if (typeof loaded[file] === 'string') {
+                const text =
+                  file === TOKENS_CSS_FILE ? buildShadowTokensCss(loaded[file]) : loaded[file];
+                cssTextCache.set(file, text);
+              }
+            }
+          })
+          .finally(() => {
+            cssInFlight.delete(batchKey);
+          });
+        cssInFlight.set(batchKey, pending);
+      }
+      await pending;
+    }
+
+    return requested.map((f) => cssTextCache.get(f)).filter(Boolean);
+  }
+
+  function toStyleSheet(key, text) {
+    if (sheetCache.has(key)) return sheetCache.get(key);
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(text);
+    sheetCache.set(key, sheet);
+    return sheet;
+  }
+
+  function applyStylesToShadow(shadowRoot, { cssFiles = [], cssTexts = [] } = {}) {
+    const texts = [];
+    for (const file of cssFiles) {
+      const cached = cssTextCache.get(file);
+      if (cached) texts.push({ key: file, text: cached });
+    }
+    cssTexts.forEach((text, i) => {
+      if (text) texts.push({ key: `inline:${i}:${text.length}`, text });
+    });
+
+    if (texts.length === 0) return;
+
+    if (supportsAdoptedStyleSheets()) {
+      shadowRoot.adoptedStyleSheets = texts.map(({ key, text }) => toStyleSheet(key, text));
+      return;
+    }
+
+    for (const { key, text } of texts) {
+      if (shadowRoot.querySelector(`style[data-bgm-sheet="${escapeAttr(key)}"]`)) continue;
+      const style = shadowRoot.ownerDocument.createElement('style');
+      style.dataset.bgmSheet = key;
+      style.textContent = text;
+      shadowRoot.appendChild(style);
+    }
+  }
+
+  function getMatchMedia(deps = {}) {
+    if (typeof deps.matchMedia === 'function') return deps.matchMedia;
+    if (typeof global.matchMedia === 'function') return global.matchMedia.bind(global);
+    return null;
+  }
+
+  async function resolveShopTheme(deps = {}) {
+    const storageLocal =
+      deps.storageLocal ?? (typeof chrome !== 'undefined' ? chrome.storage?.local : null);
+    let shopTheme = 'dark';
+    try {
+      const res = (await storageLocal?.get?.('shopTheme')) || {};
+      if (res.shopTheme === 'follow-system') shopTheme = 'follow-system';
+    } catch {
+      // Default to dark on storage read failure
+    }
+    if (shopTheme !== 'follow-system') return 'dark';
+    const mm = getMatchMedia(deps);
+    return mm?.('(prefers-color-scheme: light)')?.matches ? 'light' : 'dark';
+  }
+
+  function createThemeController(deps = {}) {
+    const storageLocal =
+      deps.storageLocal ?? (typeof chrome !== 'undefined' ? chrome.storage?.local : null);
+    const storageChanged =
+      deps.storageChanged ?? (typeof chrome !== 'undefined' ? chrome.storage?.onChanged : null);
+    const mm = getMatchMedia(deps);
+    const mql = mm ? mm('(prefers-color-scheme: light)') : null;
+
+    let preference = 'dark';
+    let currentTheme = 'dark';
+    const roots = new Set();
+
+    function computeTheme() {
+      if (preference !== 'follow-system') return 'dark';
+      return mql?.matches ? 'light' : 'dark';
+    }
+
+    function syncAll() {
+      currentTheme = computeTheme();
+      const isLight = currentTheme === 'light';
+      for (const root of roots) {
+        const host = root.getRootNode?.()?.host;
+        if (!root.isConnected && host && !host.isConnected) {
+          roots.delete(root);
+          continue;
+        }
+        root.classList.toggle('light', isLight);
+      }
+    }
+
+    const ready = (async () => {
+      try {
+        const res = (await storageLocal?.get?.('shopTheme')) || {};
+        preference = res.shopTheme === 'follow-system' ? 'follow-system' : 'dark';
+      } catch {
+        preference = 'dark';
+      }
+      syncAll();
+    })();
+
+    storageChanged?.addListener?.((changes, area) => {
+      if (area !== 'local' || !changes.shopTheme) return;
+      preference = changes.shopTheme.newValue === 'follow-system' ? 'follow-system' : 'dark';
+      syncAll();
+    });
+
+    mql?.addEventListener?.('change', syncAll);
+
+    return {
+      ready,
+      getTheme: () => currentTheme,
+      register(rootEl) {
+        if (!rootEl) return;
+        roots.add(rootEl);
+        rootEl.classList.toggle('light', currentTheme === 'light');
+      },
+    };
+  }
+
+  let defaultThemeController = null;
+  function getDefaultThemeController() {
+    if (!defaultThemeController) {
+      defaultThemeController = createThemeController();
+    }
+    return defaultThemeController;
+  }
+
+  function mountShadow(
+    host,
+    {
+      cssFiles = [TOKENS_CSS_FILE, BASE_CSS_FILE],
+      cssTexts = [],
+      theme = null,
+      themeController = null,
+      innerHtml = '',
+      deps = {},
+    } = {}
+  ) {
+    const shadowRoot = host.shadowRoot || host.attachShadow({ mode: 'open' });
+    const root = host.ownerDocument.createElement('div');
+    root.className = 'bgm-shadow-root';
+    if (innerHtml) root.innerHTML = innerHtml;
+
+    if (theme === 'light') {
+      root.classList.add('light');
+    } else if (theme !== 'dark') {
+      const ctrl = themeController || getDefaultThemeController();
+      ctrl.register(root);
+    }
+
+    shadowRoot.innerHTML = '';
+    applyStylesToShadow(shadowRoot, { cssFiles, cssTexts });
+    shadowRoot.appendChild(root);
+
+    const missing = cssFiles.filter((f) => !cssTextCache.has(f));
+    if (missing.length > 0 && cssTexts.length === 0) {
+      void ensureStyles(cssFiles, deps).then(() => {
+        applyStylesToShadow(shadowRoot, { cssFiles, cssTexts });
+      });
+    }
+
+    return { shadowRoot, root };
+  }
+
+  function prepare(extraCssFiles = [], deps = {}) {
+    const cssFiles = [TOKENS_CSS_FILE, BASE_CSS_FILE, ...extraCssFiles];
+    const themeController = deps.themeController || getDefaultThemeController();
+    const ready = Promise.all([ensureStyles(cssFiles, deps), themeController.ready]);
+    return { cssFiles, themeController, ready };
+  }
+
+  function buildWishlistInlineHtml({ href, label }) {
+    return `<a class="bgm-wishlist-badge bgm-badge bgm-badge--inline" href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer"><span class="bgm-wishlist-mark">BGM</span>${escapeHtml(label)}</a>`;
+  }
+
+  function buildCatalogInlineHtml({ game, seeMoreLabel }) {
+    const pick = getPickDisplayRating();
+    const rating = pick(game);
+    const ratingHtml =
+      rating != null
+        ? `<span class="bgm-cat-inline-rating">★ ${rating.toFixed(1)}<small>/5</small></span>`
+        : `<span class="bgm-cat-inline-rating bgm-cat-inline-none">BGM</span>`;
+    const gameUrl = resolveGameUrl(game?.slug || '');
+    return `<div class="bgm-cat-inline bgm-badge bgm-badge--inline">${ratingHtml}<a class="bgm-cat-inline-link" href="${escapeAttr(gameUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(seeMoreLabel)} →</a></div>`;
+  }
+
+  function getPickDisplayRating() {
+    if (typeof global.pickDisplayRating === 'function') return global.pickDisplayRating;
+    if (typeof pickDisplayRating === 'function') return pickDisplayRating;
+    if (typeof module !== 'undefined' && typeof module.require === 'function') {
+      return module.require('../lib/rating.js').pickDisplayRating;
+    }
+    return () => null;
+  }
+
+  function resolveGameUrl(slug) {
+    if (global.BgmClient && typeof global.BgmClient.gameUrl === 'function') {
+      return global.BgmClient.gameUrl(slug);
+    }
+    if (typeof BgmClient !== 'undefined' && typeof BgmClient.gameUrl === 'function') {
+      return BgmClient.gameUrl(slug);
+    }
+    if (typeof module !== 'undefined' && typeof module.require === 'function') {
+      return module.require('../lib/bgm-client.js').BgmClient.gameUrl(slug);
+    }
+    return `https://boardgamematcher.com/game/${encodeURIComponent(slug)}`;
+  }
+
+  function bindOpenTab(root, sendMessage) {
+    if (global.BgmGameCard && typeof global.BgmGameCard.bindOpenTabLinks === 'function') {
+      global.BgmGameCard.bindOpenTabLinks(root, sendMessage);
+      return;
+    }
+    if (typeof BgmGameCard !== 'undefined' && typeof BgmGameCard.bindOpenTabLinks === 'function') {
+      BgmGameCard.bindOpenTabLinks(root, sendMessage);
+    }
+  }
+
+  function createCompactBadge({
+    gameName,
+    badgeCorner = 'top-right',
+    theme = null,
+    themeController = null,
+    cssFiles = [TOKENS_CSS_FILE, BASE_CSS_FILE],
+    cssTexts = [],
+    onMouseEnter,
+    onMouseLeave,
+  } = {}) {
+    const corner = VALID_CORNERS.has(badgeCorner) ? badgeCorner : 'top-right';
+    const host = document.createElement('span');
+    host.className = 'bgm-badge-host bgm-badge-host--compact';
+    host.dataset.bgmCorner = corner;
+
+    const { root } = mountShadow(host, {
+      cssFiles,
+      cssTexts,
+      theme,
+      themeController,
+      innerHtml: `<button type="button" class="bgm-cat-badge bgm-badge bgm-badge--compact" aria-label="BoardGameMatcher: ${escapeAttr(gameName)}"><span>BGM</span></button>`,
+    });
+
+    const btn = root.querySelector('.bgm-cat-badge');
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    if (typeof onMouseEnter === 'function') {
+      btn.addEventListener('mouseenter', () => onMouseEnter(host, btn));
+    }
+    if (typeof onMouseLeave === 'function') {
+      btn.addEventListener('mouseleave', () => onMouseLeave(host, btn));
+    }
+
+    return host;
+  }
+
+  function createInlineBadge({
+    kind = 'catalog',
+    game = null,
+    href = '',
+    label = '',
+    seeMoreLabel = 'See more on BGM',
+    theme = null,
+    themeController = null,
+    cssFiles = [TOKENS_CSS_FILE, BASE_CSS_FILE],
+    cssTexts = [],
+    sendMessage,
+  } = {}) {
+    const isWishlist = kind === 'wishlist';
+    const host = document.createElement(isWishlist ? 'span' : 'div');
+    host.className = isWishlist
+      ? 'bgm-badge-host bgm-badge-host--wishlist'
+      : 'bgm-badge-host bgm-badge-host--inline';
+
+    const innerHtml = isWishlist
+      ? buildWishlistInlineHtml({ href, label })
+      : buildCatalogInlineHtml({ game, seeMoreLabel });
+
+    const { root } = mountShadow(host, {
+      cssFiles,
+      cssTexts,
+      theme,
+      themeController,
+      innerHtml,
+    });
+
+    if (!isWishlist) bindOpenTab(root, sendMessage);
+    return host;
+  }
+
+  function createDetailSurface({
+    id = '',
+    hostClass = '',
+    innerHtml = '',
+    theme = null,
+    themeController = null,
+    cssFiles = [TOKENS_CSS_FILE, BASE_CSS_FILE],
+    cssTexts = [],
+  } = {}) {
+    const host = document.createElement('div');
+    if (id) host.id = id;
+    if (hostClass) host.className = hostClass;
+
+    mountShadow(host, {
+      cssFiles,
+      cssTexts,
+      theme,
+      themeController,
+      innerHtml,
+    });
+
+    return host;
+  }
+
+  const BgmBadge = {
+    TOKENS_CSS_FILE,
+    BASE_CSS_FILE,
+    buildShadowTokensCss,
+    ensureStyles,
+    prepare,
+    resolveShopTheme,
+    createThemeController,
+    mountShadow,
+    createCompactBadge,
+    createInlineBadge,
+    createDetailSurface,
+  };
+
+  global.BgmBadge = BgmBadge;
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = BgmBadge;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : window);

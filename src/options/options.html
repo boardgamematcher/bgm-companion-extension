@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <title data-i18n="optionsTitle">BGM Companion Settings</title>
+    <link rel="stylesheet" href="../shared/bgm-tokens.css" />
+    <link rel="stylesheet" href="../shared/fonts.css" />
     <link rel="stylesheet" href="options.css" />
   </head>
   <body>
@@ -96,6 +98,18 @@
               </option>
               <option value="inline" data-i18n="optionsDisplayInline">
                 Rating and "See more" link
+              </option>
+            </select>
+          </div>
+
+          <div class="lang-row">
+            <label for="shop-theme-mode" class="lang-label" data-i18n="optionsShopThemeLabel"
+              >Theme on shop pages</label
+            >
+            <select id="shop-theme-mode" class="lang-select">
+              <option value="dark" data-i18n="optionsShopThemeDark">Dark (recommended)</option>
+              <option value="follow-system" data-i18n="optionsShopThemeSystem">
+                Follow system
               </option>
             </select>
           </div>

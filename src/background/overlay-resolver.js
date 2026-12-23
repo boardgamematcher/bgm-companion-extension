@@ -196,11 +196,14 @@ function createOverlayResolver({
     ) {
       const selector =
         coverSelector ||
-        `#bgm-overlay .bgm-overlay-cover,#bgm-cat-tooltip .bgm-ct-cover[data-game-id="${game.id}"],#bgm-ct-product-card .bgm-ct-cover[data-game-id="${game.id}"]`;
+        `#bgm-overlay,#bgm-cat-tooltip[data-game-id="${game.id}"],#bgm-ct-product-card[data-game-id="${game.id}"]`;
+      const css = coverSelector
+        ? `${coverSelector}{background-image:url("${imageDataUrl}") !important}`
+        : `${selector}{--bgm-cover-bg:url("${imageDataUrl}") !important}`;
       try {
         await scriptingApi.insertCSS({
           target: { tabId },
-          css: `${selector}{background-image:url("${imageDataUrl}") !important}`,
+          css,
         });
         coverInjected = true;
       } catch {

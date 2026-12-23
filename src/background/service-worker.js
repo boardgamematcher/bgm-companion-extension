@@ -14,6 +14,33 @@ BgmClient.getBaseUrl().catch(() => {});
 
 const WISHLIST_CACHE_KEY = 'cachedWishlist';
 const WISHLIST_CACHE_TTL = 10 * 60 * 1000;
+const SHADOW_CSS_PATH_RE = /^src\/(?:shared|content)\/[a-z0-9-]+\.css$/;
+const shadowCssCache = new Map();
+
+async function readShadowCssFiles(files) {
+  const result = {};
+  const list = Array.isArray(files) ? files : [];
+  await Promise.all(
+    list.map(async (file) => {
+      if (typeof file !== 'string' || !SHADOW_CSS_PATH_RE.test(file)) return;
+      if (shadowCssCache.has(file)) {
+        result[file] = shadowCssCache.get(file);
+        return;
+      }
+      try {
+        const res = await fetch(chrome.runtime.getURL(file));
+        if (res.ok) {
+          const text = await res.text();
+          shadowCssCache.set(file, text);
+          result[file] = text;
+        }
+      } catch {
+        // Ignore unavailable extension CSS file
+      }
+    })
+  );
+  return result;
+}
 
 const profileRepo = createProfileRepository();
 const notificationPoller = createNotificationPoller({ bgmClient: BgmClient });
@@ -293,6 +320,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       });
     sendResponse({ success: true });
     return false;
+  }
+
+  if (message.action === 'getShadowCss') {
+    readShadowCssFiles(message.files)
+      .then((css) => sendResponse({ css }))
+      .catch(() => sendResponse({ css: {} }));
+    return true;
   }
 
   if (message.action === 'getCookie' && message.url && message.name) {

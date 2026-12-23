@@ -1,0 +1,153 @@
+/**
+ * @jest-environment jsdom
+ */
+const { describe, test, expect, beforeEach } = require('@jest/globals');
+
+globalThis.pickDisplayRating = (g) =>
+  g?.display_rating != null && g.display_rating > 0 ? Number(g.display_rating) / 2 : null;
+globalThis.ratingTier = () => 'Excellent';
+globalThis.ratingFillPercent = (r) => Math.round(r * 20);
+globalThis.formatVoteCount = (n) => (n ? String(n) : '');
+globalThis.BgmClient = {
+  bgmUrl: (p = '/') => `https://boardgamematcher.com${p}`,
+  gameUrl: (slug) => `https://boardgamematcher.com/game/${encodeURIComponent(slug)}`,
+};
+globalThis.BgmGameCard = require('../src/content/bgm-game-card.js');
+
+const BgmBadge = require('../src/content/bgm-badge.js');
+
+describe('BgmBadge unified Shadow DOM component (BGM-1560)', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  test('resolveShopTheme defaults to dark even on light OS and switches only on follow-system', async () => {
+    const lightOs = () => ({ matches: true, addEventListener: () => {} });
+    const darkOs = () => ({ matches: false, addEventListener: () => {} });
+
+    expect(
+      await BgmBadge.resolveShopTheme({
+        storageLocal: { get: async () => ({}) },
+        matchMedia: lightOs,
+      })
+    ).toBe('dark');
+
+    expect(
+      await BgmBadge.resolveShopTheme({
+        storageLocal: { get: async () => ({ shopTheme: 'dark' }) },
+        matchMedia: lightOs,
+      })
+    ).toBe('dark');
+
+    expect(
+      await BgmBadge.resolveShopTheme({
+        storageLocal: { get: async () => ({ shopTheme: 'follow-system' }) },
+        matchMedia: lightOs,
+      })
+    ).toBe('light');
+
+    expect(
+      await BgmBadge.resolveShopTheme({
+        storageLocal: { get: async () => ({ shopTheme: 'follow-system' }) },
+        matchMedia: darkOs,
+      })
+    ).toBe('dark');
+  });
+
+  test('buildShadowTokensCss maps :root to :host while preserving .light overrides', () => {
+    const input =
+      ':root {\n  --bgm-bg-surface: #1b2028;\n}\n.light {\n  --bgm-bg-surface: #ffffff;\n}\n';
+    const out = BgmBadge.buildShadowTokensCss(input);
+    expect(out).toContain(':host {');
+    expect(out).not.toMatch(/(?:^|\n):root\s*\{/);
+    expect(out).toContain('.light {');
+  });
+
+  test('compact badge mounts in open Shadow DOM with configurable corner and live theme updates', async () => {
+    const listeners = [];
+    const storageData = {};
+    const controller = BgmBadge.createThemeController({
+      storageLocal: { get: async () => ({ ...storageData }) },
+      storageChanged: { addListener: (fn) => listeners.push(fn) },
+      matchMedia: () => ({ matches: true, addEventListener: () => {} }),
+    });
+    await controller.ready;
+
+    const host = BgmBadge.createCompactBadge({
+      gameName: 'Ark Nova',
+      badgeCorner: 'bottom-left',
+      themeController: controller,
+      cssTexts: [':host { --bgm-amber: #f5a623; }'],
+    });
+    document.body.appendChild(host);
+
+    expect(host.shadowRoot).not.toBeNull();
+    expect(host.shadowRoot.mode).toBe('open');
+    expect(host.dataset.bgmCorner).toBe('bottom-left');
+
+    const root = host.shadowRoot.querySelector('.bgm-shadow-root');
+    expect(root.classList.contains('light')).toBe(false);
+    const btn = root.querySelector('.bgm-cat-badge');
+    expect(btn).not.toBeNull();
+    expect(btn.getAttribute('aria-label')).toBe('BoardGameMatcher: Ark Nova');
+
+    // Switching to follow-system on light OS toggles .light inside ShadowRoot
+    for (const fn of listeners) {
+      fn({ shopTheme: { oldValue: 'dark', newValue: 'follow-system' } }, 'local');
+    }
+    expect(root.classList.contains('light')).toBe(true);
+  });
+
+  test('inline badge renders catalog and wishlist variants inside open Shadow DOM', () => {
+    const catalogHost = BgmBadge.createInlineBadge({
+      kind: 'catalog',
+      game: { id: 1, name: 'Wingspan', slug: 'wingspan', display_rating: 8.2 },
+      seeMoreLabel: 'See more on BGM',
+      theme: 'dark',
+    });
+    expect(catalogHost.shadowRoot.mode).toBe('open');
+    const strip = catalogHost.shadowRoot.querySelector('.bgm-cat-inline');
+    expect(strip).not.toBeNull();
+    expect(strip.textContent).toContain('4.1');
+    expect(strip.querySelector('.bgm-cat-inline-link').getAttribute('href')).toBe(
+      'https://boardgamematcher.com/game/wingspan'
+    );
+
+    const wishlistHost = BgmBadge.createInlineBadge({
+      kind: 'wishlist',
+      href: 'https://boardgamematcher.com/game/catan',
+      label: '✓ On your wishlist',
+      theme: 'dark',
+    });
+    expect(wishlistHost.shadowRoot.mode).toBe('open');
+    const anchor = wishlistHost.shadowRoot.querySelector('.bgm-wishlist-badge');
+    expect(anchor).not.toBeNull();
+    expect(anchor.getAttribute('href')).toBe('https://boardgamematcher.com/game/catan');
+    expect(anchor.textContent).toContain('✓ On your wishlist');
+  });
+
+  test('detail surface mounts BgmGameCard inside open Shadow DOM', () => {
+    const host = BgmBadge.createDetailSurface({
+      id: 'bgm-overlay',
+      theme: 'dark',
+      innerHtml: '<div class="bgm-overlay-content"></div>',
+    });
+    document.body.appendChild(host);
+
+    expect(host.shadowRoot.mode).toBe('open');
+    const slot = host.shadowRoot.querySelector('.bgm-overlay-content');
+    BgmGameCard.mount(slot, {
+      variant: 'overlay',
+      game: { id: 42, name: 'Ark Nova', slug: 'ark-nova', display_rating: 8.0 },
+      collectionTypes: ['own'],
+      userRating: 4,
+      hasCover: true,
+      sendMessage: jest.fn(),
+    });
+
+    expect(host.shadowRoot.querySelector('.bgm-overlay-game-name').textContent).toBe('Ark Nova');
+    expect(
+      host.shadowRoot.querySelector('.bgm-collection-pill[data-type="own"].bgm-active')
+    ).not.toBeNull();
+  });
+});

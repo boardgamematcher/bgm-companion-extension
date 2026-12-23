@@ -1315,5 +1315,14 @@
   },
   "dashLinkPlaysChip": {
     "message": "Journal ↗"
+  },
+  "optionsShopThemeLabel": {
+    "message": "Thème sur les boutiques"
+  },
+  "optionsShopThemeDark": {
+    "message": "Sombre (recommandé)"
+  },
+  "optionsShopThemeSystem": {
+    "message": "Suivre le système"
   }
 }

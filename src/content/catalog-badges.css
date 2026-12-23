@@ -1,244 +1,150 @@
-/* BGM Catalog Badges — badge + tooltip injected on Veepee catalog pages */
-
-/* ── Badge (positioned in top-right corner of each game image) ─────────── */
-
-.bgm-cat-badge {
-  position: absolute !important;
-  top: 6px !important;
-  right: 6px !important;
-  height: 20px !important;
-  padding: 0 6px !important;
-  border-radius: var(--bgm-radius-sm) !important;
-  background: var(--bgm-amber) !important;
-  border: none !important;
-  cursor: pointer !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  font-weight: 800 !important;
-  font-size: 9px !important;
-  letter-spacing: 0.5px !important;
-  color: var(--bgm-bg-deep) !important;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
-  z-index: 100 !important;
-  box-shadow: var(--bgm-shadow-sm) !important;
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease !important;
-  line-height: 1 !important;
-  user-select: none !important;
-}
-
-.bgm-cat-badge:hover {
-  transform: scale(1.12) !important;
-  box-shadow: var(--bgm-shadow-md) !important;
-}
-
-.bgm-cat-badge span {
-  pointer-events: none !important;
-  line-height: 1 !important;
-  display: block !important;
-}
-
-/* ── Inline rating (display mode "inline") ─────────────────────────────── */
-
-.bgm-cat-inline {
-  position: relative !important;
-  width: 100% !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 6px !important;
-  padding: 4px 8px !important;
-  background: var(--bgm-bg) !important;
-  border-top: 2px solid var(--bgm-amber) !important;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
-  font-size: 11px !important;
-  line-height: 1.2 !important;
-  z-index: 100 !important;
-  box-sizing: border-box !important;
-}
-
-.bgm-cat-inline-rating {
-  color: var(--bgm-amber) !important;
-  font-weight: 800 !important;
-  font-size: 13px !important;
-}
-
-.bgm-cat-inline-rating small {
-  color: var(--bgm-text) !important;
-  font-size: 10px !important;
-  font-weight: 600 !important;
-}
-
-.bgm-cat-inline-none {
-  font-size: 10px !important;
-  letter-spacing: 0.5px !important;
-}
-
-.bgm-cat-inline-link {
-  color: var(--bgm-amber) !important;
-  font-weight: 600 !important;
-  text-decoration: none !important;
-  white-space: nowrap !important;
-}
-
-.bgm-cat-inline-link:hover {
-  color: var(--bgm-amber-light) !important;
-  text-decoration: underline !important;
-}
+/* BGM Catalog Badges — Shadow DOM tooltip & product card styles (BGM-1560) */
 
 /* ── Product page card (Veepee) ────────────────────────────────────────── */
 
-#bgm-ct-product-card {
-  width: 100% !important;
-  max-width: 360px !important;
-  margin: 16px 0 !important;
-  background: var(--bgm-bg) !important;
-  border: 1px solid var(--bgm-border) !important;
-  border-left: 3px solid var(--bgm-amber) !important;
-  border-radius: var(--bgm-radius) !important;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
-  font-size: 13px !important;
-  color: var(--bgm-text) !important;
-  box-sizing: border-box !important;
-  overflow: hidden !important;
+:host(#bgm-ct-product-card) {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  margin: 16px 0;
 }
 
-#bgm-ct-product-card * {
-  box-sizing: border-box !important;
-  font-family: inherit !important;
+:host(#bgm-ct-product-card) .bgm-shadow-root {
+  width: 100%;
+  background: var(--bgm-bg-surface);
+  border: 1px solid var(--bgm-border-hover);
+  border-left: 3px solid var(--bgm-amber);
+  border-radius: var(--bgm-radius-md);
+  font-size: 13px;
+  color: var(--bgm-text-primary);
+  overflow: hidden;
 }
 
 /* ── Tooltip ───────────────────────────────────────────────────────────── */
 
-#bgm-cat-tooltip {
-  position: fixed !important;
-  z-index: 2147483647 !important;
-  width: var(--bgm-card-width) !important;
-  background: var(--bgm-bg) !important;
-  border: 1px solid var(--bgm-border) !important;
-  border-radius: var(--bgm-radius) !important;
-  box-shadow: var(--bgm-shadow) !important;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
-  font-size: 13px !important;
-  color: var(--bgm-text) !important;
-  box-sizing: border-box !important;
-  overflow: hidden !important;
+:host(#bgm-cat-tooltip) {
+  position: fixed;
+  z-index: 2147483647;
+  width: 240px;
+  pointer-events: auto;
   transition:
-    opacity 0.15s ease,
-    transform 0.15s ease !important;
-  pointer-events: auto !important;
+    opacity var(--bgm-duration-fast) var(--bgm-ease),
+    transform var(--bgm-duration-fast) var(--bgm-ease);
 }
 
-#bgm-cat-tooltip.bgm-ct-hidden {
-  opacity: 0 !important;
-  pointer-events: none !important;
-  transform: translateY(4px) !important;
+:host(#bgm-cat-tooltip.bgm-ct-hidden) {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
 }
 
-#bgm-cat-tooltip * {
-  box-sizing: border-box !important;
-  font-family: inherit !important;
+:host(#bgm-cat-tooltip) .bgm-shadow-root {
+  width: 100%;
+  background: var(--bgm-bg-surface);
+  border: 1px solid var(--bgm-border-hover);
+  border-radius: var(--bgm-radius-md);
+  box-shadow: var(--bgm-shadow-lg);
+  font-size: 13px;
+  color: var(--bgm-text-primary);
+  overflow: hidden;
 }
 
 .bgm-ct-header {
-  display: flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  padding: 8px 10px !important;
-  border-bottom: 1px solid var(--bgm-border-dim) !important;
-  background: var(--bgm-amber-tint) !important;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--bgm-border);
+  background: var(--bgm-amber-glow);
 }
 
 .bgm-ct-logo {
-  height: 16px !important;
-  padding: 0 4px !important;
-  border-radius: var(--bgm-radius-sm) !important;
-  background: var(--bgm-amber) !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  font-weight: 800 !important;
-  font-size: 8px !important;
-  letter-spacing: 0.5px !important;
-  color: var(--bgm-bg-deep) !important;
-  flex-shrink: 0 !important;
-  line-height: 1 !important;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--bgm-radius-sm);
+  background: var(--bgm-amber);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 8px;
+  letter-spacing: 0.5px;
+  color: var(--bgm-amber-on-btn);
+  flex-shrink: 0;
+  line-height: 1;
 }
 
 .bgm-ct-brand {
-  font-size: 10px !important;
-  font-weight: 600 !important;
-  color: var(--bgm-text-muted) !important;
-  letter-spacing: 0.3px !important;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--bgm-text-secondary);
+  letter-spacing: 0.3px;
 }
 
 .bgm-ct-body {
-  padding: 9px 10px !important;
+  padding: 9px 10px;
 }
 
 .bgm-ct-footer {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 6px !important;
-  padding: 6px 10px !important;
-  border-top: 1px solid var(--bgm-border-dim) !important;
-  background: var(--bgm-amber-tint-faint) !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--bgm-border);
+  background: color-mix(in srgb, var(--bgm-amber) 6%, transparent);
 }
 
 .bgm-ct-mode-btn {
-  background: none !important;
-  border: none !important;
-  padding: 0 !important;
-  font-size: 10.5px !important;
-  font-weight: 600 !important;
-  color: var(--bgm-amber) !important;
-  cursor: pointer !important;
-  font-family: inherit !important;
-  text-align: left !important;
-  line-height: 1.3 !important;
-  transition: color 0.15s !important;
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--bgm-amber);
+  cursor: pointer;
+  text-align: left;
+  line-height: 1.3;
+  transition: color var(--bgm-duration-fast) var(--bgm-ease);
 }
 
 .bgm-ct-mode-btn:hover {
-  color: var(--bgm-amber-light) !important;
-  text-decoration: underline !important;
+  color: var(--bgm-amber-bright);
+  text-decoration: underline;
 }
 
 .bgm-ct-settings-btn {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  background: none !important;
-  border: none !important;
-  padding: 2px !important;
-  color: var(--bgm-text-dim) !important;
-  cursor: pointer !important;
-  border-radius: var(--bgm-radius-sm) !important;
-  flex-shrink: 0 !important;
-  transition: color 0.15s !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  padding: 2px;
+  color: var(--bgm-text-muted);
+  cursor: pointer;
+  border-radius: var(--bgm-radius-sm);
+  flex-shrink: 0;
+  transition: color var(--bgm-duration-fast) var(--bgm-ease);
 }
 
 .bgm-ct-settings-btn:hover {
-  color: var(--bgm-text) !important;
+  color: var(--bgm-text-primary);
 }
 
 /* Loading */
 .bgm-ct-loading {
-  display: flex !important;
-  justify-content: center !important;
-  padding: 14px 0 !important;
+  display: flex;
+  justify-content: center;
+  padding: 14px 0;
 }
 
 .bgm-ct-spinner {
-  width: 14px !important;
-  height: 14px !important;
-  border: 2px solid var(--bgm-amber-faint) !important;
-  border-top-color: var(--bgm-amber) !important;
-  border-radius: 50% !important;
-  animation: bgm-ct-spin 0.7s linear infinite !important;
+  width: 14px;
+  height: 14px;
+  border: 2px solid color-mix(in srgb, var(--bgm-amber) 22%, transparent);
+  border-top-color: var(--bgm-amber);
+  border-radius: 50%;
+  animation: bgm-ct-spin 0.7s linear infinite;
 }
 
 @keyframes bgm-ct-spin {
@@ -249,202 +155,204 @@
 
 /* Error */
 .bgm-ct-error {
-  color: var(--bgm-text-dim) !important;
-  font-size: 12px !important;
-  text-align: center !important;
-  padding: 10px 0 !important;
+  color: var(--bgm-text-muted);
+  font-size: 12px;
+  text-align: center;
+  padding: 10px 0;
 }
 
 /* Game name */
 .bgm-ct-head {
-  display: flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-  margin: 0 0 7px !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 7px;
 }
 
 .bgm-ct-head .bgm-ct-name {
-  margin: 0 !important;
-  min-width: 0 !important;
+  margin: 0;
+  min-width: 0;
 }
 
 .bgm-ct-cover {
-  width: 44px !important;
-  height: 44px !important;
-  border-radius: var(--bgm-radius-sm) !important;
-  background-size: cover !important;
-  background-position: center !important;
-  background-repeat: no-repeat !important;
-  flex-shrink: 0 !important;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--bgm-radius-sm);
+  background-color: var(--bgm-bg-elevated);
+  background-image: var(--bgm-cover-bg);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  flex-shrink: 0;
 }
 
 .bgm-ct-name {
-  margin: 0 0 7px !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  color: var(--bgm-text) !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
+  margin: 0 0 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bgm-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Rating row */
 .bgm-ct-rating {
-  display: flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  margin-bottom: 8px !important;
-  padding: 4px 6px !important;
-  background: var(--bgm-amber-tint-faint) !important;
-  border-left: 2px solid var(--bgm-amber) !important;
-  border-radius: var(--bgm-radius-sm) !important;
-  flex-wrap: wrap !important;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 4px 6px;
+  background: color-mix(in srgb, var(--bgm-amber) 6%, transparent);
+  border-left: 2px solid var(--bgm-amber);
+  border-radius: var(--bgm-radius-sm);
+  flex-wrap: wrap;
 }
 
 .bgm-ct-stars {
-  position: relative !important;
-  display: inline-block !important;
-  font-size: 14px !important;
-  letter-spacing: 1px !important;
-  line-height: 1 !important;
+  position: relative;
+  display: inline-block;
+  font-size: 14px;
+  letter-spacing: 1px;
+  line-height: 1;
 }
 
 .bgm-ct-s-empty {
-  color: var(--bgm-amber-faint) !important;
+  color: color-mix(in srgb, var(--bgm-amber) 22%, transparent);
 }
 
 .bgm-ct-s-fill {
-  position: absolute !important;
-  top: 0 !important;
-  left: 0 !important;
-  overflow: hidden !important;
-  white-space: nowrap !important;
-  color: var(--bgm-amber) !important;
-  pointer-events: none !important;
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--bgm-amber);
+  pointer-events: none;
 }
 
 .bgm-ct-rval {
-  font-size: 12px !important;
-  font-weight: 700 !important;
-  color: var(--bgm-text) !important;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--bgm-text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .bgm-ct-rval small {
-  font-size: 10px !important;
-  font-weight: 400 !important;
-  color: var(--bgm-text-dim) !important;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--bgm-text-muted);
 }
 
 .bgm-ct-rtier {
-  font-size: 10px !important;
-  font-weight: 600 !important;
-  color: var(--bgm-amber-light) !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.4px !important;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--bgm-amber-bright);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Collection pills */
 .bgm-ct-pills {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: 4px !important;
-  margin-bottom: 8px !important;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
 }
 
 .bgm-ct-pill {
-  background: var(--bgm-chip-bg) !important;
-  border: 1px solid var(--bgm-border) !important;
-  color: var(--bgm-text-muted) !important;
-  font-size: 10px !important;
-  font-weight: 500 !important;
-  padding: 2px 7px !important;
-  border-radius: 20px !important;
-  cursor: pointer !important;
-  transition: all 0.15s !important;
-  white-space: nowrap !important;
-  font-family: inherit !important;
-  line-height: 1.5 !important;
+  background: var(--bgm-bg-elevated);
+  border: 1px solid var(--bgm-border-hover);
+  color: var(--bgm-text-secondary);
+  font-size: 10px;
+  font-weight: 500;
+  padding: 2px 7px;
+  border-radius: var(--bgm-radius-pill);
+  cursor: pointer;
+  transition: all var(--bgm-duration-fast) var(--bgm-ease);
+  white-space: nowrap;
+  line-height: 1.5;
 }
 
 .bgm-ct-pill:hover {
-  border-color: var(--bgm-amber-border) !important;
-  color: var(--bgm-text) !important;
+  border-color: color-mix(in srgb, var(--bgm-amber) 35%, transparent);
+  color: var(--bgm-text-primary);
 }
 
 .bgm-ct-pill-on {
-  background: var(--bgm-amber-tint-mid) !important;
-  border-color: var(--bgm-amber-border-hover) !important;
-  color: var(--bgm-amber) !important;
+  background: color-mix(in srgb, var(--bgm-amber) 15%, transparent);
+  border-color: color-mix(in srgb, var(--bgm-amber) 50%, transparent);
+  color: var(--bgm-amber);
 }
 
 .bgm-ct-pill.bgm-ct-loading {
-  opacity: 0.5 !important;
-  pointer-events: none !important;
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 /* Footer link */
 .bgm-ct-link {
-  display: block !important;
-  text-align: center !important;
-  font-size: 11px !important;
-  font-weight: 600 !important;
-  color: var(--bgm-amber) !important;
-  text-decoration: none !important;
-  padding: 5px 0 3px !important;
-  border-top: 1px solid var(--bgm-border-dim) !important;
-  margin-top: 2px !important;
-  transition: color 0.15s !important;
+  display: block;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--bgm-amber);
+  text-decoration: none;
+  padding: 5px 0 3px;
+  border-top: 1px solid var(--bgm-border);
+  margin-top: 2px;
+  transition: color var(--bgm-duration-fast) var(--bgm-ease);
 }
 
 .bgm-ct-link:hover {
-  color: var(--bgm-amber-light) !important;
+  color: var(--bgm-amber-bright);
 }
 
 /* Personal star rating */
 .bgm-ct-my-rating {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  margin-top: 8px !important;
-  padding-top: 8px !important;
-  border-top: 1px solid var(--bgm-border-dim) !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--bgm-border);
 }
 
 .bgm-ct-my-rating-label {
-  font-size: 11px !important;
-  color: var(--bgm-text-dim) !important;
-  font-weight: 500 !important;
+  font-size: 11px;
+  color: var(--bgm-text-muted);
+  font-weight: 500;
 }
 
 .bgm-ct-my-stars {
-  display: flex !important;
-  gap: 2px !important;
+  display: flex;
+  gap: 2px;
 }
 
 .bgm-ct-my-star {
-  background: none !important;
-  border: none !important;
-  padding: 0 1px !important;
-  font-size: 18px !important;
-  line-height: 1 !important;
-  cursor: pointer !important;
-  color: var(--bgm-amber-faint) !important;
-  transition: color 0.1s !important;
-  font-family: inherit !important;
+  background: none;
+  border: none;
+  padding: 0 1px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  color: color-mix(in srgb, var(--bgm-amber) 22%, transparent);
+  transition: color var(--bgm-duration-fast) var(--bgm-ease);
 }
 
 .bgm-ct-my-star.bgm-ct-my-star-on {
-  color: var(--bgm-amber) !important;
+  color: var(--bgm-amber);
 }
 
 .bgm-ct-my-star.bgm-ct-my-star-half {
   background: linear-gradient(
     to right,
     var(--bgm-amber) 50%,
-    var(--bgm-amber-faint) 50%
-  ) !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  -webkit-text-fill-color: transparent !important;
-  color: transparent !important;
+    color-mix(in srgb, var(--bgm-amber) 22%, transparent) 50%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
 }

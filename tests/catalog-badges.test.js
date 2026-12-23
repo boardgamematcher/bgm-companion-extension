@@ -9,6 +9,7 @@ globalThis.BgmClient = {
   gameUrl: (slug) => `https://boardgamematcher.com/game/${encodeURIComponent(slug)}`,
 };
 globalThis.BgmGameCard = require('../src/content/bgm-game-card.js');
+globalThis.BgmBadge = require('../src/content/bgm-badge.js');
 
 const { createTooltip, injectBadges } = require('../src/content/catalog-badges.js');
 
@@ -23,17 +24,19 @@ describe('catalog-badges display mode discoverability', () => {
     `;
   });
 
-  test('product card tooltip omits display mode footer while catalog tooltip includes it', () => {
+  test('product card tooltip omits display mode footer while catalog tooltip includes it inside open Shadow DOM', () => {
     const productCard = createTooltip();
-    expect(productCard.querySelector('.bgm-ct-footer')).toBeNull();
+    expect(productCard.shadowRoot.mode).toBe('open');
+    expect(productCard.shadowRoot.querySelector('.bgm-ct-footer')).toBeNull();
 
     const catalogTooltip = createTooltip({ showDisplayModeControl: true });
-    expect(catalogTooltip.querySelector('.bgm-ct-footer')).not.toBeNull();
-    expect(catalogTooltip.querySelector('.bgm-ct-mode-btn')).not.toBeNull();
-    expect(catalogTooltip.querySelector('.bgm-ct-settings-btn')).not.toBeNull();
+    expect(catalogTooltip.shadowRoot.mode).toBe('open');
+    expect(catalogTooltip.shadowRoot.querySelector('.bgm-ct-footer')).not.toBeNull();
+    expect(catalogTooltip.shadowRoot.querySelector('.bgm-ct-mode-btn')).not.toBeNull();
+    expect(catalogTooltip.shadowRoot.querySelector('.bgm-ct-settings-btn')).not.toBeNull();
   });
 
-  test('clicking "Switch to inline bar" in tooltip persists mode and live-switches badges to inline strips', async () => {
+  test('clicking "Switch to inline bar" in tooltip persists mode and live-switches Shadow DOM badges to inline strips', async () => {
     const storageData = {};
     const sentMessages = [];
     const sampleGame = { id: 42, name: 'Wingspan', slug: 'wingspan', display_rating: 8.2 };
@@ -54,12 +57,14 @@ describe('catalog-badges display mode discoverability', () => {
 
     await new Promise((r) => setTimeout(r, 0));
 
-    expect(document.querySelectorAll('.bgm-cat-badge')).toHaveLength(1);
-    expect(document.querySelectorAll('.bgm-cat-inline')).toHaveLength(0);
+    const compactHosts = document.querySelectorAll('.bgm-badge-host--compact');
+    expect(compactHosts).toHaveLength(1);
+    expect(compactHosts[0].shadowRoot.querySelector('.bgm-cat-badge')).not.toBeNull();
+    expect(document.querySelectorAll('.bgm-badge-host--inline')).toHaveLength(0);
 
     const tooltip = document.getElementById('bgm-cat-tooltip');
-    const modeBtn = tooltip.querySelector('.bgm-ct-mode-btn');
-    const settingsBtn = tooltip.querySelector('.bgm-ct-settings-btn');
+    const modeBtn = tooltip.shadowRoot.querySelector('.bgm-ct-mode-btn');
+    const settingsBtn = tooltip.shadowRoot.querySelector('.bgm-ct-settings-btn');
     expect(modeBtn).not.toBeNull();
     expect(settingsBtn).not.toBeNull();
 
@@ -74,9 +79,10 @@ describe('catalog-badges display mode discoverability', () => {
 
     expect(storageData.catalogDisplayMode).toBe('inline');
     expect(storageData.bgmDisplayModeHintDismissed).toBe(true);
-    expect(document.querySelectorAll('.bgm-cat-badge')).toHaveLength(0);
-    expect(document.querySelectorAll('.bgm-cat-inline')).toHaveLength(1);
-    expect(document.querySelector('.bgm-cat-inline').textContent).toContain('4.1');
+    expect(document.querySelectorAll('.bgm-badge-host--compact')).toHaveLength(0);
+    const inlineHosts = document.querySelectorAll('.bgm-badge-host--inline');
+    expect(inlineHosts).toHaveLength(1);
+    expect(inlineHosts[0].shadowRoot.querySelector('.bgm-cat-inline').textContent).toContain('4.1');
   });
 
   test('storage.onChanged for catalogDisplayMode live-switches inline bars back to badges', async () => {
@@ -99,8 +105,8 @@ describe('catalog-badges display mode discoverability', () => {
     );
 
     await new Promise((r) => setTimeout(r, 0));
-    expect(document.querySelectorAll('.bgm-cat-inline')).toHaveLength(1);
-    expect(document.querySelectorAll('.bgm-cat-badge')).toHaveLength(0);
+    expect(document.querySelectorAll('.bgm-badge-host--inline')).toHaveLength(1);
+    expect(document.querySelectorAll('.bgm-badge-host--compact')).toHaveLength(0);
 
     storageData.catalogDisplayMode = 'badge';
     for (const fn of listeners) {
@@ -108,7 +114,7 @@ describe('catalog-badges display mode discoverability', () => {
     }
     await new Promise((r) => setTimeout(r, 0));
 
-    expect(document.querySelectorAll('.bgm-cat-inline')).toHaveLength(0);
-    expect(document.querySelectorAll('.bgm-cat-badge')).toHaveLength(1);
+    expect(document.querySelectorAll('.bgm-badge-host--inline')).toHaveLength(0);
+    expect(document.querySelectorAll('.bgm-badge-host--compact')).toHaveLength(1);
   });
 });

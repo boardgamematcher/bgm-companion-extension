@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadPatterns();
   await loadNotifSettings();
   await loadDisplaySettings();
+  await loadShopThemeSetting();
   await loadGtinSetting();
   await loadLanguageSetting();
   setupTabs();
@@ -140,6 +141,18 @@ async function loadDisplaySettings() {
   });
 }
 
+async function loadShopThemeSetting() {
+  const sel = document.getElementById('shop-theme-mode');
+  if (!sel) return;
+  const { shopTheme = 'dark' } = await chrome.storage.local.get('shopTheme');
+  sel.value = shopTheme === 'follow-system' ? 'follow-system' : 'dark';
+  chrome.storage.onChanged?.addListener((changes, area) => {
+    if (area === 'local' && changes.shopTheme) {
+      sel.value = changes.shopTheme.newValue === 'follow-system' ? 'follow-system' : 'dark';
+    }
+  });
+}
+
 async function loadGtinSetting() {
   const toggle = document.getElementById('gtin-enrichment-toggle');
   if (!toggle) return;
@@ -179,6 +192,15 @@ function setupEventListeners() {
   document.getElementById('catalog-display-mode').addEventListener('change', (e) => {
     chrome.storage.local.set({ catalogDisplayMode: e.target.value });
   });
+
+  const shopThemeSel = document.getElementById('shop-theme-mode');
+  if (shopThemeSel) {
+    shopThemeSel.addEventListener('change', (e) => {
+      chrome.storage.local.set({
+        shopTheme: e.target.value === 'follow-system' ? 'follow-system' : 'dark',
+      });
+    });
+  }
 
   const gtinToggle = document.getElementById('gtin-enrichment-toggle');
   if (gtinToggle) {
