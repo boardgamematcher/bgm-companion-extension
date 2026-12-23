@@ -1,0 +1,326 @@
+// Background Fire-and-Forget Play Import Runner (BGM-1580).
+// Loaded in service-worker.js via importScripts and in Jest via CommonJS require().
+(function (root) {
+  const JOBS_STORAGE_KEY = 'bgmImportJobs';
+  const TAB_LOAD_TIMEOUT_MS = 20000;
+
+  const PLATFORM_CONFIGS = {
+    bga: {
+      id: 'bga',
+      name: 'Board Game Arena',
+      shortName: 'BGA',
+      hosts: ['boardgamearena.com'],
+      openUrl: 'https://boardgamearena.com/player',
+      loginUrl: 'https://en.boardgamearena.com/account',
+      contentScriptFiles: ['src/content/bga-scraper.js', 'src/content/play-import-bridge.js'],
+      authErrorCodes: ['NOT_LOGGED_IN_BGA'],
+    },
+    yucata: {
+      id: 'yucata',
+      name: 'Yucata',
+      shortName: 'Yucata',
+      hosts: ['yucata.de'],
+      openUrl: 'https://www.yucata.de/en/GameHistory',
+      loginUrl: 'https://www.yucata.de/en',
+      contentScriptFiles: [
+        'src/lib/yucata-mapper.js',
+        'src/content/yucata-scraper.js',
+        'src/content/play-import-bridge.js',
+      ],
+      authErrorCodes: ['NOT_ON_YUCATA_HISTORY', 'NOT_LOGGED_IN_YUCATA'],
+    },
+    bgg: {
+      id: 'bgg',
+      name: 'BoardGameGeek',
+      shortName: 'BGG',
+      hosts: ['boardgamegeek.com'],
+      openUrl: 'https://boardgamegeek.com/',
+      loginUrl: 'https://boardgamegeek.com/login',
+      contentScriptFiles: ['src/content/bgg-scraper.js', 'src/content/play-import-bridge.js'],
+      authErrorCodes: ['NOT_LOGGED_IN_BGG'],
+    },
+    tabletopia: {
+      id: 'tabletopia',
+      name: 'Tabletopia',
+      shortName: 'Tabletopia',
+      hosts: ['tabletopia.com'],
+      openUrl: 'https://tabletopia.com/',
+      loginUrl: 'https://tabletopia.com/',
+      contentScriptFiles: [
+        'src/content/tabletopia-scraper.js',
+        'src/content/play-import-bridge.js',
+      ],
+      authErrorCodes: ['NOT_LOGGED_IN_TABLETOPIA'],
+    },
+    ludopedia: {
+      id: 'ludopedia',
+      name: 'Ludopedia',
+      shortName: 'Ludopedia',
+      hosts: ['ludopedia.com.br'],
+      openUrl: 'https://ludopedia.com.br/',
+      loginUrl: 'https://ludopedia.com.br/',
+      contentScriptFiles: ['src/content/ludopedia-scraper.js', 'src/content/play-import-bridge.js'],
+      authErrorCodes: ['NOT_LOGGED_IN_LUDOPEDIA'],
+    },
+  };
+
+  function hostMatches(urlString, hosts) {
+    if (!urlString || typeof urlString !== 'string') return false;
+    try {
+      const hostname = new URL(urlString).hostname.toLowerCase();
+      return hosts.some((h) => hostname === h || hostname.endsWith(`.${h}`));
+    } catch {
+      return false;
+    }
+  }
+
+  function extractImportedGames(response) {
+    const raw = response?.importedGames || response?.games || response?.posted || [];
+    if (!Array.isArray(raw)) return [];
+    const seen = new Set();
+    const out = [];
+    for (const item of raw) {
+      const id = item?.boardgame_id ?? item?.id ?? item?.bgg_id;
+      const name = item?.gameName || item?.name || '';
+      if (!name || seen.has(name.toLowerCase())) continue;
+      seen.add(name.toLowerCase());
+      out.push({
+        id: id || null,
+        name,
+        slug: item?.slug || '',
+        image: item?.image || item?.image_url || '',
+        user_rating: item?.user_rating ?? null,
+      });
+      if (out.length >= 5) break;
+    }
+    return out;
+  }
+
+  function createImportRunner({
+    tabsApi = typeof chrome !== 'undefined' ? chrome.tabs : null,
+    scriptingApi = typeof chrome !== 'undefined' ? chrome.scripting : null,
+    storageLocal = typeof chrome !== 'undefined' ? chrome.storage?.local : null,
+    tabLoadTimeoutMs = TAB_LOAD_TIMEOUT_MS,
+  } = {}) {
+    let jobsCache = {};
+    const runningPromises = new Map();
+
+    async function loadJobs() {
+      if (storageLocal && typeof storageLocal.get === 'function') {
+        try {
+          const data = await storageLocal.get(JOBS_STORAGE_KEY);
+          if (data && data[JOBS_STORAGE_KEY] && typeof data[JOBS_STORAGE_KEY] === 'object') {
+            jobsCache = { ...data[JOBS_STORAGE_KEY], ...jobsCache };
+          }
+        } catch {
+          // ignore storage read error
+        }
+      }
+      return { ...jobsCache };
+    }
+
+    async function patchJob(platformId, patch) {
+      const prev = jobsCache[platformId] || { status: 'idle' };
+      const next = { ...prev, ...patch, updatedAt: Date.now() };
+      jobsCache = { ...jobsCache, [platformId]: next };
+      if (storageLocal && typeof storageLocal.set === 'function') {
+        try {
+          await storageLocal.set({ [JOBS_STORAGE_KEY]: jobsCache });
+        } catch {
+          // ignore storage write error
+        }
+      }
+      return next;
+    }
+
+    function waitForTabComplete(tabId) {
+      return new Promise((resolve) => {
+        if (!tabsApi?.onUpdated?.addListener) {
+          resolve();
+          return;
+        }
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          tabsApi.onUpdated.removeListener(listener);
+          resolve();
+        };
+        const listener = (updatedId, info) => {
+          if (updatedId === tabId && info?.status === 'complete') {
+            finish();
+          }
+        };
+        const timer = setTimeout(finish, tabLoadTimeoutMs);
+        tabsApi.onUpdated.addListener(listener);
+      });
+    }
+
+    async function findOrCreateTab(cfg) {
+      if (tabsApi && typeof tabsApi.query === 'function') {
+        const tabs = await tabsApi.query({});
+        const match = (tabs || []).find((t) => hostMatches(t.url, cfg.hosts));
+        if (match && match.id != null) {
+          return { tabId: match.id, created: false };
+        }
+      }
+      if (!tabsApi || typeof tabsApi.create !== 'function') {
+        throw new Error('Tabs API unavailable');
+      }
+      const createdTab = await tabsApi.create({ url: cfg.openUrl, active: false });
+      await waitForTabComplete(createdTab.id);
+      return { tabId: createdTab.id, created: true };
+    }
+
+    async function executePlatformJob(platformId) {
+      const cfg = PLATFORM_CONFIGS[platformId];
+      if (!cfg) {
+        return patchJob(platformId, {
+          status: 'error',
+          errorCode: 'UNKNOWN_PLATFORM',
+          errorMessage: `Unknown platform: ${platformId}`,
+          needsLogin: false,
+        });
+      }
+
+      let tabId = null;
+      let created = false;
+      try {
+        const tabInfo = await findOrCreateTab(cfg);
+        tabId = tabInfo.tabId;
+        created = tabInfo.created;
+
+        if (scriptingApi && typeof scriptingApi.executeScript === 'function') {
+          await scriptingApi.executeScript({
+            target: { tabId },
+            files: cfg.contentScriptFiles,
+          });
+        }
+
+        const res = await tabsApi.sendMessage(tabId, {
+          action: 'runPlatformImport',
+          platform: platformId,
+          mode: 'plays',
+        });
+
+        if (!res || res.success === false || res.error || res.code) {
+          const code = res?.code || 'IMPORT_FAILED';
+          const needsLogin =
+            cfg.authErrorCodes.includes(code) ||
+            /login|session|sign\s*in|auth/i.test(String(res?.error || code));
+          return await patchJob(platformId, {
+            status: 'error',
+            errorCode: code,
+            errorMessage: res?.error || code,
+            needsLogin,
+          });
+        }
+
+        const imported = Number(res.imported ?? res.posted?.length ?? 0);
+        const duplicates = Number(res.duplicates ?? 0);
+        const skipped = Number(res.skipped ?? 0);
+        const importedGames = extractImportedGames(res);
+
+        return await patchJob(platformId, {
+          status: 'done',
+          current: imported + duplicates,
+          total: imported + duplicates,
+          imported,
+          duplicates,
+          skipped,
+          importedGames,
+          lastSyncAt: Date.now(),
+          errorCode: null,
+          errorMessage: null,
+          needsLogin: false,
+        });
+      } catch (err) {
+        return await patchJob(platformId, {
+          status: 'error',
+          errorCode: 'IMPORT_FAILED',
+          errorMessage: err?.message || 'Import failed',
+          needsLogin: false,
+        });
+      } finally {
+        if (created && tabId != null && tabsApi && typeof tabsApi.remove === 'function') {
+          try {
+            await tabsApi.remove(tabId);
+          } catch {
+            // ignore if tab was already closed
+          }
+        }
+      }
+    }
+
+    async function startImport(platformId) {
+      if (!PLATFORM_CONFIGS[platformId]) {
+        return { accepted: false, error: 'UNKNOWN_PLATFORM' };
+      }
+      if (runningPromises.has(platformId)) {
+        return { accepted: true, status: 'running', alreadyRunning: true };
+      }
+
+      await patchJob(platformId, {
+        status: 'running',
+        current: 0,
+        total: 0,
+        errorCode: null,
+        errorMessage: null,
+        needsLogin: false,
+      });
+
+      const jobPromise = executePlatformJob(platformId).finally(() => {
+        runningPromises.delete(platformId);
+      });
+      runningPromises.set(platformId, jobPromise);
+
+      return { accepted: true, status: 'running', jobPromise };
+    }
+
+    async function startSyncAll(platformIds = ['bga', 'yucata', 'bgg']) {
+      const valid = (Array.isArray(platformIds) ? platformIds : []).filter((id) =>
+        Boolean(PLATFORM_CONFIGS[id])
+      );
+      const batchPromise = (async () => {
+        for (const id of valid) {
+          const started = await startImport(id);
+          if (started.jobPromise) {
+            await started.jobPromise;
+          }
+        }
+      })();
+      return { accepted: true, platforms: valid, batchPromise };
+    }
+
+    async function handleProgress({ platform, current, total } = {}) {
+      if (!platform || !PLATFORM_CONFIGS[platform]) return;
+      await patchJob(platform, {
+        status: 'running',
+        current: Number(current || 0),
+        total: Number(total || 0),
+      });
+    }
+
+    return {
+      PLATFORM_CONFIGS,
+      JOBS_STORAGE_KEY,
+      getJobs: loadJobs,
+      startImport,
+      startSyncAll,
+      handleProgress,
+    };
+  }
+
+  root.createImportRunner = createImportRunner;
+  root.BGM_IMPORT_PLATFORMS = PLATFORM_CONFIGS;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+      createImportRunner,
+      PLATFORM_CONFIGS,
+      JOBS_STORAGE_KEY,
+      hostMatches,
+      extractImportedGames,
+    };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : self);

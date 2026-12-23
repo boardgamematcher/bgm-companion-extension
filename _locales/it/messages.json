@@ -1650,5 +1650,103 @@
   },
   "popupPlayersSendCta": {
     "message": "Invia"
+  },
+  "popupImportStartError": {
+    "message": "Impossibile avviare l’importazione in background"
+  },
+  "popupImportStartedToast": {
+    "message": "Sincronizzazione avviata in background — puoi chiudere questo popup"
+  },
+  "popupImportNeverSynced": {
+    "message": "Non ancora sincronizzato"
+  },
+  "popupImportRunningProgress": {
+    "message": "Sincronizzazione in background… $current$/$total$",
+    "placeholders": {
+      "current": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "popupImportRunning": {
+    "message": "Sincronizzazione in background…"
+  },
+  "popupImportSessionExpired": {
+    "message": "Sessione $platform$ scaduta",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportFailed": {
+    "message": "Sincronizzazione non riuscita"
+  },
+  "popupImportDoneCount": {
+    "message": "$count$ nuove partite importate",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportUpToDate": {
+    "message": "Aggiornato"
+  },
+  "popupImportDoneEmpty": {
+    "message": "Sincronizzato · nessuna nuova partita"
+  },
+  "popupImportRunningShort": {
+    "message": "In corso…"
+  },
+  "popupImportRetryCta": {
+    "message": "Riprova"
+  },
+  "popupImportCta": {
+    "message": "Importa"
+  },
+  "popupImportOpenPlatform": {
+    "message": "Apri $platform$ ↗",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportRateRecentTitle": {
+    "message": "Valuta i nuovi giochi importati"
+  },
+  "popupImportNoticeTitle": {
+    "message": "Come funziona l’importazione in background?"
+  },
+  "popupImportNoticeBody": {
+    "message": "Companion apre brevemente una scheda inattiva sulla piattaforma usando la tua sessione del browser, importa le partite su BGM e chiude automaticamente la scheda. Puoi chiudere questo popup in qualsiasi momento."
+  },
+  "popupImportPlatformsLabel": {
+    "message": "Piattaforme di gioco"
+  },
+  "popupImportHideOthers": {
+    "message": "Nascondi altre piattaforme"
+  },
+  "popupImportShowOthers": {
+    "message": "Altre piattaforme (Tabletopia, Ludopedia)"
+  },
+  "popupImportSyncingAll": {
+    "message": "Sincronizzazione in corso…"
+  },
+  "popupImportSyncAllCta": {
+    "message": "Sincronizza tutto in background"
+  },
+  "popupImportMyBgmPlays": {
+    "message": "Vedi le mie partite su BoardGameMatcher ↗"
+  },
+  "overlayHintPlayers": {
+    "message": "Trova giocatori BGM per questo gioco"
+  },
+  "overlayHintPlayableOn": {
+    "message": "Giocabile online"
   }
 }

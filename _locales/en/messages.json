@@ -1867,5 +1867,103 @@
   },
   "popupPlayersSendCta": {
     "message": "Send"
+  },
+  "popupImportStartError": {
+    "message": "Could not start background import"
+  },
+  "popupImportStartedToast": {
+    "message": "Sync started in the background — you can close this popup"
+  },
+  "popupImportNeverSynced": {
+    "message": "Not synced yet"
+  },
+  "popupImportRunningProgress": {
+    "message": "Syncing in background… $current$/$total$",
+    "placeholders": {
+      "current": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "popupImportRunning": {
+    "message": "Syncing in background…"
+  },
+  "popupImportSessionExpired": {
+    "message": "$platform$ session expired",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportFailed": {
+    "message": "Sync failed"
+  },
+  "popupImportDoneCount": {
+    "message": "$count$ new plays imported",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportUpToDate": {
+    "message": "Up to date"
+  },
+  "popupImportDoneEmpty": {
+    "message": "Synced · no new plays"
+  },
+  "popupImportRunningShort": {
+    "message": "Syncing…"
+  },
+  "popupImportRetryCta": {
+    "message": "Retry"
+  },
+  "popupImportCta": {
+    "message": "Import"
+  },
+  "popupImportOpenPlatform": {
+    "message": "Open $platform$ ↗",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportRateRecentTitle": {
+    "message": "Rate your newly imported games"
+  },
+  "popupImportNoticeTitle": {
+    "message": "How background sync works"
+  },
+  "popupImportNoticeBody": {
+    "message": "Companion briefly opens an inactive tab on the platform using your existing browser session, imports your play history to BGM, and closes the tab automatically. You can close this popup at any time."
+  },
+  "popupImportPlatformsLabel": {
+    "message": "Play platforms"
+  },
+  "popupImportHideOthers": {
+    "message": "Hide other platforms"
+  },
+  "popupImportShowOthers": {
+    "message": "Other platforms (Tabletopia, Ludopedia)"
+  },
+  "popupImportSyncingAll": {
+    "message": "Syncing in background…"
+  },
+  "popupImportSyncAllCta": {
+    "message": "Sync all in background"
+  },
+  "popupImportMyBgmPlays": {
+    "message": "View my plays on BoardGameMatcher ↗"
+  },
+  "overlayHintPlayers": {
+    "message": "Find BGM players for this game"
+  },
+  "overlayHintPlayableOn": {
+    "message": "Playable online"
   }
 }

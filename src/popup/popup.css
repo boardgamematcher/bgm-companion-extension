@@ -3177,3 +3177,161 @@ a:focus-visible,
 .pl-composer-input {
   flex: 1;
 }
+
+/* ── Panel 4: Fire-and-forget Import (Direction A, BGM-1580) ── */
+.import-panel {
+  display: flex;
+  flex-direction: column;
+  margin: -12px -12px 12px;
+  border-bottom: 1px solid var(--bgm-border);
+}
+
+.imp-notice {
+  border-bottom: 1px solid var(--bgm-border);
+  background: var(--bgm-bg-surface);
+}
+
+.imp-notice-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 13px;
+  border: none;
+  background: transparent;
+  color: var(--bgm-text-secondary);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+
+.imp-notice-toggle:hover {
+  color: var(--bgm-text-primary);
+}
+
+.imp-notice-body {
+  margin: 0;
+  padding: 0 13px 10px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--bgm-text-muted);
+}
+
+.imp-row {
+  padding: 10px 13px;
+  border-bottom: 1px solid var(--bgm-border);
+}
+
+.imp-row-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.imp-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.imp-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--bgm-text-primary);
+}
+
+.imp-status {
+  font-size: 11px;
+  color: var(--bgm-text-muted);
+  margin-top: 2px;
+}
+
+.imp-status--done {
+  color: var(--bgm-green);
+}
+
+.imp-status--error {
+  color: var(--bgm-red);
+}
+
+.imp-cta {
+  flex-shrink: 0;
+}
+
+.imp-cta:disabled,
+.imp-sync-all-btn:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.imp-bar-track {
+  height: 3px;
+  margin-top: 8px;
+  border-radius: var(--bgm-radius-pill);
+  background: var(--bgm-bg-elevated);
+  overflow: hidden;
+}
+
+.imp-bar-fill {
+  height: 100%;
+  background: var(--bgm-amber);
+  transition: width 0.3s var(--bgm-ease);
+}
+
+.imp-err-actions {
+  margin-top: 6px;
+}
+
+.imp-more-toggle {
+  border: none;
+  background: transparent;
+  padding: 8px 13px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--bgm-text-muted);
+  cursor: pointer;
+  border-bottom: 1px solid var(--bgm-border);
+}
+
+.imp-more-toggle:hover {
+  color: var(--bgm-amber);
+}
+
+.imp-sync-all-wrap {
+  padding: 10px 13px;
+}
+
+.imp-sync-all-btn {
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+
+.imp-rate-strip {
+  border-top: 1px solid var(--bgm-border);
+}
+
+.imp-rate-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 13px;
+  border-bottom: 1px solid var(--bgm-border);
+}
+
+.imp-rate-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bgm-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.imp-diary-link {
+  border-top: 1px solid var(--bgm-border);
+}

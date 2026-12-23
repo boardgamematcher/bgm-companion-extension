@@ -1650,5 +1650,103 @@
   },
   "popupPlayersSendCta": {
     "message": "Envoyer"
+  },
+  "popupImportStartError": {
+    "message": "Impossible de lancer l’import en arrière-plan"
+  },
+  "popupImportStartedToast": {
+    "message": "Synchronisation lancée en arrière-plan — vous pouvez fermer ce popup"
+  },
+  "popupImportNeverSynced": {
+    "message": "Jamais synchronisé"
+  },
+  "popupImportRunningProgress": {
+    "message": "Synchronisation en arrière-plan… $current$/$total$",
+    "placeholders": {
+      "current": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "popupImportRunning": {
+    "message": "Synchronisation en arrière-plan…"
+  },
+  "popupImportSessionExpired": {
+    "message": "Session $platform$ expirée",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportFailed": {
+    "message": "Échec de la synchronisation"
+  },
+  "popupImportDoneCount": {
+    "message": "$count$ nouvelles parties importées",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportUpToDate": {
+    "message": "À jour"
+  },
+  "popupImportDoneEmpty": {
+    "message": "Synchronisé · aucune nouvelle partie"
+  },
+  "popupImportRunningShort": {
+    "message": "En cours…"
+  },
+  "popupImportRetryCta": {
+    "message": "Réessayer"
+  },
+  "popupImportCta": {
+    "message": "Importer"
+  },
+  "popupImportOpenPlatform": {
+    "message": "Ouvrir $platform$ ↗",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportRateRecentTitle": {
+    "message": "Noter vos nouveaux jeux importés"
+  },
+  "popupImportNoticeTitle": {
+    "message": "Comment fonctionne l’import en arrière-plan ?"
+  },
+  "popupImportNoticeBody": {
+    "message": "Companion ouvre brièvement un onglet inactif sur la plateforme avec votre session navigateur, importe vos parties sur BGM, puis referme l’onglet automatiquement. Vous pouvez fermer ce popup à tout moment."
+  },
+  "popupImportPlatformsLabel": {
+    "message": "Plateformes de jeu"
+  },
+  "popupImportHideOthers": {
+    "message": "Masquer les autres plateformes"
+  },
+  "popupImportShowOthers": {
+    "message": "Autres plateformes (Tabletopia, Ludopedia)"
+  },
+  "popupImportSyncingAll": {
+    "message": "Synchronisation en arrière-plan…"
+  },
+  "popupImportSyncAllCta": {
+    "message": "Tout synchroniser en arrière-plan"
+  },
+  "popupImportMyBgmPlays": {
+    "message": "Voir mes parties sur BoardGameMatcher ↗"
+  },
+  "overlayHintPlayers": {
+    "message": "Trouver des joueurs BGM sur ce jeu"
+  },
+  "overlayHintPlayableOn": {
+    "message": "Jouable en ligne"
   }
 }
