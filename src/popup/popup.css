@@ -1502,6 +1502,7 @@ a:focus-visible,
   font-size: 11px;
   color: var(--text-muted);
   text-decoration: none;
+  cursor: pointer;
   transition: color var(--transition-fast);
 }
 
@@ -1787,6 +1788,9 @@ a:focus-visible,
 }
 
 .dash-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 5px 10px;
   border-radius: var(--radius-pill);
   background: var(--bg-elevated);
@@ -1796,7 +1800,12 @@ a:focus-visible,
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
+  cursor: pointer;
   transition: all var(--transition-fast);
+}
+
+.dash-link svg {
+  flex-shrink: 0;
 }
 
 .dash-link:hover {

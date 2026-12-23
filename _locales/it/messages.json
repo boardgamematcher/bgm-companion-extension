@@ -793,18 +793,22 @@
     "description": "Label above the quick-link buttons on the dashboard tab."
   },
   "dashLinkHome": {
-    "message": "🏠 Home",
+    "message": "Home",
     "description": "Quick link to BGM homepage."
   },
+  "dashLinkPlays": {
+    "message": "Partite",
+    "description": "Quick link to user's play journal."
+  },
   "dashLinkCollections": {
-    "message": "📚 Collezioni",
+    "message": "Collezioni",
     "description": "Quick link to user's collections page."
   },
   "dashLinkWantToPlay": {
-    "message": "🎯 Voglio giocare"
+    "message": "Voglio giocare"
   },
   "dashLinkWishlist": {
-    "message": "⭐ Lista dei desideri",
+    "message": "Lista dei desideri",
     "description": "Quick link to user's wishlist."
   },
   "dashMsgNone": {
