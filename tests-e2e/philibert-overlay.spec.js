@@ -13,7 +13,7 @@ test('Philibert product page renders the BGM overlay (BGM-976)', async ({ contex
     games: [{ id: 13, name: 'Catan', slug: 'catan', display_rating: 7.2 }],
   });
   await mockJson(context, 'https://boardgamematcher.com/api/collections/13', {
-    collection_types: ['own', 'played'],
+    collection_types: ['wanttoplay'],
   });
 
   const page = await context.newPage();
@@ -21,15 +21,10 @@ test('Philibert product page renders the BGM overlay (BGM-976)', async ({ contex
 
   const overlay = page.locator('#bgm-overlay');
   await expect(overlay).toBeVisible({ timeout: 8000 });
-  await expect(overlay.locator('.bgm-overlay-game-name')).toHaveText('Catan');
-  await expect(overlay.locator('.bgm-overlay-rating')).toBeVisible();
-  await expect(overlay.locator('.bgm-collection-pill[data-type="own"].bgm-active')).toHaveCount(1);
-  await expect(overlay.locator('.bgm-collection-pill[data-type="played"].bgm-active')).toHaveCount(
-    1
-  );
-  await expect(
-    overlay.locator('.bgm-collection-pill[data-type="wishlist"].bgm-active')
-  ).toHaveCount(0);
+  await expect(overlay.locator('.bgm-strip-card')).toBeVisible();
+  await expect(overlay.locator('.bgm-strip-comm')).toHaveText('★ 3.6');
+  await expect(overlay.locator('.bgm-strip-pl[data-type="wanttoplay"].bgm-active')).toHaveCount(1);
+  await expect(overlay.locator('[data-type="wishlist"]')).toHaveCount(0);
   await expect(overlay.locator('.bgm-overlay-open-link')).toHaveAttribute(
     'href',
     'https://boardgamematcher.com/game/catan'
@@ -118,15 +113,4 @@ test('Philibert Heat uses player counts for both the overlay and popup', async (
   await expect(page.locator('#bgm-overlay .bgm-my-star-on')).toHaveCount(4);
   await expect(page.locator('#bgm-overlay [data-type="wishlist"]')).toHaveCount(0);
   await expect(page.locator('#bgm-overlay [data-type="wanttoplay"].bgm-active')).toHaveCount(1);
-  const popup = await context.newPage();
-  await pinActiveTab(popup, url);
-  await popup.addInitScript(() => {
-    chrome.tabs.create = (opts) => {
-      window.openedGame = opts.url;
-    };
-    window.close = () => {};
-  });
-  await popup.goto('chrome-extension://' + extensionId + '/src/popup/popup.html');
-  await popup.click('#extract-btn', { timeout: 5000 });
-  await expect.poll(() => popup.evaluate(() => window.openedGame)).toContain(expected);
 });

@@ -14,7 +14,7 @@ test('BGA game panel renders the BGM overlay', async ({ context }) => {
     games: [{ id: 42, name: 'Café', slug: 'cafe', display_rating: 7.5 }],
   });
   await mockJson(context, 'https://boardgamematcher.com/api/collections/42', {
-    collection_types: ['played'],
+    collection_types: ['wanttoplay'],
   });
 
   const page = await context.newPage();
@@ -22,11 +22,13 @@ test('BGA game panel renders the BGM overlay', async ({ context }) => {
 
   const overlay = page.locator('#bgm-overlay');
   await expect(overlay).toBeVisible({ timeout: 8000 });
-  await expect(overlay.locator('.bgm-overlay-game-name')).toHaveText('Café');
-  await expect(overlay.locator('.bgm-collection-pill[data-type="played"].bgm-active')).toHaveCount(
-    1
+  await expect(overlay.locator('.bgm-strip-card')).toBeVisible();
+  await expect(overlay.locator('.bgm-strip-comm')).toHaveText('★ 3.8');
+  await expect(overlay.locator('.bgm-strip-pl[data-type="wanttoplay"].bgm-active')).toHaveCount(1);
+  await expect(overlay.locator('.bgm-overlay-open-link')).toHaveAttribute(
+    'href',
+    'https://boardgamematcher.com/game/cafe'
   );
-  await expect(overlay.locator('.bgm-collection-pill[data-type="own"].bgm-active')).toHaveCount(0);
 });
 
 // ── Subdomain variant ─────────────────────────────────────────────────────────
@@ -49,7 +51,11 @@ test('en.boardgamearena.com gamepanel renders the BGM overlay', async ({ context
   await page.goto('https://en.boardgamearena.com/gamepanel?game=cafe');
 
   await expect(page.locator('#bgm-overlay')).toBeVisible({ timeout: 8000 });
-  await expect(page.locator('#bgm-overlay .bgm-overlay-game-name')).toHaveText('Café');
+  await expect(page.locator('#bgm-overlay .bgm-strip-card')).toBeVisible();
+  await expect(page.locator('#bgm-overlay .bgm-overlay-open-link')).toHaveAttribute(
+    'href',
+    'https://boardgamematcher.com/game/cafe'
+  );
 });
 
 // ── Title extraction fallbacks ────────────────────────────────────────────────
@@ -74,7 +80,11 @@ test('extracts title from document.title when game_name element and og:title are
   await page.goto('https://boardgamearena.com/gamepanel?game=terraformingmars');
 
   await expect(page.locator('#bgm-overlay')).toBeVisible({ timeout: 8000 });
-  await expect(page.locator('#bgm-overlay .bgm-overlay-game-name')).toHaveText('Terraforming Mars');
+  await expect(page.locator('#bgm-overlay .bgm-strip-card')).toBeVisible();
+  await expect(page.locator('#bgm-overlay .bgm-overlay-open-link')).toHaveAttribute(
+    'href',
+    'https://boardgamematcher.com/game/terraforming-mars'
+  );
 });
 
 // ── Guard: non-gamepanel pages ────────────────────────────────────────────────
