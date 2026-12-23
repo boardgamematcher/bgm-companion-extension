@@ -83,14 +83,15 @@ test('Direction A popup navigates across all 4 pillar tabs + Settings & Account 
   await expect(popup.locator('#import-panel')).toBeVisible();
   await expect(popup.locator('.ext-strips')).toBeHidden();
 
-  // Panel 5: Settings & Panel 6: Account + bottom-nav closes overlay
+  // Panel 5: Settings & Panel 6: Account
   await popup.click('#settings-btn');
   await expect(popup.locator('#view-settings')).toBeVisible();
-  await popup.click('#bn-dashboard');
+  await popup.click('#settings-back-btn');
   await expect(popup.locator('#view-settings')).toBeHidden();
-  await expect(popup.locator('#tab-dashboard')).toHaveClass(/active/);
 
   await popup.click('#user-avatar');
   await expect(popup.locator('#view-account')).toBeVisible();
   await expect(popup.locator('#account-display-name')).toHaveText('Julien');
+  await popup.click('#account-back-btn');
+  await expect(popup.locator('#view-account')).toBeHidden();
 });
