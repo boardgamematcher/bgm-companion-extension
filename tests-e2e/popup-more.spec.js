@@ -11,41 +11,45 @@ test.beforeEach(async ({ context }) => {
   await mockJson(context, 'https://boardgamematcher.com/api/me', {}, 401);
 });
 
-async function openMoreTab(context, extensionId) {
+async function openSettingsView(context, extensionId) {
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/src/popup/popup.html`);
-  await popup.click('#bn-more');
-  await expect(popup.locator('#tab-more')).toBeVisible({ timeout: 5000 });
+  await popup.click('#settings-btn');
+  await expect(popup.locator('#view-settings')).toBeVisible({ timeout: 5000 });
   return popup;
 }
 
 test('all main sections and links render', async ({ context, extensionId }) => {
-  const popup = await openMoreTab(context, extensionId);
+  const popup = await openSettingsView(context, extensionId);
 
-  // "Get More Out of BGM" section
-  await expect(popup.locator('#more-import-plays-btn')).toBeVisible();
+  // Theme & toggle controls
+  await expect(popup.locator('#setting-theme-dark')).toBeVisible();
+  await expect(popup.locator('#setting-theme-light')).toBeVisible();
+  await expect(popup.locator('#setting-toggle-overlays')).toBeVisible();
+  await expect(popup.locator('#setting-toggle-notifs')).toBeVisible();
 
   // "Help" section links
-  await expect(popup.locator('#more-feedback-btn')).toBeVisible();
-  await expect(popup.locator('#settings-more-btn')).toBeVisible();
-  await expect(popup.locator('#more-privacy-btn')).toBeVisible();
+  await expect(
+    popup.locator('#view-settings a[href*="boardgamematcher.com/contact"]')
+  ).toBeVisible();
+  await expect(popup.locator('#view-settings a[href*="PRIVACY.md"]')).toBeVisible();
 });
 
 test('version number matches manifest.json', async ({ context, extensionId }) => {
-  const popup = await openMoreTab(context, extensionId);
+  const popup = await openSettingsView(context, extensionId);
 
-  const versionEl = popup.locator('#more-version');
+  const versionEl = popup.locator('#settings-version');
   await expect(versionEl).toBeVisible();
-  await expect(versionEl).toContainText(`BGM Companion v${manifest.version}`);
+  await expect(versionEl).toHaveText(`v${manifest.version}`);
 });
 
-test('settings button opens options page', async ({ context, extensionId }) => {
-  const popup = await openMoreTab(context, extensionId);
+test('theme toggle and back button return to main tabs', async ({ context, extensionId }) => {
+  const popup = await openSettingsView(context, extensionId);
 
-  const [newPage] = await Promise.all([
-    context.waitForEvent('page'),
-    popup.locator('#settings-more-btn').click(),
-  ]);
-  await newPage.waitForLoadState('domcontentloaded');
-  expect(newPage.url()).toContain('options.html');
+  await popup.click('#setting-theme-light');
+  await expect(popup.locator('body')).toHaveClass(/light/);
+
+  await popup.click('#settings-back-btn');
+  await expect(popup.locator('#view-settings')).toBeHidden();
+  await expect(popup.locator('#bottom-nav')).toBeVisible();
 });

@@ -119,10 +119,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     }),
   ]);
 
-  if (popupState.getUser()) {
-    switchTab('discover');
-  } else {
-    switchTab('dashboard');
+  const { siteContext } = popupState.getState();
+  if (siteContext === 'neutral') {
+    if (popupState.getUser()) {
+      switchTab('discover');
+    } else {
+      switchTab('dashboard');
+    }
   }
 
   await gameQuickSearch.applyPendingPopupSearch();
