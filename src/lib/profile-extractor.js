@@ -278,27 +278,33 @@
     ];
   }
 
+  function collectSingleProductJsonLd(rootDoc) {
+    if (!rootDoc || typeof rootDoc.querySelectorAll !== 'function') return null;
+    const products = [];
+    for (const el of rootDoc.querySelectorAll('script[type="application/ld+json"]')) {
+      try {
+        const nodes = collectJsonLdNodes(JSON.parse(el.textContent));
+        for (const item of nodes) {
+          const types = Array.isArray(item?.['@type']) ? item['@type'] : [item?.['@type']];
+          if (types.includes('Product')) products.push(item);
+        }
+      } catch {
+        // skip malformed JSON-LD
+      }
+    }
+    return products.length === 1 ? products[0] : null;
+  }
+
   function extractGtinFromDoc(rootDoc, url) {
     const found = new Set();
     if (rootDoc && typeof rootDoc.querySelectorAll === 'function') {
-      const products = [];
-      for (const el of rootDoc.querySelectorAll('script[type="application/ld+json"]')) {
-        try {
-          const nodes = collectJsonLdNodes(JSON.parse(el.textContent));
-          for (const item of nodes) {
-            const types = Array.isArray(item?.['@type']) ? item['@type'] : [item?.['@type']];
-            if (types.includes('Product')) products.push(item);
-          }
-        } catch {
-          // skip malformed JSON-LD
-        }
-      }
-      if (products.length === 1) {
+      const product = collectSingleProductJsonLd(rootDoc);
+      if (product) {
         for (const field of ['gtin14', 'gtin13', 'gtin12', 'gtin8', 'gtin']) {
-          const vals = Array.isArray(products[0][field])
-            ? products[0][field]
-            : products[0][field] != null
-              ? [products[0][field]]
+          const vals = Array.isArray(product[field])
+            ? product[field]
+            : product[field] != null
+              ? [product[field]]
               : [];
           for (const v of vals) {
             const code = normalizeGtin14(v);
@@ -319,6 +325,156 @@
     const urlCode = extractGtinFromUrl(url || rootDoc?.location?.href);
     if (urlCode) found.add(urlCode);
     return found.size === 1 ? [...found][0] : null;
+  }
+
+  const DESIGNER_LABEL_RE =
+    /^(?:auteur(?:\(?s?\)?)?|author(?:\(?s?\)?)?|designer(?:\(?s?\)?)?|cr[eé]ateur(?:\(?s?\)?)?|autor(?:en)?|autori|autores)\s*:?$/i;
+  const PLAYERS_LABEL_RE =
+    /^(?:nombre de joueurs?|joueurs?|players?|player count|spieler(?:anzahl)?|jugadores?|giocatori)\s*:?$/i;
+
+  function formatPersonNames(value) {
+    const items = Array.isArray(value) ? value : value != null ? [value] : [];
+    const names = [];
+    const seen = new Set();
+    for (const item of items) {
+      const raw = typeof item === 'string' ? item : item?.name;
+      const cleaned = typeof raw === 'string' ? raw.trim() : '';
+      if (cleaned && cleaned.length <= 120 && !seen.has(cleaned.toLowerCase())) {
+        seen.add(cleaned.toLowerCase());
+        names.push(cleaned);
+      }
+    }
+    return names.length ? names.join(', ') : null;
+  }
+
+  function extractSpecPairs(rootDoc) {
+    if (!rootDoc || typeof rootDoc.querySelectorAll !== 'function') return [];
+    const pairs = [];
+    for (const row of rootDoc.querySelectorAll('tr')) {
+      const labelEl = row.querySelector('th');
+      const valueEl = row.querySelector('td');
+      if (labelEl && valueEl) {
+        pairs.push([labelEl.textContent.trim(), valueEl.textContent.trim()]);
+      }
+    }
+    for (const dt of rootDoc.querySelectorAll('dt')) {
+      const dd = dt.nextElementSibling;
+      if (dd && dd.tagName === 'DD') {
+        pairs.push([dt.textContent.trim(), dd.textContent.trim()]);
+      }
+    }
+    for (const li of rootDoc.querySelectorAll('.product-features li, .data-sheet li')) {
+      const labelEl = li.querySelector('.name, strong, span:first-child');
+      const valueEl = li.querySelector('.value, span:last-child');
+      if (labelEl && valueEl && labelEl !== valueEl) {
+        pairs.push([labelEl.textContent.trim(), valueEl.textContent.trim()]);
+      }
+    }
+    return pairs;
+  }
+
+  function extractDesignerFromDoc(rootDoc) {
+    if (!rootDoc) return null;
+    const product = collectSingleProductJsonLd(rootDoc);
+    if (product) {
+      const fromAuthor = formatPersonNames(product.author || product.creator);
+      if (fromAuthor) return fromAuthor;
+      if (Array.isArray(product.additionalProperty)) {
+        for (const prop of product.additionalProperty) {
+          if (typeof prop?.name === 'string' && DESIGNER_LABEL_RE.test(prop.name.trim())) {
+            const val = formatPersonNames(prop.value);
+            if (val) return val;
+          }
+        }
+      }
+    }
+
+    if (typeof rootDoc.querySelectorAll === 'function') {
+      const microValues = [];
+      for (const el of rootDoc.querySelectorAll('[itemprop="author"], [itemprop="creator"]')) {
+        if (el.closest?.('[itemprop="review"], [itemtype*="/Review"]')) continue;
+        const raw = el.getAttribute?.('content') || el.textContent;
+        if (raw && raw.trim()) microValues.push(raw.trim());
+      }
+      const fromMicro = formatPersonNames(microValues);
+      if (fromMicro) return fromMicro;
+    }
+
+    for (const [label, value] of extractSpecPairs(rootDoc)) {
+      if (DESIGNER_LABEL_RE.test(label) && value && value.length <= 120) {
+        return value;
+      }
+    }
+    return null;
+  }
+
+  function parsePlayerRangeText(raw) {
+    if (typeof raw !== 'string') return null;
+    const rangeMatch = raw.trim().match(/(\d+)\s*(?:à|to|[-–—]|bis)\s*(\d+)/i);
+    if (rangeMatch) {
+      const min = Number(rangeMatch[1]);
+      const max = Number(rangeMatch[2]);
+      if (min >= 1 && max >= min && max <= 99) return { min, max };
+      return null;
+    }
+    const singleMatch = raw
+      .trim()
+      .match(/^(\d+)\s*(?:joueurs?|players?|spieler|jugadores?|giocatori)?$/i);
+    if (singleMatch) {
+      const n = Number(singleMatch[1]);
+      if (n >= 1 && n <= 99) return { min: n, max: n };
+    }
+    return null;
+  }
+
+  function extractPlayerRangeFromDoc(rootDoc) {
+    if (!rootDoc) return null;
+    if (typeof rootDoc.querySelectorAll === 'function') {
+      for (const el of rootDoc.querySelectorAll('.product-top-features__item-label')) {
+        const text = el.textContent.trim();
+        if (/(?:joueurs?|players?)$/i.test(text)) {
+          const parsed = parsePlayerRangeText(text);
+          if (parsed) return parsed;
+        }
+      }
+    }
+
+    const product = collectSingleProductJsonLd(rootDoc);
+    if (product) {
+      const nop = product.numberOfPlayers;
+      if (nop && typeof nop === 'object') {
+        const min = Number(nop.minValue);
+        const max = Number(nop.maxValue);
+        if (
+          Number.isSafeInteger(min) &&
+          Number.isSafeInteger(max) &&
+          min >= 1 &&
+          max >= min &&
+          max <= 99
+        ) {
+          return { min, max };
+        }
+      } else if (typeof nop === 'string') {
+        const parsed = parsePlayerRangeText(nop);
+        if (parsed) return parsed;
+      }
+      if (Array.isArray(product.additionalProperty)) {
+        for (const prop of product.additionalProperty) {
+          if (typeof prop?.name === 'string' && PLAYERS_LABEL_RE.test(prop.name.trim())) {
+            const parsed = parsePlayerRangeText(String(prop.value ?? ''));
+            if (parsed) return parsed;
+          }
+        }
+      }
+    }
+
+    for (const [label, value] of extractSpecPairs(rootDoc)) {
+      if (PLAYERS_LABEL_RE.test(label)) {
+        const parsed = parsePlayerRangeText(value);
+        if (parsed) return parsed;
+      }
+    }
+    return null;
   }
 
   function extractJsonLdTitle(rootDoc, selector = 'script[type="application/ld+json"]') {
@@ -353,15 +509,8 @@
       return null;
     }
     const product = { name: philibertExpansionTitle(rootDoc, title) };
-    for (const el of rootDoc.querySelectorAll('.product-top-features__item-label')) {
-      const match = el.textContent
-        .trim()
-        .match(/^(\d+)\s*(?:à|to|[-–])\s*(\d+)\s+(?:joueurs?|players?)$/i);
-      if (match) {
-        product.playerRange = { min: Number(match[1]), max: Number(match[2]) };
-        break;
-      }
-    }
+    const playerRange = extractPlayerRangeFromDoc(rootDoc);
+    if (playerRange) product.playerRange = playerRange;
     return product;
   }
 
@@ -528,6 +677,9 @@
     normalizeGtin14,
     extractGtinFromUrl,
     extractGtinFromDoc,
+    collectSingleProductJsonLd,
+    extractDesignerFromDoc,
+    extractPlayerRangeFromDoc,
     extractJsonLdTitle,
     philibertProduct,
     walkPath,

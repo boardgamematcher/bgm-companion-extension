@@ -1254,5 +1254,17 @@
   },
   "tooltipDisplaySettings": {
     "message": "Anzeige-Einstellungen"
+  },
+  "optionsGtinTitle": {
+    "message": "Barcode-Katalog"
+  },
+  "optionsGtinSubtitle": {
+    "message": "Hilf mit, die Spielerkennung in Shops auf BoardGameMatcher zu verbessern, ohne deinen Browserverlauf zu teilen."
+  },
+  "optionsGtinLabel": {
+    "message": "Anonyme Barcode-Zuordnungen teilen"
+  },
+  "optionsGtinDesc": {
+    "message": "Wenn eine Shop-Seite ein Spiel mit hoher Sicherheit einem unbekannten EAN/GTIN-Barcode zuordnet, werden nur der Barcode, die Spiel-ID und die Shop-Domain gesendet (niemals Seiten-URLs oder dein Konto)."
   }
 }

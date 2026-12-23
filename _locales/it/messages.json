@@ -1254,5 +1254,17 @@
   },
   "tooltipDisplaySettings": {
     "message": "Impostazioni di visualizzazione"
+  },
+  "optionsGtinTitle": {
+    "message": "Catalogo codici a barre"
+  },
+  "optionsGtinSubtitle": {
+    "message": "Aiuta a migliorare il riconoscimento dei giochi nei negozi su BoardGameMatcher senza condividere la cronologia di navigazione."
+  },
+  "optionsGtinLabel": {
+    "message": "Condividi corrispondenze anonime di codici a barre"
+  },
+  "optionsGtinDesc": {
+    "message": "Quando una pagina del negozio associa con certezza un gioco a un codice EAN/GTIN sconosciuto, invia solo il codice a barre, l’ID del gioco e il dominio del negozio (mai l’URL della pagina o il tuo account)."
   }
 }

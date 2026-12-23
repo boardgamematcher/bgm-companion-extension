@@ -101,12 +101,24 @@ function extractTitleFromProfile(rootDoc, profile) {
 
 function extractBggIdFromDoc(rootDoc, profile) {
   const selector = profile?.product_overlay?.bgg_link_selector || profile?.bgg_id_selector;
-  if (!rootDoc || !selector) return null;
-  const el = rootDoc.querySelector(selector);
-  if (!el) return null;
-  const href = el.href || el.getAttribute?.('href') || '';
-  const match = href.match(/\/boardgame\/(\d+)/);
-  return match ? parseInt(match[1], 10) : null;
+  if (rootDoc && selector) {
+    const el = rootDoc.querySelector(selector);
+    if (el) {
+      const href = el.href || el.getAttribute?.('href') || '';
+      const match = href.match(/\/boardgame\/(\d+)/);
+      if (match) return parseInt(match[1], 10);
+    }
+  }
+  const product = getOverlayProfileExtractor()?.collectSingleProductJsonLd?.(rootDoc);
+  if (product) {
+    const sameAs = Array.isArray(product.sameAs) ? product.sameAs : [product.sameAs];
+    for (const link of sameAs) {
+      if (typeof link !== 'string') continue;
+      const m = link.match(/boardgamegeek\.com\/boardgame\/(\d+)/i);
+      if (m) return parseInt(m[1], 10);
+    }
+  }
+  return null;
 }
 
 function matchProfileByUrl(profiles, url) {
@@ -213,6 +225,7 @@ async function bgmGameOverlay() {
   let title = null;
   let bggId = null;
   let gtin = null;
+  let designer = null;
   let overlayCfg = null;
   let playerRange;
 
@@ -229,14 +242,19 @@ async function bgmGameOverlay() {
     if (!profile?.product_overlay) return;
     overlayCfg = profile.product_overlay;
     title = extractTitleFromProfile(document, profile);
-    if (hostname === 'philibertnet.com') {
-      const product = ProfileExtractor.philibertProduct(document, title);
+    const extractor = getOverlayProfileExtractor();
+    if (hostname === 'philibertnet.com' && extractor?.philibertProduct) {
+      const product = extractor.philibertProduct(document, title);
       if (!product) return;
       title = product.name;
-      playerRange = product.playerRange;
+      playerRange =
+        product.playerRange || extractor.extractPlayerRangeFromDoc?.(document) || undefined;
+    } else {
+      playerRange = extractor?.extractPlayerRangeFromDoc?.(document) || undefined;
     }
     bggId = extractBggIdFromDoc(document, profile);
-    gtin = getOverlayProfileExtractor()?.extractGtinFromDoc?.(document, location.href) || null;
+    gtin = extractor?.extractGtinFromDoc?.(document, location.href) || null;
+    designer = extractor?.extractDesignerFromDoc?.(document) || null;
     // Retail subtitles can identify an expansion. Never truncate them to a base game.
     if (title && !bggId) title = catalogSearchTitle(title, hostname);
   }
@@ -297,6 +315,7 @@ async function bgmGameOverlay() {
   try {
     const payload = { action: 'resolveGameOverlay', title };
     if (playerRange) payload.playerRange = playerRange;
+    if (designer) payload.designer = designer;
     if (gtin) payload.gtin = gtin;
     if (bggId != null) payload.bggId = bggId;
     else if (overlayCfg) payload.catalog = true;

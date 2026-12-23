@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadPatterns();
   await loadNotifSettings();
   await loadDisplaySettings();
+  await loadGtinSetting();
   await loadLanguageSetting();
   setupTabs();
   setupEventListeners();
@@ -139,6 +140,18 @@ async function loadDisplaySettings() {
   });
 }
 
+async function loadGtinSetting() {
+  const toggle = document.getElementById('gtin-enrichment-toggle');
+  if (!toggle) return;
+  const { gtinEnrichmentEnabled = true } = await chrome.storage.local.get('gtinEnrichmentEnabled');
+  toggle.checked = gtinEnrichmentEnabled !== false;
+  chrome.storage.onChanged?.addListener((changes, area) => {
+    if (area === 'local' && changes.gtinEnrichmentEnabled) {
+      toggle.checked = changes.gtinEnrichmentEnabled.newValue !== false;
+    }
+  });
+}
+
 async function loadNotifSettings() {
   const { newsNotifEnabled = true } = await chrome.storage.local.get('newsNotifEnabled');
   document.getElementById('notif-news').checked = newsNotifEnabled;
@@ -166,6 +179,13 @@ function setupEventListeners() {
   document.getElementById('catalog-display-mode').addEventListener('change', (e) => {
     chrome.storage.local.set({ catalogDisplayMode: e.target.value });
   });
+
+  const gtinToggle = document.getElementById('gtin-enrichment-toggle');
+  if (gtinToggle) {
+    gtinToggle.addEventListener('change', (e) => {
+      chrome.storage.local.set({ gtinEnrichmentEnabled: e.target.checked });
+    });
+  }
 
   const refreshBtn = document.getElementById('refresh-profiles-btn');
   const refreshStatus = document.getElementById('refresh-profiles-status');

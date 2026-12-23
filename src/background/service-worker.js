@@ -3,6 +3,7 @@
 importScripts(
   '../lib/bgm-client.js',
   '../lib/normalize.js',
+  '../lib/gtin-observer.js',
   '../lib/shop-title-matcher.js',
   './profile-repository.js',
   './notification-poller.js',
@@ -19,6 +20,7 @@ const notificationPoller = createNotificationPoller({ bgmClient: BgmClient });
 const overlayResolver = createOverlayResolver({
   bgmClient: BgmClient,
   storageSession: chrome.storage.session,
+  storageLocal: chrome.storage.local,
 });
 
 // Exposed on globalThis for Playwright E2E specs and scripts/open-test-browser.mjs
@@ -205,12 +207,23 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message.action === 'resolveGameOverlay') {
+    let shopDomain = null;
+    const rawSenderUrl = sender.tab?.url || sender.url;
+    if (typeof rawSenderUrl === 'string' && rawSenderUrl) {
+      try {
+        shopDomain = new URL(rawSenderUrl).hostname;
+      } catch {
+        shopDomain = null;
+      }
+    }
     overlayResolver
       .resolveOverlay({
         title: message.title,
         bggId: message.bggId,
         gtin: message.gtin,
         playerRange: message.playerRange,
+        designer: message.designer,
+        shopDomain,
         catalog: message.catalog === true,
         tabId: sender.tab?.id,
         coverSelector: message.coverSelector,

@@ -431,5 +431,29 @@ describe('BgmClient', () => {
       expect(writeCalls[3].opts.method).toBe('DELETE');
       expect(JSON.parse(writeCalls[6].opts.body)).toEqual({ preferred_language: 'fr' });
     });
+
+    test('submitGtinObservation sends anonymous POST with credentials omit and no CSRF', async () => {
+      const calls = [];
+      const client = createBgmClient({
+        defaultBaseUrl: 'https://boardgamematcher.com',
+        fetchImpl: async (url, opts) => {
+          calls.push({ url, opts });
+          return { ok: true, status: 202, json: async () => ({ status: 'staged' }) };
+        },
+      });
+
+      const res = await client.submitGtinObservation({
+        gtin14: '03770023051064',
+        bgg_id: 342942,
+        confidence_signal: 'direct_bgg_link',
+        shop_domain: 'ludiprix.fr',
+      });
+      expect(res.status).toBe(202);
+      expect(calls).toHaveLength(1);
+      expect(calls[0].url).toBe('https://boardgamematcher.com/api/gtins/observations');
+      expect(calls[0].opts.method).toBe('POST');
+      expect(calls[0].opts.credentials).toBe('omit');
+      expect(calls[0].opts.headers['X-CSRFToken']).toBeUndefined();
+    });
   });
 });
