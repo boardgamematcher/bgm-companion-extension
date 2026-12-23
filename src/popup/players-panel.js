@@ -78,6 +78,26 @@
     return items;
   }
 
+  const PLATFORM_NEWS_RE =
+    /\b(?:arrive\s+sur|arrives\s+on|now\s+on|now\s+available\s+on|disponible\s+sur|ist\s+jetzt\s+auf|llega\s+a|arriva\s+su)\b/i;
+
+  function isSocialNotification(n) {
+    if (!n) return false;
+    const type = String(n.type || '').toLowerCase();
+    if (type === 'news_published' || type === 'platform_arrival' || type === 'game_release') {
+      return false;
+    }
+    const url = String(n.url || '');
+    if (/^\/(?:news|digital-platforms)\b/i.test(url) || url.includes('digital_platforms=')) {
+      return false;
+    }
+    const text = `${n.title || ''} ${n.body || ''}`;
+    if (PLATFORM_NEWS_RE.test(text)) {
+      return false;
+    }
+    return true;
+  }
+
   function normalizeScorePercent(rawScore) {
     const num = Number(rawScore);
     if (!Number.isFinite(num) || num <= 0) return null;
@@ -949,6 +969,8 @@
           notifications = [];
         }
       }
+      // Keep Players -> Activity focused on social/player events (platform arrivals belong in Discover)
+      notifications = notifications.filter(isSocialNotification);
 
       // 3. Matches / Affinities
       matches = [];
