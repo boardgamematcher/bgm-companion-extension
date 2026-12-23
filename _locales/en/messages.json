@@ -1959,5 +1959,11 @@
   },
   "popupImportMyBgmPlays": {
     "message": "View my plays on BoardGameMatcher ↗"
+  },
+  "overlayHintPlayers": {
+    "message": "Find BGM players for this game"
+  },
+  "overlayHintPlayableOn": {
+    "message": "Playable online"
   }
 }

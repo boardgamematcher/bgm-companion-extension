@@ -1742,5 +1742,11 @@
   },
   "popupImportMyBgmPlays": {
     "message": "Vedi le mie partite su BoardGameMatcher ↗"
+  },
+  "overlayHintPlayers": {
+    "message": "Trova giocatori BGM per questo gioco"
+  },
+  "overlayHintPlayableOn": {
+    "message": "Giocabile online"
   }
 }

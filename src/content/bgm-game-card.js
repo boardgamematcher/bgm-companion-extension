@@ -226,6 +226,8 @@
     hasCover,
     showReviewLink,
     gameUrl,
+    hideWishlist = false,
+    contextHint = '',
   }) {
     const activeTypes = new Set(collectionTypes || []);
     const coverHtml = hasCover
@@ -252,11 +254,16 @@
         ${ratingHtml}
       `;
 
-    const pillsHtml = COLLECTION_PILLS.map(({ type, key, fallback }) => {
-      const activeCls = activeTypes.has(type) ? ` ${v.pillActiveClass}` : '';
-      const label = escapeHtml(tr(key, [], fallback));
-      return `<button type="button" class="${v.pillClass}${activeCls}" data-type="${type}">${label}</button>`;
-    }).join('');
+    const pillsList = hideWishlist
+      ? COLLECTION_PILLS.filter((p) => p.type !== 'wishlist')
+      : COLLECTION_PILLS;
+    const pillsHtml = pillsList
+      .map(({ type, key, fallback }) => {
+        const activeCls = activeTypes.has(type) ? ` ${v.pillActiveClass}` : '';
+        const label = escapeHtml(tr(key, [], fallback));
+        return `<button type="button" class="${v.pillClass}${activeCls}" data-type="${type}">${label}</button>`;
+      })
+      .join('');
 
     const myStarsHtml = [1, 2, 3, 4, 5]
       .map((n) => {
@@ -287,8 +294,13 @@
       `
       : '';
 
+    const contextHtml = contextHint
+      ? `<div class="bgm-overlay-context">${escapeHtml(contextHint)}</div>`
+      : '';
+
     const bodyInner = `
       ${infoHtml}
+      ${contextHtml}
       <div class="${v.pillsWrapClass}">${pillsHtml}</div>
       <div class="${v.myRatingWrapClass}">
         <span class="${v.myRatingLabelClass}">${escapeHtml(tr('cardYourRating', [], 'Your rating'))}</span>
@@ -416,6 +428,8 @@
       userRating = null,
       hasCover = false,
       showReviewLink = false,
+      hideWishlist = false,
+      contextHint = '',
       sendMessage,
     } = {}
   ) {
@@ -434,6 +448,8 @@
       hasCover: Boolean(hasCover),
       showReviewLink: Boolean(showReviewLink),
       gameUrl,
+      hideWishlist: Boolean(hideWishlist),
+      contextHint: typeof contextHint === 'string' ? contextHint : '',
     });
 
     bindOpenTabLinks(container, send);
