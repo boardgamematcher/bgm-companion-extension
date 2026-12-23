@@ -1965,5 +1965,8 @@
   },
   "overlayHintPlayableOn": {
     "message": "Playable online"
+  },
+  "cardViewOnBgm": {
+    "message": "View on BGM ↗"
   }
 }

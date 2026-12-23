@@ -20,6 +20,7 @@
             type="button"
             id="theme-toggle-btn"
             class="icon-btn"
+            style="display: none"
             data-i18n-title="popupThemeTooltip"
           >
             <span id="theme-icon" aria-hidden="true">
@@ -70,8 +71,13 @@
         </div>
       </header>
 
-      <!-- ── Unread messages banner ── -->
-      <a id="msg-banner" class="msg-banner" href="#" style="display: none">
+      <!-- ── Unread messages banner (superseded by Players tab badge in Direction A) ── -->
+      <a
+        id="msg-banner"
+        class="msg-banner msg-banner--legacy-hidden"
+        href="#"
+        style="display: none"
+      >
         <svg class="msg-banner-icon" viewBox="0 0 20 20" fill="currentColor">
           <path d="M2 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6l-4 3V4z" />
         </svg>
@@ -413,7 +419,7 @@
               </div>
             </div>
 
-            <div class="ext-strips">
+            <div class="ext-strips ext-strips--legacy-hidden">
               <!-- Strip 1: Play history (first, actionable on neutral tabs) -->
               <div class="ext-strip ext-play-strip" id="strip-play">
                 <div class="ext-play-top">

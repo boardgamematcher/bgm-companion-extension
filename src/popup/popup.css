@@ -19,17 +19,16 @@ body {
   font-size: 13px;
   color: var(--bgm-text-primary);
   background: var(--bgm-bg-base);
-  width: 440px;
-  min-height: 200px;
-  max-height: 600px;
+  width: 380px;
+  height: 600px;
   overflow: hidden;
 }
 
 .popup {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
-  max-height: 600px;
+  height: 600px;
+  background: var(--bgm-bg-base);
 }
 
 button:focus-visible,
@@ -41,13 +40,14 @@ a:focus-visible,
 
 /* ── Header ── */
 .header {
-  height: 48px;
-  padding: 0 14px;
+  height: 44px;
+  padding: 0 13px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--bgm-bg-surface);
+  background: var(--bgm-bg-page);
   border-bottom: 1px solid var(--bgm-border);
+  flex-shrink: 0;
 }
 
 .brand {
@@ -186,10 +186,23 @@ a:focus-visible,
 
 /* ── Main content area ── */
 .main {
-  padding: 16px 14px 10px;
+  padding: 0;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.msg-banner--legacy-hidden,
+.ext-strips--legacy-hidden,
+.ext-footer {
+  display: none !important;
+}
+
+#dash-logged-out,
+#extract-signin-card {
+  margin: 14px;
 }
 
 /* ── Context pill ── */
@@ -2904,7 +2917,6 @@ a:focus-visible,
 .players-panel {
   display: flex;
   flex-direction: column;
-  margin: -12px -12px 0;
 }
 
 .pl-tab-badge {
@@ -3182,8 +3194,6 @@ a:focus-visible,
 .import-panel {
   display: flex;
   flex-direction: column;
-  margin: -12px -12px 12px;
-  border-bottom: 1px solid var(--bgm-border);
 }
 
 .imp-notice {

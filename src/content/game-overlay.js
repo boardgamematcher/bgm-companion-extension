@@ -509,7 +509,7 @@ async function bgmGameOverlay() {
     return;
   }
 
-  const { game, collectionTypes, userRating, coverInjected, imageFetched } = gameData;
+  const { game, collectionTypes, userRating } = gameData;
   overlay.dataset.gameId = String(game.id);
   const loadingEl = overlayRoot.querySelector('.bgm-overlay-loading');
   const contentSlot = document.createElement('div');
@@ -517,12 +517,12 @@ async function bgmGameOverlay() {
   loadingEl.replaceWith(contentSlot);
 
   BgmGameCard.mount(contentSlot, {
-    variant: 'overlay',
+    variant: 'strip',
     game,
     collectionTypes,
     userRating,
-    hasCover: Boolean(coverInjected ?? imageFetched),
-    showReviewLink: true,
+    hasCover: false,
+    showReviewLink: false,
     hideWishlist: true,
     contextHint: buildContextHint(activeAdapter?.id || hostname, game),
   });

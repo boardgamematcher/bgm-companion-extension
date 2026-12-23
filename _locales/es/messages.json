@@ -1748,5 +1748,8 @@
   },
   "overlayHintPlayableOn": {
     "message": "Jugable en línea"
+  },
+  "cardViewOnBgm": {
+    "message": "Ver en BGM ↗"
   }
 }
