@@ -1650,5 +1650,97 @@
   },
   "popupPlayersSendCta": {
     "message": "Senden"
+  },
+  "popupImportStartError": {
+    "message": "Hintergrundimport konnte nicht gestartet werden"
+  },
+  "popupImportStartedToast": {
+    "message": "Synchronisation im Hintergrund gestartet — du kannst dieses Popup schließen"
+  },
+  "popupImportNeverSynced": {
+    "message": "Noch nicht synchronisiert"
+  },
+  "popupImportRunningProgress": {
+    "message": "Synchronisierung läuft… $current$/$total$",
+    "placeholders": {
+      "current": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "popupImportRunning": {
+    "message": "Synchronisierung im Hintergrund…"
+  },
+  "popupImportSessionExpired": {
+    "message": "$platform$-Sitzung abgelaufen",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportFailed": {
+    "message": "Synchronisierung fehlgeschlagen"
+  },
+  "popupImportDoneCount": {
+    "message": "$count$ neue Partien importiert",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportUpToDate": {
+    "message": "Aktuell"
+  },
+  "popupImportDoneEmpty": {
+    "message": "Synchronisiert · keine neuen Partien"
+  },
+  "popupImportRunningShort": {
+    "message": "Läuft…"
+  },
+  "popupImportRetryCta": {
+    "message": "Erneut versuchen"
+  },
+  "popupImportCta": {
+    "message": "Importieren"
+  },
+  "popupImportOpenPlatform": {
+    "message": "$platform$ öffnen ↗",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportRateRecentTitle": {
+    "message": "Bewerte deine neu importierten Spiele"
+  },
+  "popupImportNoticeTitle": {
+    "message": "Wie die Hintergrundsynchronisierung funktioniert"
+  },
+  "popupImportNoticeBody": {
+    "message": "Companion öffnet kurz einen inaktiven Tab auf der Plattform mit deiner bestehenden Sitzung, importiert deine Partien nach BGM und schließt den Tab automatisch. Du kannst dieses Popup jederzeit schließen."
+  },
+  "popupImportPlatformsLabel": {
+    "message": "Spielplattformen"
+  },
+  "popupImportHideOthers": {
+    "message": "Weitere Plattformen ausblenden"
+  },
+  "popupImportShowOthers": {
+    "message": "Weitere Plattformen (Tabletopia, Ludopedia)"
+  },
+  "popupImportSyncingAll": {
+    "message": "Synchronisierung läuft…"
+  },
+  "popupImportSyncAllCta": {
+    "message": "Alle im Hintergrund synchronisieren"
+  },
+  "popupImportMyBgmPlays": {
+    "message": "Meine Partien auf BoardGameMatcher ansehen ↗"
   }
 }

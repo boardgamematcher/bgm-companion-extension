@@ -1650,5 +1650,97 @@
   },
   "popupPlayersSendCta": {
     "message": "Enviar"
+  },
+  "popupImportStartError": {
+    "message": "No se pudo iniciar la importación en segundo plano"
+  },
+  "popupImportStartedToast": {
+    "message": "Sincronización iniciada en segundo plano — puedes cerrar esta ventana"
+  },
+  "popupImportNeverSynced": {
+    "message": "Aún sin sincronizar"
+  },
+  "popupImportRunningProgress": {
+    "message": "Sincronizando en segundo plano… $current$/$total$",
+    "placeholders": {
+      "current": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "popupImportRunning": {
+    "message": "Sincronizando en segundo plano…"
+  },
+  "popupImportSessionExpired": {
+    "message": "Sesión de $platform$ caducada",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportFailed": {
+    "message": "Error de sincronización"
+  },
+  "popupImportDoneCount": {
+    "message": "$count$ nuevas partidas importadas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportUpToDate": {
+    "message": "Al día"
+  },
+  "popupImportDoneEmpty": {
+    "message": "Sincronizado · sin nuevas partidas"
+  },
+  "popupImportRunningShort": {
+    "message": "En curso…"
+  },
+  "popupImportRetryCta": {
+    "message": "Reintentar"
+  },
+  "popupImportCta": {
+    "message": "Importar"
+  },
+  "popupImportOpenPlatform": {
+    "message": "Abrir $platform$ ↗",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportRateRecentTitle": {
+    "message": "Puntúa tus nuevos juegos importados"
+  },
+  "popupImportNoticeTitle": {
+    "message": "¿Cómo funciona la importación en segundo plano?"
+  },
+  "popupImportNoticeBody": {
+    "message": "Companion abre brevemente una pestaña inactiva en la plataforma con tu sesión del navegador, importa tus partidas a BGM y cierra la pestaña automáticamente. Puedes cerrar esta ventana en cualquier momento."
+  },
+  "popupImportPlatformsLabel": {
+    "message": "Plataformas de juego"
+  },
+  "popupImportHideOthers": {
+    "message": "Ocultar otras plataformas"
+  },
+  "popupImportShowOthers": {
+    "message": "Otras plataformas (Tabletopia, Ludopedia)"
+  },
+  "popupImportSyncingAll": {
+    "message": "Sincronizando en segundo plano…"
+  },
+  "popupImportSyncAllCta": {
+    "message": "Sincronizar todo en segundo plano"
+  },
+  "popupImportMyBgmPlays": {
+    "message": "Ver mis partidas en BoardGameMatcher ↗"
   }
 }
