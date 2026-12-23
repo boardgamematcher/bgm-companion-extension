@@ -176,7 +176,7 @@ Try a second supported shop (your choice):
 - [ ] `manifest.json` version = `package.json` version = **1.0.0**
 - [ ] `npm run cws:check` and `npm run manifest:check` and `npm run docs:sites:check` pass
 - [ ] `manifest.json` passes Chrome MV3 validator (`chrome://extensions` shows no warnings)
-- [ ] All 7 declared `permissions` (`activeTab`, `alarms`, `contextMenus`, `cookies`, `notifications`, `storage`, `scripting`) and 48 `host_permissions` are actually used (check manifest vs code)
+- [ ] All 7 declared `permissions` (`activeTab`, `alarms`, `contextMenus`, `cookies`, `notifications`, `storage`, `scripting`) and 96 `host_permissions` are actually used (check manifest vs code)
 - [ ] `PRIVACY.md` accurately reflects all data sent to BGM, permissions, and hosts; no third-party sharing
 - [ ] All 5 locales (`en`, `fr`, `de`, `es`, `it`) verified (`extName` ≤ 45 chars, `extDescription` ≤ 132 chars, key parity)
 - [ ] Bulk-extract flow (paginated shop): progress bar advances, cancel stops crawl
