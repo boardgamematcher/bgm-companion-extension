@@ -809,6 +809,10 @@
     "message": "Mes parties",
     "description": "Quick link to user's play journal."
   },
+  "dashLinkPlaysSub": {
+    "message": "Journal & historique BGA",
+    "description": "Subtitle under the featured Plays quick link."
+  },
   "dashLinkCollections": {
     "message": "Collections",
     "description": "Quick link to user's collections page."

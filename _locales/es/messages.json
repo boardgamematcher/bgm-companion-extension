@@ -800,6 +800,10 @@
     "message": "Partidas",
     "description": "Quick link to user's play journal."
   },
+  "dashLinkPlaysSub": {
+    "message": "Diario e historial de BGA",
+    "description": "Subtitle under the featured Plays quick link."
+  },
   "dashLinkCollections": {
     "message": "Colecciones",
     "description": "Quick link to user's collections page."
