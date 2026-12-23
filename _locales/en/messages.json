@@ -1294,7 +1294,7 @@
     "message": "Shop scanner"
   },
   "popupShopScannerIdleSub": {
-    "message": "Visit a supported shop to activate"
+    "message": "Active automatically on 68+ supported shops"
   },
   "popupPlayHistoryTitle": {
     "message": "Play history"
@@ -1488,5 +1488,49 @@
   },
   "optionsGtinDesc": {
     "message": "When a shop page links a game with high certainty to an unknown EAN/GTIN barcode, send only the barcode, game ID, and shop domain (never page URLs or your account)."
+  },
+  "popupPlayHistorySub": {
+    "message": "Open a platform to import plays into BGM"
+  },
+  "popupImportBgaShort": {
+    "message": "Import BGA ↗"
+  },
+  "popupShopBrowseLink": {
+    "message": "See list →"
+  },
+  "dashWelcomeTitle": {
+    "message": "Match games & players that fit you"
+  },
+  "dashWelcomeBody": {
+    "message": "Import plays from BGA, BGG & Yucata to sharpen recommendations and spot your wishlist on 68+ shops."
+  },
+  "dashWelcomePillImport": {
+    "message": "BGA · BGG · Yucata"
+  },
+  "dashWelcomePillShops": {
+    "message": "68+ shops"
+  },
+  "dashWelcomeShopsLink": {
+    "message": "68+ shops ↗"
+  },
+  "dashImportPlatformsLabel": {
+    "message": "Import plays from"
+  },
+  "dashImportTitle": {
+    "message": "Match games & players"
+  },
+  "dashImportSubEmpty": {
+    "message": "Import your plays to sharpen recommendations"
+  },
+  "dashImportSubSynced": {
+    "message": "$count$ plays imported · sync new plays",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashLinkPlaysChip": {
+    "message": "Journal ↗"
   }
 }

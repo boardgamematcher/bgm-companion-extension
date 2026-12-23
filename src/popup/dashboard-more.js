@@ -34,6 +34,7 @@
 
     let initialized = false;
     let unsubscribe = null;
+    let displayModeHintDismissed = true;
     const boundHandlers = [];
     const flashTimers = [];
 
@@ -126,22 +127,30 @@
       }
     }
 
+    function syncDisplayModeVisibility(siteContext) {
+      if (!doc) return;
+      const isShop = siteContext === 'shop';
+      const stripEl = doc.getElementById('strip-display-mode');
+      const hintEl = doc.getElementById('display-mode-hint');
+      if (stripEl) stripEl.style.display = isShop ? '' : 'none';
+      if (hintEl) hintEl.style.display = isShop && !displayModeHintDismissed ? '' : 'none';
+    }
+
     async function loadDisplayMode() {
       const data = await helpers.storageGet(storageLocal, [
         'catalogDisplayMode',
         'bgmDisplayModeHintDismissed',
       ]);
       const mode = data?.catalogDisplayMode === 'inline' ? 'inline' : 'badge';
+      displayModeHintDismissed = Boolean(data?.bgmDisplayModeHintDismissed);
       renderDisplayMode(mode);
-      const hintEl = doc?.getElementById('display-mode-hint');
-      if (hintEl) {
-        hintEl.style.display = data?.bgmDisplayModeHintDismissed ? 'none' : '';
-      }
+      syncDisplayModeVisibility(state?.getState?.()?.siteContext);
       return mode;
     }
 
     function setDisplayMode(mode) {
       const nextMode = mode === 'inline' ? 'inline' : 'badge';
+      displayModeHintDismissed = true;
       helpers.storageSet(storageLocal, {
         catalogDisplayMode: nextMode,
         bgmDisplayModeHintDismissed: true,
@@ -153,6 +162,7 @@
     }
 
     function dismissDisplayModeHint() {
+      displayModeHintDismissed = true;
       helpers.storageSet(storageLocal, { bgmDisplayModeHintDismissed: true });
       const hintEl = doc?.getElementById('display-mode-hint');
       if (hintEl) hintEl.style.display = 'none';
@@ -234,6 +244,24 @@
         const res = await bgmClient.request('/api/plays/summary');
         if (!res.ok) return;
         const { total_plays, win_rate } = await res.json();
+        const dashImportSub = doc.getElementById('dash-import-sub');
+        if (dashImportSub) {
+          if (total_plays > 0) {
+            dashImportSub.removeAttribute('data-i18n');
+            dashImportSub.textContent = t(
+              'dashImportSubSynced',
+              [String(total_plays)],
+              `${total_plays} plays imported · sync new plays`
+            );
+          } else {
+            dashImportSub.setAttribute('data-i18n', 'dashImportSubEmpty');
+            dashImportSub.textContent = t(
+              'dashImportSubEmpty',
+              [],
+              'Import your plays to sharpen recommendations'
+            );
+          }
+        }
         const statText = doc.getElementById('bgaStatText');
         const statsRow = doc.getElementById('bgaStatsRow');
         if (!statText || !statsRow) return;
@@ -509,17 +537,24 @@
       if (!doc || !next) return;
       const bnExtract = doc.getElementById('bn-extract');
       const stripPlay = doc.getElementById('strip-play');
+      const extractOpenBgaBtn = doc.getElementById('extract-open-bga-btn');
+      const extractChips = doc.getElementById('extract-platform-chips');
       const isPlay = playContexts.has(next.siteContext);
       const isCompatible = next.siteContext === 'shop' || isPlay;
 
       if (bnExtract) bnExtract.classList.toggle('compatible', isCompatible);
       if (stripPlay) stripPlay.classList.toggle('active', isPlay);
+      if (extractOpenBgaBtn) extractOpenBgaBtn.style.display = isPlay ? 'none' : '';
+      if (extractChips) extractChips.style.display = isPlay ? 'none' : '';
+      syncDisplayModeVisibility(next.siteContext);
 
       if (!prev || prev.siteContext !== next.siteContext) {
         if (next.siteContext === 'shop' || isPlay) {
           activeSwitchTab('extract');
         } else if (next.siteContext === 'bgg-game') {
           activeSwitchTab('games');
+        } else {
+          activeSwitchTab('dashboard');
         }
       }
     }
@@ -585,8 +620,16 @@
           });
         }
 
+        const companionShopsUrl = bgmClient?.bgmUrl
+          ? bgmClient.bgmUrl('/companion', 'shop-list')
+          : 'https://boardgamematcher.com/companion';
+        for (const shopLinkId of ['strip-shop-browse-link', 'dash-out-shops-link']) {
+          const shopLink = doc.getElementById(shopLinkId);
+          if (shopLink) shopLink.setAttribute('href', companionShopsUrl);
+        }
+
         for (const link of doc.querySelectorAll(
-          '.ext-footer-link, #more-suggest-site-btn, #more-feedback-btn, #bgaPlaysLink'
+          '.ext-footer-link, #more-suggest-site-btn, #more-feedback-btn, #bgaPlaysLink, #strip-shop-browse-link, #dash-out-shops-link, #dash-import-bga-btn, #extract-open-bga-btn, .platform-chip'
         )) {
           bind(link, 'click', (e) => {
             const href = e.currentTarget.getAttribute('href');

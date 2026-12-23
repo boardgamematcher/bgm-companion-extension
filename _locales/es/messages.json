@@ -1089,7 +1089,7 @@
     "message": "Escáner de tiendas"
   },
   "popupShopScannerIdleSub": {
-    "message": "Visita una tienda compatible para activarlo"
+    "message": "Activo automáticamente en 68+ tiendas compatibles"
   },
   "popupPlayHistoryTitle": {
     "message": "Historial de partidas"
@@ -1271,5 +1271,49 @@
   },
   "optionsGtinDesc": {
     "message": "Cuando una página de tienda vincula con certeza un juego a un código EAN/GTIN desconocido, envía solo el código de barras, el ID del juego y el dominio de la tienda (nunca la URL ni tu cuenta)."
+  },
+  "popupPlayHistorySub": {
+    "message": "Abre una plataforma para importar tus partidas a BGM"
+  },
+  "popupImportBgaShort": {
+    "message": "Importar BGA ↗"
+  },
+  "popupShopBrowseLink": {
+    "message": "Ver lista →"
+  },
+  "dashWelcomeTitle": {
+    "message": "Empareja juegos y jugadores afines"
+  },
+  "dashWelcomeBody": {
+    "message": "Importa partidas de BGA, BGG y Yucata para afinar recomendaciones y ver tu lista de deseos en 68+ tiendas."
+  },
+  "dashWelcomePillImport": {
+    "message": "BGA · BGG · Yucata"
+  },
+  "dashWelcomePillShops": {
+    "message": "68+ tiendas"
+  },
+  "dashWelcomeShopsLink": {
+    "message": "68+ tiendas ↗"
+  },
+  "dashImportPlatformsLabel": {
+    "message": "Importar partidas desde"
+  },
+  "dashImportTitle": {
+    "message": "Emparejar juegos y jugadores"
+  },
+  "dashImportSubEmpty": {
+    "message": "Importa tus partidas para afinar tus matches"
+  },
+  "dashImportSubSynced": {
+    "message": "$count$ partidas importadas · sincronizar",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashLinkPlaysChip": {
+    "message": "Diario ↗"
   }
 }

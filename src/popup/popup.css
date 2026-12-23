@@ -1343,6 +1343,83 @@ a:focus-visible,
   background: var(--amber-glow);
 }
 
+.ext-play-strip {
+  opacity: 1;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.ext-play-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ext-play-cta {
+  text-decoration: none;
+}
+
+.ext-play-cta:hover {
+  text-decoration: none;
+  background: var(--amber-bright);
+  color: var(--amber-on-btn);
+}
+
+.ext-shop-browse-link {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--amber);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ext-shop-browse-link:hover {
+  color: var(--amber-bright);
+  text-decoration: underline;
+}
+
+/* ── Platform chips (Dashboard & Extract) ── */
+.platform-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.platform-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hover);
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.platform-chip:hover {
+  border-color: var(--amber);
+  color: var(--amber);
+  text-decoration: none;
+}
+
+.platform-chip--accent {
+  border-color: var(--amber-dim);
+  color: var(--amber);
+}
+
+.platform-chip--accent:hover {
+  background: var(--amber-glow);
+  border-color: var(--amber);
+}
+
 .ext-display-strip {
   opacity: 1;
 }
@@ -1698,11 +1775,148 @@ a:focus-visible,
 }
 
 /* ── Dashboard tab ── */
+.dash-welcome-card {
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--amber-glow);
+  border: 1px solid var(--amber-dim);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.dash-welcome-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.dash-welcome-body {
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.dash-welcome-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.dash-welcome-pill {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hover);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.dash-welcome-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dash-welcome-signup {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--amber);
+  text-decoration: none;
+}
+
+.dash-welcome-signup:hover {
+  color: var(--amber-bright);
+  text-decoration: underline;
+}
+
+.dash-welcome-shops-link {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.dash-welcome-shops-link:hover {
+  color: var(--amber);
+}
+
+.dash-out-platforms {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dash-import-card {
+  padding: 10px 11px;
+  border-radius: var(--radius-md);
+  background: var(--amber-glow);
+  border: 1px solid var(--amber-dim);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.dash-import-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dash-import-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.dash-import-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.dash-import-sub {
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.3;
+  margin-top: 2px;
+}
+
+.dash-import-cta {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  background: var(--amber);
+  color: var(--amber-on-btn);
+  font-size: 11px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background var(--transition-fast);
+}
+
+.dash-import-cta:hover {
+  background: var(--amber-bright);
+  color: var(--amber-on-btn);
+  text-decoration: none;
+}
+
 .dash-rows {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 .dash-row {
