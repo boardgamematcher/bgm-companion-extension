@@ -393,11 +393,15 @@
         );
       }
       if (legacyReviewTableIds.length > 0) {
+        const MAX_LEGACY_IDS = 5;
+        const shownIds = legacyReviewTableIds.slice(0, MAX_LEGACY_IDS).join(', ');
+        const extraCount = legacyReviewTableIds.length - MAX_LEGACY_IDS;
+        const formattedIds = extraCount > 0 ? `${shownIds} (+${extraCount})` : shownIds;
         parts.push(
           t(
             'importBgaLegacyReview',
-            [legacyReviewTableIds.join(', ')],
-            `Check your journal for possible earlier imports of tables ${legacyReviewTableIds.join(', ')}.`
+            [formattedIds],
+            `Check your journal for possible earlier imports of tables ${formattedIds}.`
           )
         );
       }
