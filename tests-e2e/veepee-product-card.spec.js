@@ -21,7 +21,7 @@ test('Veepee product page: one BGM card between price and cart, no bars on image
     ],
   });
   await mockJson(context, 'https://boardgamematcher.com/api/collections/7', {
-    collection_types: ['wishlist'],
+    collection_types: ['wanttoplay'],
   });
 
   const page = await context.newPage();
@@ -31,7 +31,8 @@ test('Veepee product page: one BGM card between price and cart, no bars on image
   await expect(card.locator('.bgm-ct-name')).toHaveText('Investigation Express', {
     timeout: 8000,
   });
-  await expect(card.locator('.bgm-ct-pill[data-type="wishlist"].bgm-ct-pill-on')).toHaveCount(1);
+  await expect(card.locator('.bgm-ct-pill[data-type="wanttoplay"].bgm-ct-pill-on')).toHaveCount(1);
+  await expect(card.locator('.bgm-ct-pill[data-type="wishlist"]')).toHaveCount(0);
   await expect(card.locator('.bgm-ct-link')).toHaveAttribute(
     'href',
     'https://boardgamematcher.com/game/investigation-express'

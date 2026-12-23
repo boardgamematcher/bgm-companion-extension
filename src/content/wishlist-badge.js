@@ -4,6 +4,17 @@
 (async function bgmWishlistBadge() {
   if (typeof chrome === 'undefined' || !chrome.runtime) return;
 
+  // Direction A v1.0 hides Wishlist ("want to buy") across the extension unless explicitly re-enabled.
+  try {
+    const prefs = await chrome.storage?.local?.get?.([
+      'bgmOverlaysEnabled',
+      'bgmWishlistBadgeEnabled',
+    ]);
+    if (prefs?.bgmOverlaysEnabled === false || prefs?.bgmWishlistBadgeEnabled !== true) return;
+  } catch (_e) {
+    return;
+  }
+
   let pattern;
   try {
     const res = await chrome.runtime.sendMessage({
