@@ -259,6 +259,13 @@ describe('OverlayResolver', () => {
       `.custom-cover{background-image:url("data:image/png;base64,${btoa('\x89PNG')}") !important}`
     );
 
+    // Default selector sets --bgm-cover-bg on Shadow DOM hosts
+    const defaultRes = await resolver.resolveOverlay({ title: 'Wingspan', tabId: 12 });
+    expect(defaultRes.coverInjected).toBe(true);
+    expect(cssCalls[1].css).toBe(
+      `#bgm-overlay,#bgm-cat-tooltip[data-game-id="55"],#bgm-ct-product-card[data-game-id="55"]{--bgm-cover-bg:url("data:image/png;base64,${btoa('\x89PNG')}") !important}`
+    );
+
     // Image fetch throws -> non-fatal, no CSS injected
     imageMode = 'error';
     const errRes = await resolver.resolveOverlay({ title: 'Wingspan', tabId: 12 });
@@ -268,7 +275,7 @@ describe('OverlayResolver', () => {
       coverInjected: false,
       imageDataUrl: null,
     });
-    expect(cssCalls).toHaveLength(1);
+    expect(cssCalls).toHaveLength(2);
 
     // Image 404 -> non-fatal, no CSS injected
     imageMode = '404';
@@ -623,7 +630,9 @@ describe('Organic GTIN observation via OverlayResolver (BGM-1514)', () => {
           return {
             ok: true,
             json: async () => ({
-              games: [{ id: 10, name: 'War Chest', slug: 'war-chest', min_players: 2, max_players: 4 }],
+              games: [
+                { id: 10, name: 'War Chest', slug: 'war-chest', min_players: 2, max_players: 4 },
+              ],
             }),
           };
         }
@@ -631,7 +640,9 @@ describe('Organic GTIN observation via OverlayResolver (BGM-1514)', () => {
           return {
             ok: true,
             json: async () => ({
-              games: [{ id: 42, name: 'Ark Nova', slug: 'ark-nova', min_players: 1, max_players: 4 }],
+              games: [
+                { id: 42, name: 'Ark Nova', slug: 'ark-nova', min_players: 1, max_players: 4 },
+              ],
             }),
           };
         }

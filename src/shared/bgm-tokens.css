@@ -1,0 +1,70 @@
+/* GENERATED FROM web/design-tokens.json — DO NOT EDIT MANUALLY */
+/* Source SHA-256: 3ca75716856ee719860e0e37f43bacf76b779a403be12ed5a120dc76b8404b3f */
+
+:root {
+  --bgm-font-body: 'Archivo', system-ui, -apple-system, sans-serif;
+  --bgm-font-display: 'Archivo', system-ui, -apple-system, sans-serif;
+  --bgm-font-serif: 'Source Serif 4', Georgia, serif;
+  --bgm-bg-page: #0e1114;
+  --bgm-bg-base: #14181c;
+  --bgm-bg-surface: #1b2028;
+  --bgm-bg-elevated: #242c34;
+  --bgm-bg-hover: #2c353e;
+  --bgm-border: rgba(255, 255, 255, 0.06);
+  --bgm-border-hover: rgba(255, 255, 255, 0.12);
+  --bgm-border-active: rgba(255, 255, 255, 0.20);
+  --bgm-text-primary: #e1e3e5;
+  --bgm-text-secondary: #a8bcc8;
+  --bgm-text-muted: #7b8d9e;
+  --bgm-amber: #f5a623;
+  --bgm-amber-dim: #c4872a;
+  --bgm-amber-bright: #ffc64d;
+  --bgm-amber-glow: rgba(245, 166, 35, 0.12);
+  --bgm-amber-on-btn: #0e1114;
+  --bgm-green: #00c030;
+  --bgm-red: #e74c3c;
+  --bgm-blue: #5b9bd5;
+  --bgm-nav-bg: rgba(14, 17, 20, 0.88);
+  --bgm-hero-fade-top: rgba(14, 17, 20, 0.5);
+  --bgm-hero-fade-mid: rgba(14, 17, 20, 0.85);
+  --bgm-radius-sm: 4px;
+  --bgm-radius-md: 6px;
+  --bgm-radius-lg: 12px;
+  --bgm-radius-pill: 999px;
+  --bgm-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --bgm-shadow-md: 0 3px 10px rgba(0, 0, 0, 0.45);
+  --bgm-shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.50);
+  --bgm-shadow-drop: rgba(0, 0, 0, 0.35);
+  --bgm-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --bgm-duration-fast: 150ms;
+}
+
+.light,
+[data-theme="light"] {
+  --bgm-bg-page: #f5f3ef;
+  --bgm-bg-base: #eae7e1;
+  --bgm-bg-surface: #ffffff;
+  --bgm-bg-elevated: #f0ede8;
+  --bgm-bg-hover: #e4e0d9;
+  --bgm-border: rgba(0, 0, 0, 0.08);
+  --bgm-border-hover: rgba(0, 0, 0, 0.15);
+  --bgm-border-active: rgba(0, 0, 0, 0.22);
+  --bgm-text-primary: #1a1a1a;
+  --bgm-text-secondary: #4a4a4a;
+  --bgm-text-muted: #59616b;
+  --bgm-amber: #a86200;
+  --bgm-amber-dim: #8a5000;
+  --bgm-amber-bright: #8c5200;
+  --bgm-amber-glow: rgba(168, 98, 0, 0.10);
+  --bgm-amber-on-btn: #ffffff;
+  --bgm-green: #0c7c26;
+  --bgm-red: #d43b2e;
+  --bgm-blue: #3a7fc4;
+  --bgm-nav-bg: rgba(245, 243, 239, 0.92);
+  --bgm-hero-fade-top: rgba(245, 243, 239, 0.4);
+  --bgm-hero-fade-mid: rgba(245, 243, 239, 0.85);
+  --bgm-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.15);
+  --bgm-shadow-md: 0 3px 10px rgba(0, 0, 0, 0.20);
+  --bgm-shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.15);
+  --bgm-shadow-drop: rgba(0, 0, 0, 0.08);
+}

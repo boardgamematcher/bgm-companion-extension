@@ -229,10 +229,22 @@ function esc(s) {
 
 // ── Tooltip ────────────────────────────────────────────────────────────────
 
-function createTooltip({ showDisplayModeControl = false } = {}) {
-  const el = document.createElement('div');
-  el.id = 'bgm-cat-tooltip';
-  el.className = 'bgm-ct-hidden';
+const CATALOG_CSS_FILES = ['src/content/catalog-badges.css'];
+
+function getBgmBadge() {
+  if (typeof BgmBadge !== 'undefined') return BgmBadge;
+  if (typeof module !== 'undefined' && typeof module.require === 'function') {
+    return module.require('./bgm-badge.js');
+  }
+  return null;
+}
+
+function createTooltip({
+  showDisplayModeControl = false,
+  id = 'bgm-cat-tooltip',
+  hostClass = 'bgm-ct-hidden',
+  themeController = null,
+} = {}) {
   const settingsLabel = esc(msg('tooltipDisplaySettings', 'Display settings'));
   const footerHtml = showDisplayModeControl
     ? `
@@ -253,7 +265,7 @@ function createTooltip({ showDisplayModeControl = false } = {}) {
       </button>
     </div>`
     : '';
-  el.innerHTML = `
+  const innerHtml = `
     <div class="bgm-ct-header">
       <div class="bgm-ct-logo">BGM</div>
       <span class="bgm-ct-brand">BoardGameMatcher</span>
@@ -261,7 +273,18 @@ function createTooltip({ showDisplayModeControl = false } = {}) {
     <div class="bgm-ct-body"></div>
     ${footerHtml}
   `;
-  return el;
+  const badgeApi = getBgmBadge();
+  return badgeApi.createDetailSurface({
+    id,
+    hostClass,
+    innerHtml,
+    themeController,
+    cssFiles: [badgeApi.TOKENS_CSS_FILE, badgeApi.BASE_CSS_FILE, ...CATALOG_CSS_FILES],
+  });
+}
+
+function tooltipRoot(tooltip) {
+  return tooltip.shadowRoot || tooltip;
 }
 
 function positionTooltip(tooltip, badge) {
@@ -278,7 +301,7 @@ function positionTooltip(tooltip, badge) {
 }
 
 function setLoading(tooltip) {
-  tooltip.querySelector('.bgm-ct-body').innerHTML =
+  tooltipRoot(tooltip).querySelector('.bgm-ct-body').innerHTML =
     '<div class="bgm-ct-loading"><div class="bgm-ct-spinner"></div></div>';
 }
 
@@ -293,12 +316,13 @@ function formatTooltipError(code) {
 }
 
 function setError(tooltip, code) {
-  tooltip.querySelector('.bgm-ct-body').innerHTML =
+  tooltipRoot(tooltip).querySelector('.bgm-ct-body').innerHTML =
     `<div class="bgm-ct-error">${esc(formatTooltipError(code))}</div>`;
 }
 
 function renderGame(tooltip, { game, collectionTypes, userRating, coverInjected, imageFetched }) {
-  BgmGameCard.mount(tooltip.querySelector('.bgm-ct-body'), {
+  tooltip.dataset.gameId = String(game.id);
+  BgmGameCard.mount(tooltipRoot(tooltip).querySelector('.bgm-ct-body'), {
     variant: 'tooltip',
     game,
     collectionTypes,
@@ -328,18 +352,16 @@ function msg(key, fallback) {
 }
 
 // Rating strip shown right under the card image.
-function createInlineRating(game) {
-  const rating = pickDisplayRating(game);
-  const el = document.createElement('div');
-  el.className = 'bgm-cat-inline';
-  const ratingHtml =
-    rating != null
-      ? `<span class="bgm-cat-inline-rating">★ ${rating.toFixed(1)}<small>/5</small></span>`
-      : `<span class="bgm-cat-inline-rating bgm-cat-inline-none">BGM</span>`;
-  el.innerHTML = `${ratingHtml}<a class="bgm-cat-inline-link" href="${esc(BgmClient.gameUrl(game.slug))}" target="_blank" rel="noopener noreferrer">${esc(msg('catalogSeeMore', 'See more on BGM'))} →</a>`;
-  // Bypass host-page link hijacking (same as the tooltip link)
-  BgmGameCard.bindOpenTabLinks(el);
-  return el;
+function createInlineRating(game, { themeController = null, cssFiles, sendMessage } = {}) {
+  const badgeApi = getBgmBadge();
+  return badgeApi.createInlineBadge({
+    kind: 'catalog',
+    game,
+    seeMoreLabel: msg('catalogSeeMore', 'See more on BGM'),
+    themeController,
+    cssFiles: cssFiles || [badgeApi.TOKENS_CSS_FILE, badgeApi.BASE_CSS_FILE, ...CATALOG_CSS_FILES],
+    sendMessage,
+  });
 }
 
 // Where the inline strip goes: after the image's wrapper, but outside any
@@ -433,9 +455,9 @@ async function syncProductCard() {
     await lookupKnownGames([title]);
     if (!knownTitles.get(title)) return;
 
-    const card = createTooltip();
-    card.id = PRODUCT_CARD_ID;
-    card.className = '';
+    const { themeController, ready } = getBgmBadge().prepare(CATALOG_CSS_FILES);
+    await ready;
+    const card = createTooltip({ id: PRODUCT_CARD_ID, hostClass: '', themeController });
     anchor.insertAdjacentElement('afterend', card);
     setLoading(card);
     const res = await chrome.runtime.sendMessage({
@@ -468,7 +490,14 @@ function injectBadges(getTargets, deps = {}) {
         ? chrome.runtime.sendMessage(payload)
         : Promise.resolve(null));
 
-  const tooltip = createTooltip({ showDisplayModeControl: true });
+  const badgeApi = getBgmBadge();
+  const {
+    cssFiles,
+    themeController,
+    ready: stylesReady,
+  } = badgeApi.prepare(CATALOG_CSS_FILES, deps);
+
+  const tooltip = createTooltip({ showDisplayModeControl: true, themeController });
   document.body.appendChild(tooltip);
   let hideTimer = null;
   let currentGame = null;
@@ -491,29 +520,37 @@ function injectBadges(getTargets, deps = {}) {
     clearTimeout(hideTimer);
     tooltip.classList.add('bgm-ct-hidden');
     currentGame = null;
-    document.querySelectorAll('.bgm-cat-badge, .bgm-cat-inline').forEach((el) => el.remove());
+    document
+      .querySelectorAll(
+        '.bgm-badge-host--compact, .bgm-badge-host--inline, .bgm-cat-badge, .bgm-cat-inline'
+      )
+      .forEach((el) => el.remove());
     document.querySelectorAll('[data-bgm-badged]').forEach((img) => {
       delete img.dataset.bgmBadged;
     });
   }
 
-  tooltip.querySelector('.bgm-ct-mode-btn')?.addEventListener('click', async (e) => {
-    e.stopPropagation();
-    await Promise.resolve(
-      storageLocal?.set?.({ catalogDisplayMode: 'inline', bgmDisplayModeHintDismissed: true })
-    ).catch(() => {});
-    if (activeMode !== 'inline') {
-      resetBadgedElements();
-      scanAndBadge();
-    }
-  });
+  tooltipRoot(tooltip)
+    .querySelector('.bgm-ct-mode-btn')
+    ?.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      await Promise.resolve(
+        storageLocal?.set?.({ catalogDisplayMode: 'inline', bgmDisplayModeHintDismissed: true })
+      ).catch(() => {});
+      if (activeMode !== 'inline') {
+        resetBadgedElements();
+        scanAndBadge();
+      }
+    });
 
-  tooltip.querySelector('.bgm-ct-settings-btn')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    Promise.resolve(sendMessage({ action: 'openOptions', scrollTo: 'catalog-display-mode' })).catch(
-      () => {}
-    );
-  });
+  tooltipRoot(tooltip)
+    .querySelector('.bgm-ct-settings-btn')
+    ?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      Promise.resolve(
+        sendMessage({ action: 'openOptions', scrollTo: 'catalog-display-mode' })
+      ).catch(() => {});
+    });
 
   function showFor(badge, gameName) {
     keepTooltip();
@@ -546,6 +583,7 @@ function injectBadges(getTargets, deps = {}) {
   }
 
   async function scanOnce() {
+    await stylesReady;
     const mode = await readDisplayMode(storageLocal);
     if (activeMode !== null && activeMode !== mode) {
       resetBadgedElements();
@@ -556,7 +594,7 @@ function injectBadges(getTargets, deps = {}) {
     // rating needs it, so resolve those titles here.
     if (mode === 'inline')
       await lookupKnownGames(targets.filter((t) => !t.game).map((t) => t.name));
-    for (const { img, name: gameName, game: known } of targets) {
+    for (const { img, name: gameName, game: known, badgeCorner } of targets) {
       const game = known || knownTitles.get(gameName);
       if (img.dataset.bgmBadged) continue;
       img.dataset.bgmBadged = '1';
@@ -572,16 +610,21 @@ function injectBadges(getTargets, deps = {}) {
         // Nothing to rate when BGM doesn't know the title.
         // Below the image, not over it: shops put their own labels on the image.
         if (game)
-          inlineAnchor(wrap || img).insertAdjacentElement('afterend', createInlineRating(game));
+          inlineAnchor(wrap || img).insertAdjacentElement(
+            'afterend',
+            createInlineRating(game, { themeController, cssFiles, sendMessage })
+          );
         continue;
       }
 
-      const badge = document.createElement('button');
-      badge.className = 'bgm-cat-badge';
-      badge.setAttribute('aria-label', `BoardGameMatcher: ${gameName}`);
-      badge.innerHTML = '<span>BGM</span>';
-      badge.addEventListener('mouseenter', () => showFor(badge, gameName));
-      badge.addEventListener('mouseleave', scheduleHide);
+      const badge = badgeApi.createCompactBadge({
+        gameName,
+        badgeCorner,
+        themeController,
+        cssFiles,
+        onMouseEnter: (host) => showFor(host, gameName),
+        onMouseLeave: scheduleHide,
+      });
       (wrap || img.parentElement).appendChild(badge);
     }
   }

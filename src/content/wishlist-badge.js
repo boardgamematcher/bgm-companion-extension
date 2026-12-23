@@ -30,6 +30,12 @@
   if (!wishlist || wishlist.length === 0) return;
 
   const badgeLabel = chrome.i18n.getMessage('wishlistBadgeLabel') || '✓ On your wishlist';
+  const {
+    cssFiles: wishlistCssFiles,
+    themeController,
+    ready,
+  } = BgmBadge.prepare(['src/content/wishlist-badge.css']);
+  await ready;
 
   // Pre-normalize wishlist titles once
   const normalized = wishlist.map((item) => ({
@@ -52,12 +58,13 @@
 
       el.dataset.bgmBadgeDone = '1';
 
-      const badge = document.createElement('a');
-      badge.className = 'bgm-wishlist-badge';
-      badge.href = `https://boardgamematcher.com/game/${match.slug}`;
-      badge.target = '_blank';
-      badge.rel = 'noopener noreferrer';
-      badge.innerHTML = `<span class="bgm-wishlist-mark">BGM</span>${badgeLabel}`;
+      const badge = BgmBadge.createInlineBadge({
+        kind: 'wishlist',
+        href: `https://boardgamematcher.com/game/${match.slug}`,
+        label: badgeLabel,
+        themeController,
+        cssFiles: wishlistCssFiles,
+      });
 
       el.insertAdjacentElement('afterend', badge);
     }

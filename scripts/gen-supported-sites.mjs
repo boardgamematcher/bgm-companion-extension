@@ -229,6 +229,7 @@ function findScraperFile(jsList) {
     if (f === 'src/content/wishlist-badge.js') continue;
     if (f === 'src/content/play-import-bridge.js') continue;
     if (f === 'src/content/bgm-game-card.js') continue;
+    if (f === 'src/content/bgm-badge.js') continue;
     if (/-listener\.js$/.test(f)) continue;
     return f;
   }
