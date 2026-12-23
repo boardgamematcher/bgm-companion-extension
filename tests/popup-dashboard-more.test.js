@@ -245,12 +245,33 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
     expect(document.getElementById('dash-link-want-to-play').dataset.href).toContain(
       '/collections/me/want-to-play'
     );
+    expect(document.getElementById('dash-link-plays').dataset.href).toBe(
+      'https://boardgamematcher.com/u/alice?tab=diary&utm_source=extension&utm_medium=companion&utm_content=dash-plays'
+    );
+    expect(document.getElementById('dash-link-plays').classList.contains('dash-link-featured')).toBe(
+      true
+    );
+    expect(document.querySelectorAll('.dash-links-grid .dash-link-card')).toHaveLength(4);
     expect(document.getElementById('bgaStatsRow').style.display).toBe('');
     expect(document.getElementById('bgaStatText').textContent).toContain('14');
     expect(document.getElementById('bgaPlaysLink').href).toBe(
       'https://boardgamematcher.com/u/alice?tab=diary&utm_source=extension&utm_medium=companion&utm_content=bga-plays-history'
     );
     expect(document.getElementById('extract-signin-card').style.display).toBe('none');
+
+    // External footer & BGA plays links open via chrome.tabs.create
+    document.querySelector('.ext-footer-link').click();
+    document.getElementById('bgaPlaysLink').click();
+    document.getElementById('dash-link-plays').click();
+    expect(h.createdTabs).toEqual([
+      { url: 'https://boardgamematcher.com/contact?subject=%5BCompanion%5D+Site+Request' },
+      {
+        url: 'https://boardgamematcher.com/u/alice?tab=diary&utm_source=extension&utm_medium=companion&utm_content=bga-plays-history',
+      },
+      {
+        url: 'https://boardgamematcher.com/u/alice?tab=diary&utm_source=extension&utm_medium=companion&utm_content=dash-plays',
+      },
+    ]);
   });
 
   test('checkAuth on 401 clears locale override and renders logged-out dashboard + BGA teaser', async () => {

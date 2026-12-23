@@ -793,18 +793,26 @@
     "description": "Label above the quick-link buttons on the dashboard tab."
   },
   "dashLinkHome": {
-    "message": "🏠 Inicio",
+    "message": "Inicio",
     "description": "Quick link to BGM homepage."
   },
+  "dashLinkPlays": {
+    "message": "Partidas",
+    "description": "Quick link to user's play journal."
+  },
+  "dashLinkPlaysSub": {
+    "message": "Diario e historial de BGA",
+    "description": "Subtitle under the featured Plays quick link."
+  },
   "dashLinkCollections": {
-    "message": "📚 Colecciones",
+    "message": "Colecciones",
     "description": "Quick link to user's collections page."
   },
   "dashLinkWantToPlay": {
-    "message": "🎯 Quiero jugar"
+    "message": "Quiero jugar"
   },
   "dashLinkWishlist": {
-    "message": "⭐ Lista de deseos",
+    "message": "Lista de deseos",
     "description": "Quick link to user's wishlist."
   },
   "dashMsgNone": {

@@ -358,6 +358,7 @@
       if (user?.username) {
         const u = encodeURIComponent(user.username);
         setDashHref('dash-link-home', bgmClient.bgmUrl('/', 'dash-home'));
+        setDashHref('dash-link-plays', bgmClient.bgmUrl(`/u/${u}?tab=diary`, 'dash-plays'));
         setDashHref(
           'dash-link-collections',
           bgmClient.bgmUrl(`/collections/${u}`, 'dash-collections')
@@ -572,6 +573,7 @@
           'dash-matches',
           'dash-notifs',
           'dash-link-home',
+          'dash-link-plays',
           'dash-link-collections',
           'dash-link-want-to-play',
           'dash-link-wishlist',
@@ -580,6 +582,18 @@
             e.preventDefault();
             const url = e.currentTarget.dataset.href;
             if (url) createTab(url);
+          });
+        }
+
+        for (const link of doc.querySelectorAll(
+          '.ext-footer-link, #more-suggest-site-btn, #more-feedback-btn, #bgaPlaysLink'
+        )) {
+          bind(link, 'click', (e) => {
+            const href = e.currentTarget.getAttribute('href');
+            if (href && href !== '#' && /^https?:\/\//i.test(href)) {
+              e.preventDefault();
+              createTab(href);
+            }
           });
         }
       }

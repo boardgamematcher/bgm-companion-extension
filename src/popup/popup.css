@@ -1502,6 +1502,7 @@ a:focus-visible,
   font-size: 11px;
   color: var(--text-muted);
   text-decoration: none;
+  cursor: pointer;
   transition: color var(--transition-fast);
 }
 
@@ -1782,26 +1783,116 @@ a:focus-visible,
 
 .dash-links {
   display: flex;
+  flex-direction: column;
   gap: 6px;
-  flex-wrap: wrap;
 }
 
-.dash-link {
-  padding: 5px 10px;
-  border-radius: var(--radius-pill);
+.dash-link-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  transition: all var(--transition-fast);
+}
+
+.dash-link-featured {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--amber-glow);
+  border: 1px solid var(--amber-dim);
+  color: var(--text-primary);
+  text-decoration: none;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.dash-link-featured:hover {
+  border-color: var(--amber);
+  text-decoration: none;
+}
+
+.dash-link-featured .dash-link-icon {
+  color: var(--amber);
+  border-color: var(--amber-dim);
+}
+
+.dash-link-featured-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.dash-link-featured-title {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+
+.dash-link-featured-sub {
+  font-size: 10.5px;
+  line-height: 1.25;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-link-featured-arrow {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--amber);
+  flex-shrink: 0;
+}
+
+.dash-links-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.dash-link-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 10px;
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   color: var(--text-secondary);
   font-size: 11px;
   font-weight: 600;
   text-decoration: none;
-  white-space: nowrap;
+  min-width: 0;
+  cursor: pointer;
   transition: all var(--transition-fast);
 }
 
-.dash-link:hover {
+.dash-link-card:hover {
   border-color: var(--amber);
   color: var(--amber);
+  text-decoration: none;
+}
+
+.dash-link-card:hover .dash-link-icon {
+  color: var(--amber);
+  border-color: var(--amber-dim);
+}
+
+.dash-link-card-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ── Game detail card (gd-*) ── */
