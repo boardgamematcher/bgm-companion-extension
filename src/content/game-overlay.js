@@ -268,7 +268,45 @@ const BGG_ADAPTER = {
   },
 };
 
-function resolveFlagshipPlacement(rootDoc, adapter, overlayCfg) {
+const RETAIL_INLINE_ANCHORS = [
+  {
+    match: (host) => host === 'philibertnet.com',
+    selectors: [
+      '.pb-right-column #buy_block',
+      '#buy_block',
+      '.product-prices',
+      '.pb-center-column h1',
+    ],
+  },
+  {
+    match: (host) => /^amazon\./i.test(host),
+    selectors: ['#title_feature_div', '#corePriceDisplay_desktop_feature_div', '#titleSection'],
+  },
+  {
+    match: (host) => host === 'ludum.fr',
+    selectors: ['.product-prices', '.product-add-to-cart', 'h1.h1'],
+  },
+  {
+    match: (host) => host === 'board-game.co.uk' || host === 'zatu.com',
+    selectors: ['.product-info-price', '.price-box', 'h1.page-title'],
+  },
+];
+
+function findRetailInlineAnchor(rootDoc, hostname) {
+  if (!rootDoc || !hostname) return null;
+  const clean = String(hostname)
+    .toLowerCase()
+    .replace(/^www\./, '');
+  const entry = RETAIL_INLINE_ANCHORS.find((item) => item.match(clean));
+  if (!entry) return null;
+  for (const sel of entry.selectors) {
+    const el = rootDoc.querySelector(sel);
+    if (el && el !== rootDoc.body) return el;
+  }
+  return null;
+}
+
+function resolveFlagshipPlacement(rootDoc, adapter, overlayCfg, hostname = '') {
   if (adapter?.anchorSelectors) {
     for (const sel of adapter.anchorSelectors) {
       const el = rootDoc.querySelector(sel);
@@ -277,7 +315,7 @@ function resolveFlagshipPlacement(rootDoc, adapter, overlayCfg) {
       }
     }
   }
-  if (overlayCfg?.anchor_selector) {
+  if (overlayCfg?.anchor_selector && overlayCfg.anchor_selector !== 'body') {
     const el = rootDoc.querySelector(overlayCfg.anchor_selector);
     if (el && el !== rootDoc.body) {
       const position = VALID_INSERT_POSITIONS.has(overlayCfg.insert_position)
@@ -285,6 +323,10 @@ function resolveFlagshipPlacement(rootDoc, adapter, overlayCfg) {
         : 'afterend';
       return { anchor: el, position, isInline: true };
     }
+  }
+  const retailEl = findRetailInlineAnchor(rootDoc, hostname);
+  if (retailEl) {
+    return { anchor: retailEl, position: 'afterend', isInline: true };
   }
   const fallback = resolveInsertTarget(rootDoc, overlayCfg);
   return { ...fallback, isInline: fallback.anchor !== rootDoc.body };
@@ -431,7 +473,8 @@ async function bgmGameOverlay() {
   const { anchor, position, isInline } = resolveFlagshipPlacement(
     document,
     activeAdapter,
-    overlayCfg
+    overlayCfg,
+    hostname
   );
   if (isInline) {
     overlay.classList.add('bgm-overlay-inline');
@@ -496,6 +539,7 @@ if (typeof module !== 'undefined' && module.exports) {
     findProductOverlayProfile,
     resolveInsertTarget,
     resolveFlagshipPlacement,
+    findRetailInlineAnchor,
     buildContextHint,
     BGA_ADAPTER,
     YUCATA_ADAPTER,

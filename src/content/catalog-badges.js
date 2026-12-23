@@ -15,6 +15,14 @@
   }
   await BgmClient.getBaseUrl().catch(() => {});
 
+  // Respect Panel 5 Settings toggle (bgmOverlaysEnabled, default true)
+  try {
+    const pref = await chrome.storage?.local?.get?.('bgmOverlaysEnabled');
+    if (pref && pref.bgmOverlaysEnabled === false) return;
+  } catch {
+    // ignore
+  }
+
   // Get the matched pattern (for name cleanup config)
   let pattern;
   try {
@@ -329,6 +337,7 @@ function renderGame(tooltip, { game, collectionTypes, userRating, coverInjected,
     userRating,
     hasCover: Boolean(coverInjected ?? imageFetched),
     showReviewLink: false,
+    hideWishlist: true,
   });
 }
 
@@ -671,5 +680,6 @@ if (typeof module !== 'undefined' && module.exports) {
     createTooltip,
     injectBadges,
     readDisplayMode,
+    renderGame,
   };
 }
