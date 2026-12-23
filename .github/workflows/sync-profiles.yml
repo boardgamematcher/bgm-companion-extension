@@ -18,16 +18,16 @@ jobs:
       - name: Download latest profiles.json
         run: |
           curl -fsSL \
-            https://raw.githubusercontent.com/boardgamematcher/site-profiles/main/profiles.json \
+            https://boardgamematcher.com/api/companion/profiles.json \
             -o patterns/built-in.json
 
       - name: Open PR if changed
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ secrets.SYNC_PAT }}
-          commit-message: 'chore: sync built-in profiles from site-profiles'
-          title: 'chore: sync built-in profiles from site-profiles'
-          body: 'Automated sync from [boardgamematcher/site-profiles](https://github.com/boardgamematcher/site-profiles).'
+          commit-message: 'chore: sync built-in profiles from BGM API'
+          title: 'chore: sync built-in profiles from BGM API'
+          body: 'Automated sync from `https://boardgamematcher.com/api/companion/profiles.json`.'
           branch: chore/sync-built-in-profiles
           delete-branch: true
           author: 'github-actions[bot] <github-actions[bot]@users.noreply.github.com>'

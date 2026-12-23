@@ -6,7 +6,7 @@ The BoardGameMatcher Companion browser extension ("the extension") is a companio
 
 ## TL;DR
 
-The extension transmits user data to **`boardgamematcher.com` only** (plus read-only refreshes of the public site-profile definitions from GitHub). It does not sell or share data with any third party, and it includes no analytics, tracking, or advertising SDKs.
+The extension transmits user data to **`boardgamematcher.com` only**. It does not sell or share data with any third party, and it includes no analytics, tracking, or advertising SDKs.
 
 ## Data the extension reads
 
@@ -40,7 +40,7 @@ All user-data transmissions go strictly to `https://boardgamematcher.com` (and t
 | `GET /api/me`, `GET /api/csrf`, `GET /api/games/search`, `GET /api/plays/summary` | Search query / none | Show login state, game search, and personal play summary |
 | `GET /api/news/latest`, `GET /api/messages/unread-summary`, `GET /api/friends/pending-summary`, `GET /api/matches/new`, `GET /api/notifications/count` | None | Power optional browser notifications and dashboard counters (each toggleable in Settings) |
 
-In addition, the service worker performs a read-only `GET` request (no cookies, no user data) to `https://raw.githubusercontent.com/boardgamematcher/site-profiles/main/profiles.json` (15-minute cache TTL with ETag revalidation, or on manual refresh in Settings) to keep supported shop selectors up to date.
+In addition, the service worker performs a read-only `GET` request (no cookies, no user data) to `https://boardgamematcher.com/api/companion/profiles.json` (15-minute cache TTL with ETag revalidation, or on manual refresh in Settings) to keep supported shop selectors up to date.
 
 The session cookie used for BGM requests is the one you already have for `boardgamematcher.com`. The extension does not store, copy, or transmit your cookies to any third party.
 
@@ -48,7 +48,7 @@ The session cookie used for BGM requests is the one you already have for `boardg
 
 Stored in your browser's `chrome.storage.local` and `chrome.storage.session`, never transmitted to third parties:
 
-- Cached shop profiles and ETag metadata (from `boardgamematcher/site-profiles`)
+- Cached shop profiles and ETag metadata (from `boardgamematcher.com/api/companion/profiles.json`)
 - Custom site extraction patterns you create (when Developer Mode is enabled)
 - UI preferences (theme, display language override, catalog badge/inline display mode, developer mode, notification toggles, selected collection chips, anonymous barcode-enrichment opt-out)
 - Local deduplication cache (`gtinObservedCache`, 30-day TTL) for recently observed `(barcode, game, shop domain)` tuples so duplicate observations are not re-sent

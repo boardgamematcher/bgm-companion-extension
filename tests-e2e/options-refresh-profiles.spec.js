@@ -1,8 +1,7 @@
 import { test, expect } from './fixtures/extension.js';
 import { mockJson } from './helpers/routes.js';
 
-const PROFILES_URL =
-  /raw\.githubusercontent\.com\/boardgamematcher\/site-profiles\/main\/profiles\.json/;
+const PROFILES_URL = /boardgamematcher\.com\/api\/companion\/profiles\.json/;
 
 test('refresh shop profiles fetches a fresh copy and reports success', async ({
   context,
@@ -33,7 +32,7 @@ test('refresh shop profiles fetches a fresh copy and reports success', async ({
     timeout: 8000,
   });
 
-  // A manual refresh bypasses GitHub's edge cache with a cache-busting query
+  // A manual refresh bypasses the edge cache with a cache-busting query
   expect(requested.some((u) => /profiles\.json\?t=\d+/.test(u))).toBe(true);
 
   // …and the new profile is live in the service worker
@@ -45,7 +44,7 @@ test('refresh shop profiles fetches a fresh copy and reports success', async ({
   expect(found).toBe('Refresh Test Shop');
 });
 
-test('refresh reports failure when GitHub is unreachable and keeps working', async ({
+test('refresh reports failure when BGM endpoint is unreachable and keeps working', async ({
   context,
   extensionId,
 }) => {
@@ -56,8 +55,11 @@ test('refresh reports failure when GitHub is unreachable and keeps working', asy
   await page.click('button[data-tab="notifications"]');
 
   await page.click('#refresh-profiles-btn');
-  await expect(page.locator('#refresh-profiles-status')).toHaveText(/could not reach github|github est injoignable/i, {
-    timeout: 8000,
-  });
+  await expect(page.locator('#refresh-profiles-status')).toHaveText(
+    /could not reach boardgamematcher|boardgamematcher est injoignable/i,
+    {
+      timeout: 8000,
+    }
+  );
   await expect(page.locator('#refresh-profiles-btn')).toBeEnabled();
 });

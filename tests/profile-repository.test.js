@@ -1,5 +1,6 @@
 const { describe, test, expect } = require('@jest/globals');
 const {
+  PROFILES_URL,
   PROFILES_REVALIDATE_AFTER,
   createProfileRepository,
 } = require('../src/background/profile-repository.js');
@@ -38,6 +39,11 @@ function makeResponse({ status = 200, body = null, headers = {} } = {}) {
 }
 
 describe('ProfileRepository', () => {
+  test('PROFILES_URL points to BoardGameMatcher API without raw.githubusercontent.com', () => {
+    expect(PROFILES_URL).toBe('https://boardgamematcher.com/api/companion/profiles.json');
+    expect(PROFILES_URL).not.toContain('raw.githubusercontent.com');
+  });
+
   test('15-min TTL skips remote fetch until expired, then revalidates', async () => {
     let clock = 1_000_000;
     const { storageLocal } = createStorageMock();
@@ -58,9 +64,11 @@ describe('ProfileRepository', () => {
     });
 
     const first = await repo.reload();
-    expect(first.source).toBe('github');
+    expect(first.source).toBe('remote');
     expect(first.count).toBe(1);
     expect(fetchCalls).toHaveLength(1);
+    expect(fetchCalls[0].url).toBe('https://boardgamematcher.com/api/companion/profiles.json');
+    expect(fetchCalls[0].opts.credentials).toBe('omit');
 
     // Within 15-min TTL: served from cache with zero network requests
     clock += PROFILES_REVALIDATE_AFTER - 1000;
@@ -72,7 +80,7 @@ describe('ProfileRepository', () => {
     // Past 15-min TTL: hits remote again
     clock += 1000;
     const revalidated = await repo.reload();
-    expect(revalidated.source).toBe('github');
+    expect(revalidated.source).toBe('remote');
     expect(fetchCalls).toHaveLength(2);
   });
 
@@ -144,14 +152,17 @@ describe('ProfileRepository', () => {
     });
 
     const res = await repo.refreshRemote();
-    expect(res).toEqual({ success: true, source: 'github', count: 1 });
+    expect(res).toEqual({ success: true, source: 'remote', count: 1 });
     expect(fetchCalls).toHaveLength(1);
-    expect(fetchCalls[0].url).toMatch(/profiles\.json\?t=2000000$/);
+    expect(fetchCalls[0].url).toBe(
+      'https://boardgamematcher.com/api/companion/profiles.json?t=2000000'
+    );
+    expect(fetchCalls[0].opts.credentials).toBe('omit');
     expect(fetchCalls[0].opts.headers).toBeUndefined();
     expect(repo.findProfile({ domain: 'fresh.example' }).name).toBe('Fresh');
   });
 
-  test('falls back to stale cache first, then bundled profiles when GitHub fails', async () => {
+  test('falls back to stale cache first, then bundled profiles when BGM endpoint fails', async () => {
     let clock = 10_000_000;
     const { storageLocal } = createStorageMock({
       cachedProfiles: {

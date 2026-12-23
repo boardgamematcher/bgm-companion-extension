@@ -11,7 +11,7 @@ Cross-browser extension (Chrome / Firefox / Edge) that connects board game shops
 
 Built-in shop coverage spans 51 retail domains across Amazon, Veepee, Coolshop, Philibert, Knapix, Cultura, Fnac, Esprit Jeu, Ludum, Le Passe-Temps, Okkazeo, Le Pion, Gamers Dream, Ludisphere, Ludifolie, CoolStuffInc, Miniature Market, BoardGameBliss, Zatu Games, GameNerdz, brettspielversand, Milan Spiele, Fantasywelt, Spiele-Offensive, Thalia, Kutami, Spieletaxi, Privalia, Bol.com. See [`docs/supported-sites.md`](docs/supported-sites.md) for the full table of sites, every popup/context-menu action, and the BGM endpoints each one hits (with logged-in vs logged-out behavior).
 
-Site patterns are maintained in the public [boardgamematcher/site-profiles](https://github.com/boardgamematcher/site-profiles) repo and update automatically (no extension release needed for new shops).
+Site patterns are served from [`boardgamematcher.com/api/companion/profiles.json`](https://boardgamematcher.com/api/companion/profiles.json) and update automatically (no extension release needed for new shops).
 
 ## Installation
 
@@ -79,7 +79,7 @@ CI runs the same on every PR (`.github/workflows/test.yml`).
 
 ## Contributing
 
-PRs welcome. To suggest a new shop, the cleanest path is a profile PR to [`site-profiles`](https://github.com/boardgamematcher/site-profiles) — no extension release required. For extension features and bugfixes, fork + branch + PR here.
+PRs welcome. To suggest a new shop, submit it directly on [boardgamematcher.com/companion](https://boardgamematcher.com/companion). For extension features and bugfixes, fork + branch + PR here.
 
 ## License
 
@@ -87,5 +87,5 @@ MIT — see [LICENSE](LICENSE).
 
 ## Support
 
-- Issues / bugs / shop suggestions: [github.com/boardgamematcher/toolbox-extension/issues](https://github.com/boardgamematcher/toolbox-extension/issues)
-- Site patterns: [github.com/boardgamematcher/site-profiles](https://github.com/boardgamematcher/site-profiles)
+- Issues / bugs / shop suggestions: [github.com/boardgamematcher/bgm-companion-extension/issues](https://github.com/boardgamematcher/bgm-companion-extension/issues)
+- Supported shops & shop requests: [boardgamematcher.com/companion](https://boardgamematcher.com/companion)
