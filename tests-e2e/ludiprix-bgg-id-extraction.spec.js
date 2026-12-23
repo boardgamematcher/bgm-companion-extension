@@ -133,12 +133,12 @@ test('Ludiprix overlay follows the linked BGG edition despite a closer title', a
       { id: 2, name: 'Hamlet: The Village Building Game', slug: HAMLET_SLUG },
     ],
   });
-  let wishlisted = true;
+  let inWantToPlay = true;
   await mockJson(context, 'https://boardgamematcher.com/api/collections/2', () => ({
-    collection_types: wishlisted ? ['wishlist'] : [],
+    collection_types: inWantToPlay ? ['wanttoplay'] : [],
   }));
-  await mockJson(context, 'https://boardgamematcher.com/api/collections/2/wishlist', (req) => {
-    wishlisted = req.method() !== 'DELETE';
+  await mockJson(context, 'https://boardgamematcher.com/api/collections/2/wanttoplay', (req) => {
+    inWantToPlay = req.method() !== 'DELETE';
     return {};
   });
   await mockJson(context, 'https://boardgamematcher.com/api/games/' + HAMLET_SLUG + '/my-stats', {
@@ -150,15 +150,18 @@ test('Ludiprix overlay follows the linked BGG edition despite a closer title', a
     'href',
     'https://boardgamematcher.com/game/' + HAMLET_SLUG
   );
-  const wishlist = page.locator('#bgm-overlay .bgm-collection-pill[data-type="wishlist"]');
+  await expect(page.locator('#bgm-overlay .bgm-collection-pill[data-type="wishlist"]')).toHaveCount(
+    0
+  );
+  const wantToPlay = page.locator('#bgm-overlay .bgm-collection-pill[data-type="wanttoplay"]');
   await expect(page.locator('#bgm-overlay .bgm-my-star-on')).toHaveCount(3);
   await expect(page.locator('#bgm-overlay .bgm-my-star-half')).toHaveCount(1);
-  await expect(wishlist).toHaveClass(/bgm-active/);
-  await wishlist.click();
-  await expect(wishlist).not.toHaveClass(/bgm-active/);
-  expect(wishlisted).toBe(false);
+  await expect(wantToPlay).toHaveClass(/bgm-active/);
+  await wantToPlay.click();
+  await expect(wantToPlay).not.toHaveClass(/bgm-active/);
+  expect(inWantToPlay).toBe(false);
   await page.reload();
-  await expect(wishlist).toBeVisible();
-  await expect(wishlist).not.toHaveClass(/bgm-active/);
+  await expect(wantToPlay).toBeVisible();
+  await expect(wantToPlay).not.toHaveClass(/bgm-active/);
   await expect(page.locator('#bgm-overlay .bgm-my-star-half')).toHaveCount(1);
 });

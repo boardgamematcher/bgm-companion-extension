@@ -100,7 +100,7 @@ test('Philibert Heat uses player counts for both the overlay and popup', async (
     ],
   });
   await mockJson(context, 'https://boardgamematcher.com/api/collections/2', {
-    collection_types: ['wishlist'],
+    collection_types: ['wanttoplay'],
   });
   await mockJson(
     context,
@@ -116,7 +116,8 @@ test('Philibert Heat uses player counts for both the overlay and popup', async (
     expected
   );
   await expect(page.locator('#bgm-overlay .bgm-my-star-on')).toHaveCount(4);
-  await expect(page.locator('#bgm-overlay [data-type="wishlist"].bgm-active')).toHaveCount(1);
+  await expect(page.locator('#bgm-overlay [data-type="wishlist"]')).toHaveCount(0);
+  await expect(page.locator('#bgm-overlay [data-type="wanttoplay"].bgm-active')).toHaveCount(1);
   const popup = await context.newPage();
   await pinActiveTab(popup, url);
   await popup.addInitScript(() => {
