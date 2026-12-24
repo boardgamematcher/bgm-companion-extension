@@ -1960,6 +1960,30 @@
   "popupImportMyBgmPlays": {
     "message": "View my plays on BoardGameMatcher ↗"
   },
+  "popupImportBgmSessionExpired": {
+    "message": "BoardGameMatcher session expired"
+  },
+  "popupImportSignInBgmCta": {
+    "message": "Sign in to BGM ↗"
+  },
+  "popupImportBgaHeroSub": {
+    "message": "Reuses your open BGA tab or opens BGA in the background"
+  },
+  "popupImportBgaHeroCta": {
+    "message": "Import my BGA plays"
+  },
+  "popupImportBgaRetryCta": {
+    "message": "Retry BGA import"
+  },
+  "popupImportSignedOutTitle": {
+    "message": "1-click BGA play import"
+  },
+  "popupImportSignedOutBody": {
+    "message": "Sign in to BoardGameMatcher first so Companion can save your BGA plays to your diary."
+  },
+  "popupImportSignedOutHint": {
+    "message": "Then click “Import my BGA plays” — BGA opens automatically."
+  },
   "overlayHintPlayers": {
     "message": "Find BGM players for this game"
   },

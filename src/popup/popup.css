@@ -3380,3 +3380,53 @@ a:focus-visible,
 .imp-diary-link {
   border-top: 1px solid var(--bgm-border);
 }
+
+#import-panel:not(:empty) ~ #extract-signin-card {
+  display: none;
+}
+
+.imp-bga-hero,
+.imp-signedout-card {
+  margin: 10px 13px 4px;
+  padding: 11px 12px;
+  border-radius: var(--bgm-radius-lg);
+  border: 1px solid var(--bgm-amber-dim);
+  background: var(--bgm-amber-glow);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.imp-bga-hero--error {
+  border-color: var(--bgm-red);
+}
+
+.imp-bga-hero-btn {
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.imp-bga-hero-btn:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.imp-signedout-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--bgm-text-primary);
+}
+
+.imp-signedout-body {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--bgm-text-secondary);
+}
+
+.imp-signedout-hint {
+  font-size: 10.5px;
+  color: var(--bgm-text-muted);
+  text-align: center;
+}

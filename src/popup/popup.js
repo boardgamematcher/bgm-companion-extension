@@ -1,4 +1,4 @@
-/* global createPopupState, detectSiteContext, createShopExtractionWorkflow, createGameQuickSearchWorkflow, createDashboardMoreWorkflow, createDiscoverPlaylistWorkflow, createPlayersPanelWorkflow, createImportPanelWorkflow */
+/* global createPopupState, detectSiteContext, resolveInitialPopupTab, createShopExtractionWorkflow, createGameQuickSearchWorkflow, createDashboardMoreWorkflow, createDiscoverPlaylistWorkflow, createPlayersPanelWorkflow, createImportPanelWorkflow */
 // BGM Companion — Thin popup bootstrap & workflow wiring (BGM-1487, BGM-1578).
 
 function createTabSwitcher(doc = document) {
@@ -159,12 +159,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     }),
   ]);
 
-  // Always open on Discover when signed in (never hijack to hidden legacy tabs)
-  if (popupState.getUser()) {
-    switchTab('discover');
-  } else {
-    switchTab('dashboard');
-  }
+  // Open Import directly on BGA tabs (BGM-1551); otherwise Discover when signed in or Dashboard when signed out
+  switchTab(resolveInitialPopupTab(popupState.getState()));
 
   await gameQuickSearch.applyPendingPopupSearch();
 });
