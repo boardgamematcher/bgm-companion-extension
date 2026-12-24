@@ -333,9 +333,9 @@ function extractPlayerId() {
   const scripts = document.querySelectorAll('script:not([src])');
   for (const script of scripts) {
     const text = script.textContent || '';
-    if (!text.includes('bgaConfig') && !text.includes('globaluserinfos')) continue;
+    if (!/bgaConfig|globalUserInfos/i.test(text)) continue;
     const m = text.match(
-      /(?:bgaConfig|globaluserinfos)[\s\S]{0,500}?["']?id["']?\s*:\s*["']?(\d+)/
+      /(?:bgaConfig|globalUserInfos)[\s\S]{0,500}?(?:["']id["']|\bid)\s*:\s*["']?(\d+)/i
     );
     if (m) return m[1];
   }

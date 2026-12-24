@@ -27,15 +27,55 @@ import {
 const POLL_INTERVAL_MS = 2000;
 const AUTH_TIMEOUT_MS = 10 * 60 * 1000;
 
-async function prefillEmailIfConfigured(page, email) {
+async function trySubmitBgmLogin(page, { email, password }) {
   if (!email) return;
   try {
-    const emailInput = page.locator('input[name="email"], input[type="email"], #username_input').first();
-    if (await emailInput.isVisible({ timeout: 3000 })) {
+    const emailInput = page.locator('input[name="email"], input[type="email"]').first();
+    if (await emailInput.isVisible({ timeout: 4000 })) {
       await emailInput.fill(email);
     }
+    const passInput = page.locator('input[name="password"], input[type="password"]').first();
+    if (password && (await passInput.isVisible({ timeout: 2000 }).catch(() => false))) {
+      await passInput.fill(password);
+      const submitBtn = page.locator('button[type="submit"]').first();
+      if (await submitBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await submitBtn.click();
+        console.log('[auth] Submitted BGM login form.');
+      }
+    }
   } catch {
-    // Non-fatal: operator can fill manually
+    // Non-fatal: operator can complete login manually in the visible browser window.
+  }
+}
+
+async function trySubmitBgaLogin(page, { email, password }) {
+  if (!email) return;
+  try {
+    // BGA /account renders multiple slides in DOM; target the active login slide input.
+    const loginInput = page
+      .locator('input[name="email"][placeholder*="username" i], input[placeholder*="Email address or username" i]')
+      .first();
+    await loginInput.waitFor({ state: 'visible', timeout: 8000 });
+    await loginInput.fill(email);
+
+    const nextLink = page.locator('a:has-text("Next"), button:has-text("Next")').first();
+    if (await nextLink.isVisible({ timeout: 3000 }).catch(() => false)) {
+      await nextLink.click();
+    }
+
+    const passInput = page.locator('input[type="password"], input[name="password"]').first();
+    if (password && (await passInput.isVisible({ timeout: 6000 }).catch(() => false))) {
+      await passInput.fill(password);
+      const loginLink = page
+        .locator('a:text-is("Login"), button:has-text("Login"), button[type="submit"]')
+        .first();
+      if (await loginLink.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await loginLink.click();
+        console.log('[auth] Submitted BGA login form (complete any CAPTCHA/2FA if prompted).');
+      }
+    }
+  } catch {
+    // Non-fatal: operator can complete login manually in the visible browser window.
   }
 }
 
@@ -76,12 +116,28 @@ async function main() {
     await getExtensionId(context);
 
     const bgmPage = context.pages()[0] ?? (await context.newPage());
-    await bgmPage.goto(`${config.bgmBaseUrl}/auth/login`, { waitUntil: 'domcontentloaded' });
-    await prefillEmailIfConfigured(bgmPage, process.env.BGM_TEST_EMAIL || '');
+    const alreadyBgm = await checkBgmAuthenticated(context, config.bgmBaseUrl);
+    if (!alreadyBgm) {
+      await bgmPage.goto(`${config.bgmBaseUrl}/auth/login`, { waitUntil: 'domcontentloaded' });
+      await trySubmitBgmLogin(bgmPage, {
+        email: process.env.BGM_E2E_EMAIL || process.env.BGM_TEST_EMAIL || '',
+        password: process.env.BGM_E2E_PASSWORD || process.env.BGM_TEST_PASSWORD || '',
+      });
+    } else {
+      console.log(`[auth] BGM already authenticated as ${alreadyBgm.username}.`);
+    }
 
-    const bgaPage = await context.newPage();
-    await bgaPage.goto('https://en.boardgamearena.com/account', { waitUntil: 'domcontentloaded' });
-    await prefillEmailIfConfigured(bgaPage, process.env.BGA_TEST_EMAIL || '');
+    const alreadyBga = await hasBgaSessionCookies(context);
+    if (!alreadyBga.authenticated) {
+      const bgaPage = await context.newPage();
+      await bgaPage.goto('https://en.boardgamearena.com/account', { waitUntil: 'networkidle' });
+      await trySubmitBgaLogin(bgaPage, {
+        email: process.env.BGA_EMAIL || process.env.BGA_USERNAME || process.env.BGA_TEST_EMAIL || '',
+        password: process.env.BGA_PASSWORD || process.env.BGA_TEST_PASSWORD || '',
+      });
+    } else {
+      console.log(`[auth] BGA already authenticated (player ${alreadyBga.playerId}).`);
+    }
 
     const deadline = Date.now() + AUTH_TIMEOUT_MS;
     let bgmUser = null;

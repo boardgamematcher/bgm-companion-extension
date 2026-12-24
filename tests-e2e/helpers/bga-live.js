@@ -13,7 +13,7 @@ export const DEFAULT_META_REL = path.join('tests-e2e', '.auth', 'bga-live-meta.j
 export const DIST_CHROME_REL = path.join('dist', 'chrome');
 
 export const LIVE_USER_AGENT =
-  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36';
 
 const SKIP_COPY_NAMES = new Set([
   'SingletonLock',
@@ -26,29 +26,53 @@ const SKIP_COPY_NAMES = new Set([
   'GraphiteDawnCache',
 ]);
 
+function resolveSearchDirs(rootDir) {
+  const dirs = [rootDir];
+  try {
+    const dotGit = path.join(rootDir, '.git');
+    if (fs.existsSync(dotGit) && fs.statSync(dotGit).isFile()) {
+      const gitdirLine = fs.readFileSync(dotGit, 'utf-8').trim();
+      const m = gitdirLine.match(/^gitdir:\s*(.+)$/);
+      if (m) {
+        const gitdirPath = path.resolve(rootDir, m[1].trim());
+        const mainRepoDir = path.resolve(gitdirPath, '..', '..', '..');
+        if (mainRepoDir !== rootDir && fs.existsSync(mainRepoDir)) {
+          dirs.push(mainRepoDir);
+        }
+      }
+    }
+  } catch {
+    // Non-fatal
+  }
+  return dirs;
+}
+
 /**
  * Load key=value pairs from .env.local (then .env) without overriding existing process.env.
+ * Also checks the main repo checkout when invoked from a git worktree.
  */
 export function loadLocalEnv(rootDir = REPO_ROOT) {
-  for (const filename of ['.env.local', '.env']) {
-    const filePath = path.join(rootDir, filename);
-    if (!fs.existsSync(filePath)) continue;
-    const content = fs.readFileSync(filePath, 'utf-8');
-    for (const rawLine of content.split(/\r?\n/)) {
-      const line = rawLine.trim();
-      if (!line || line.startsWith('#')) continue;
-      const eqIdx = line.indexOf('=');
-      if (eqIdx <= 0) continue;
-      const key = line.slice(0, eqIdx).trim();
-      let val = line.slice(eqIdx + 1).trim();
-      if (
-        (val.startsWith('"') && val.endsWith('"')) ||
-        (val.startsWith("'") && val.endsWith("'"))
-      ) {
-        val = val.slice(1, -1);
-      }
-      if (key && !(key in process.env)) {
-        process.env[key] = val;
+  for (const dir of resolveSearchDirs(rootDir)) {
+    for (const filename of ['.env.local', '.env']) {
+      const filePath = path.join(dir, filename);
+      if (!fs.existsSync(filePath)) continue;
+      const content = fs.readFileSync(filePath, 'utf-8');
+      for (const rawLine of content.split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith('#')) continue;
+        const eqIdx = line.indexOf('=');
+        if (eqIdx <= 0) continue;
+        const key = line.slice(0, eqIdx).trim();
+        let val = line.slice(eqIdx + 1).trim();
+        if (
+          (val.startsWith('"') && val.endsWith('"')) ||
+          (val.startsWith("'") && val.endsWith("'"))
+        ) {
+          val = val.slice(1, -1);
+        }
+        if (key && !(key in process.env)) {
+          process.env[key] = val;
+        }
       }
     }
   }
@@ -59,10 +83,19 @@ export function getBgaLiveConfig(rootDir = REPO_ROOT) {
 
   const bgmBaseUrl = (process.env.BGM_BASE_URL || DEFAULT_BGM_BASE_URL).replace(/\/+$/, '');
   const rawProfileDir = process.env.BGA_LIVE_PROFILE_DIR || DEFAULT_PROFILE_REL;
-  const profileDir = path.isAbsolute(rawProfileDir)
+  let profileDir = path.isAbsolute(rawProfileDir)
     ? rawProfileDir
     : path.resolve(rootDir, rawProfileDir);
-  const metaPath = path.resolve(rootDir, DEFAULT_META_REL);
+  if (!hasPersistentChromiumProfile(profileDir) && !path.isAbsolute(rawProfileDir)) {
+    for (const dir of resolveSearchDirs(rootDir).slice(1)) {
+      const candidate = path.resolve(dir, rawProfileDir);
+      if (hasPersistentChromiumProfile(candidate)) {
+        profileDir = candidate;
+        break;
+      }
+    }
+  }
+  const metaPath = path.resolve(path.dirname(profileDir), path.basename(DEFAULT_META_REL));
   const distChromeDir = process.env.BGM_EXTENSION_PATH
     ? path.resolve(rootDir, process.env.BGM_EXTENSION_PATH)
     : path.resolve(rootDir, DIST_CHROME_REL);
@@ -84,7 +117,12 @@ export function getBgaLiveConfig(rootDir = REPO_ROOT) {
     meta,
     distChromeDir,
     headful: process.env.BGM_LIVE_HEADFUL === '1' || process.env.HEADFUL === '1',
-    expectedUsername: (process.env.BGM_TEST_USERNAME || meta?.bgmUsername || '').trim(),
+    expectedUsername: (
+      process.env.BGM_E2E_USERNAME ||
+      process.env.BGM_TEST_USERNAME ||
+      meta?.bgmUsername ||
+      ''
+    ).trim(),
     resetBgaPlays: process.env.BGM_LIVE_RESET_BGA_PLAYS !== '0',
     resetForce: process.env.BGM_LIVE_RESET_FORCE === '1',
   };
@@ -138,19 +176,18 @@ export async function launchDistChromeWithProfile(
   const args = [
     `--disable-extensions-except=${distChromeDir}`,
     `--load-extension=${distChromeDir}`,
-    `--user-agent=${LIVE_USER_AGENT}`,
     '--lang=en-US',
     '--no-first-run',
     '--no-default-browser-check',
   ];
   if (!headful) {
-    args.push('--headless=new');
+    args.push(`--user-agent=${LIVE_USER_AGENT}`, '--headless=new');
   }
 
   return chromium.launchPersistentContext(userDataDir, {
     headless: false,
     channel: 'chromium',
-    userAgent: LIVE_USER_AGENT,
+    ...(headful ? {} : { userAgent: LIVE_USER_AGENT }),
     locale: 'en-US',
     viewport: { width: 1280, height: 800 },
     args,
@@ -182,12 +219,17 @@ export function extractPlayerIdFromCookies(cookies = []) {
 }
 
 export async function hasBgaSessionCookies(context) {
-  const cookies = await context.cookies(['https://boardgamearena.com', 'https://en.boardgamearena.com']);
-  const hasToken = cookies.some((c) => c.name === 'TournoiEnLigneidt' && c.value?.length > 4);
+  const cookies = await context.cookies([
+    'https://boardgamearena.com',
+    'https://en.boardgamearena.com',
+  ]);
+  const sessionCookies = cookies.filter(
+    (c) => c.name.startsWith('TournoiEnLigne') && (c.value || '').length > 4
+  );
   const playerId = extractPlayerIdFromCookies(cookies);
   return {
-    authenticated: Boolean(hasToken && playerId),
-    hasToken,
+    authenticated: sessionCookies.length > 0,
+    cookieNames: [...new Set(sessionCookies.map((c) => c.name))].sort(),
     playerId,
   };
 }
