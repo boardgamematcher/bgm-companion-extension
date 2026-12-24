@@ -127,11 +127,125 @@
   flex-shrink: 0;
 }
 
+/* ── Unified Prototype A Game Card (overlays + popovers) ── */
+.bgm-u-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.bgm-u-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.bgm-u-cover {
+  width: 50px;
+  height: 60px;
+  border-radius: var(--bgm-radius-md);
+  background-color: var(--bgm-bg-elevated);
+  background-image: var(--bgm-cover-bg);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  border: 1px solid var(--bgm-border);
+  flex-shrink: 0;
+}
+
+.bgm-u-cover--ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bgm-text-muted);
+}
+
+.bgm-u-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bgm-u-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bgm-u-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bgm-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bgm-u-comm {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--bgm-amber);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.bgm-u-votes {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--bgm-text-muted);
+}
+
+.bgm-u-stars-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.bgm-u-rate-lbl {
+  font-size: 10.5px;
+  color: var(--bgm-text-muted);
+  white-space: nowrap;
+}
+
+.bgm-u-hint {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--bgm-amber) 85%, var(--bgm-text-primary));
+  line-height: 1.3;
+}
+
+.bgm-u-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--bgm-bg-elevated);
+  border-top: 1px solid var(--bgm-border);
+}
+
+.bgm-u-link {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--bgm-amber);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.bgm-u-link:hover {
+  text-decoration: underline;
+}
+
 .bgm-strip-pl {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 11px;
+  padding: 5px 10px;
   border-radius: var(--bgm-radius-md);
   font-size: 11.5px;
   font-weight: 700;
@@ -483,14 +597,14 @@
 }
 
 .bgm-my-star.bgm-my-star-on {
-  color: var(--bgm-amber);
+  color: var(--bgm-green);
 }
 
 .bgm-my-star.bgm-my-star-half {
   background: linear-gradient(
     to right,
-    var(--bgm-amber) 50%,
-    color-mix(in srgb, var(--bgm-amber) 22%, transparent) 50%
+    var(--bgm-green) 50%,
+    color-mix(in srgb, var(--bgm-green) 22%, transparent) 50%
   );
   -webkit-background-clip: text;
   background-clip: text;
