@@ -336,7 +336,37 @@
           <!-- ══ NEW THIS WEEK TAB (Panel 1) ══ -->
           <div id="tab-discover" class="tab-pane active">
             <div class="ed-subbar">
-              <div class="ed-pane-head" data-i18n="popupDiscoverArrivals">New this week</div>
+              <div class="ed-pane-head">
+                <span data-i18n="popupDiscoverArrivals">New this week</span>
+                <div class="ed-sort-seg" role="group">
+                  <button
+                    type="button"
+                    id="discover-sort-date"
+                    class="ed-sort-seg-btn active"
+                    aria-pressed="true"
+                    data-i18n="popupSortByDate"
+                  >
+                    Date
+                  </button>
+                  <button
+                    type="button"
+                    id="discover-sort-btn"
+                    class="ed-sort-seg-btn"
+                    aria-pressed="false"
+                    data-i18n="popupSortByRating"
+                  >
+                    ★ Rating
+                  </button>
+                </div>
+              </div>
+              <p
+                class="ed-pane-sub"
+                data-i18n="popupNewCatch"
+                data-i18n-title="popupNewCatchTip"
+                title="Filter by platform or sort by rating to spot top releases and bookmark them in 1 click."
+              >
+                This week’s online releases on your platforms.
+              </p>
               <div id="discover-filters" class="f-tabs"></div>
             </div>
             <div id="discover-list" class="ed-list"></div>
@@ -345,7 +375,37 @@
           <!-- ══ FOR ME TAB (Panel 2) ══ -->
           <div id="tab-reco" class="tab-pane">
             <div class="ed-subbar">
-              <div class="ed-pane-head" data-i18n="popupDiscoverForMe">For me</div>
+              <div class="ed-pane-head">
+                <span data-i18n="popupDiscoverForMe">For me</span>
+                <div class="ed-sort-seg" role="group">
+                  <button
+                    type="button"
+                    id="reco-sort-match"
+                    class="ed-sort-seg-btn active"
+                    aria-pressed="true"
+                    data-i18n="popupSortByMatch"
+                  >
+                    Best fit
+                  </button>
+                  <button
+                    type="button"
+                    id="reco-sort-btn"
+                    class="ed-sort-seg-btn"
+                    aria-pressed="false"
+                    data-i18n="popupSortByRating"
+                  >
+                    ★ Rating
+                  </button>
+                </div>
+              </div>
+              <p
+                class="ed-pane-sub"
+                data-i18n="popupRecoCatch"
+                data-i18n-title="popupRecoCatchTip"
+                title="Your taste profile compares your ratings with the BGM community — the more you rate, the sharper it gets."
+              >
+                Games picked from your ratings and platforms.
+              </p>
               <div id="reco-filters" class="f-tabs"></div>
             </div>
             <div id="reco-list" class="ed-list"></div>
@@ -354,6 +414,14 @@
           <!-- ══ TO PLAY TAB (Panel 3) ══ -->
           <div id="tab-playlist" class="tab-pane">
             <div class="ed-subbar">
+              <p
+                class="ed-pane-sub"
+                data-i18n="popupToPlayCatch"
+                data-i18n-title="popupToPlayCatchTip"
+                title="Reorder priorities, filter by platform, or add any BGM game using the search bar below."
+              >
+                Your shortlist of games to play next, with direct launch links.
+              </p>
               <div class="ed-search-wrap">
                 <input
                   type="text"
@@ -1046,6 +1114,14 @@
             <div id="dash-logged-in" style="display: none">
               <div id="players-panel" class="players-panel">
                 <div id="players-subbar" class="ed-subbar">
+                  <p
+                    class="ed-pane-sub"
+                    data-i18n="popupSocialCatch"
+                    data-i18n-title="popupSocialCatchTip"
+                    title="Track BGM notifications, discover top player matches by shared taste, and invite them to play directly."
+                  >
+                    Your activity, players with matching tastes, and messages in one place.
+                  </p>
                   <div class="f-tabs">
                     <button
                       type="button"

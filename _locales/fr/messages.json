@@ -1798,5 +1798,44 @@
   },
   "popupTabForMe": {
     "message": "Pour moi"
+  },
+  "popupSortByRating": {
+    "message": "★ Note"
+  },
+  "popupSortByDate": {
+    "message": "Date"
+  },
+  "popupSortByMatch": {
+    "message": "Pertinence"
+  },
+  "popupNewCatch": {
+    "message": "Les nouveautés en ligne de la semaine sur vos plateformes."
+  },
+  "popupNewCatchTip": {
+    "message": "Filtrez par plateforme (BGA, Tabletopia, Yucata, Steam…) ou triez par note pour repérer les meilleures sorties et les ajouter à À jouer en 1 clic."
+  },
+  "popupRecoCatch": {
+    "message": "Jeux recommandés selon vos notes et vos plateformes."
+  },
+  "popupRecoCatchTip": {
+    "message": "Votre profil de goûts compare vos notes avec la communauté BGM pour dénicher des pépites — plus vous notez, plus c’est précis."
+  },
+  "popupToPlayCatch": {
+    "message": "Vos jeux à lancer bientôt, avec accès direct sur vos plateformes."
+  },
+  "popupToPlayCatchTip": {
+    "message": "Réorganisez vos priorités, filtrez par plateforme (BGA, Yucata, Tabletopia…) ou ajoutez un jeu depuis la recherche ci-dessous."
+  },
+  "popupSocialCatch": {
+    "message": "Activité, joueurs aux goûts proches et messages réunis ici."
+  },
+  "popupSocialCatchTip": {
+    "message": "Suivez vos notifications BGM, découvrez vos meilleurs matchs par affinité ludique et invitez-les à jouer directement."
+  },
+  "popupImportCatch": {
+    "message": "Importez ici toutes vos parties pour les réunir au même endroit."
+  },
+  "popupImportCatchTip": {
+    "message": "Retrouvez tout votre historique unifié sur BGM : statistiques détaillées, taux de victoire, H-index, badges et recommandations affinées — la synchro tourne en arrière-plan."
   }
 }

@@ -63,7 +63,11 @@ const SAMPLE_NOTIF_HTML = `
 </div>
 `;
 
-function createHarness({ user = { id: 1, username: 'julien', languages_spoken: [], timezone: null }, sendStatus = 200 } = {}) {
+function createHarness({
+  user = { id: 1, username: 'julien', languages_spoken: [], timezone: null },
+  sendStatus = 200,
+  matches = null,
+} = {}) {
   document.documentElement.innerHTML = popupHtml;
 
   const calls = [];
@@ -97,7 +101,7 @@ function createHarness({ user = { id: 1, username: 'julien', languages_spoken: [
           ok: true,
           status: 200,
           json: async () => ({
-            matches: [
+            matches: matches || [
               {
                 username: 'lucas',
                 display_name: 'Lucas',
@@ -267,5 +271,31 @@ describe('players-panel workflow (src/popup/players-panel.js, BGM-1579)', () => 
 
     expect(document.querySelector('.pl-thread-error').textContent).toContain('friends');
     expect(document.getElementById('players-thread-input').value).toBe('Hello!');
+  });
+
+  test('renders object-shaped top_shared_game without [object Object] and avoids duplicate game name', async () => {
+    const h = createHarness({
+      matches: [
+        {
+          username: 'claire',
+          display_name: 'Claire',
+          score: 0.88,
+          top_shared_game: { name: 'Azul', my_rating: 4, their_rating: 4 },
+          explanations: ['4★ on Azul like you'],
+        },
+      ],
+    });
+    h.workflow.init();
+    await new Promise((r) => setTimeout(r, 0));
+
+    document.getElementById('players-tab-affinities').click();
+    const row = document.querySelector('[data-match-username="claire"]');
+    expect(row).not.toBeNull();
+    expect(row.textContent).not.toContain('[object Object]');
+    expect(row.textContent).toContain('4★ on Azul like you');
+
+    row.querySelector('.pl-invite-btn').click();
+    expect(document.getElementById('players-thread-input').value).toContain('Azul');
+    expect(document.getElementById('players-thread-input').value).not.toContain('[object Object]');
   });
 });

@@ -1798,5 +1798,44 @@
   },
   "popupTabForMe": {
     "message": "Per me"
+  },
+  "popupSortByRating": {
+    "message": "★ Voto"
+  },
+  "popupSortByDate": {
+    "message": "Data"
+  },
+  "popupSortByMatch": {
+    "message": "Affini"
+  },
+  "popupNewCatch": {
+    "message": "Le novità online della settimana sulle tue piattaforme."
+  },
+  "popupNewCatchTip": {
+    "message": "Filtra per piattaforma o ordina per voto per scoprire le migliori uscite e salvarle in Da giocare con 1 clic."
+  },
+  "popupRecoCatch": {
+    "message": "Giochi consigliati in base ai tuoi voti e alle tue piattaforme."
+  },
+  "popupRecoCatchTip": {
+    "message": "Il tuo profilo gusti confronta i tuoi voti con la community BGM — più giochi valuti, più diventa preciso."
+  },
+  "popupToPlayCatch": {
+    "message": "La tua lista di giochi da provare, con link diretti alle piattaforme."
+  },
+  "popupToPlayCatchTip": {
+    "message": "Riordina le priorità, filtra per piattaforma o aggiungi qualsiasi gioco BGM dalla barra di ricerca qui sotto."
+  },
+  "popupSocialCatch": {
+    "message": "Attività, giocatori affini e messaggi tutti in un unico posto."
+  },
+  "popupSocialCatchTip": {
+    "message": "Segui le notifiche BGM, scopri i migliori match per affinità ludica e invitali a giocare direttamente."
+  },
+  "popupImportCatch": {
+    "message": "Importa qui tutte le tue partite per averle in un unico posto."
+  },
+  "popupImportCatchTip": {
+    "message": "Storico unificato su BGM: statistiche dettagliate, percentuale di vittorie, H-index, badge e consigli più precisi."
   }
 }

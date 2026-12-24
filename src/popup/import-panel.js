@@ -557,7 +557,38 @@
         return;
       }
 
-      // 1. Reassuring collapsible notice (zero emojis)
+      // 1. Pedagogical catchphrase (with hover details for stats, H-index, badges)
+      const catchEl = doc.createElement('p');
+      catchEl.className = 'ed-pane-sub imp-catch';
+      catchEl.textContent = t(
+        'popupImportCatch',
+        [],
+        'Import all your plays here to keep them in one place.'
+      );
+      catchEl.title = t(
+        'popupImportCatchTip',
+        [],
+        'Unlock unified play history on BGM: detailed stats, win rate, H-index, badges & sharper recommendations.'
+      );
+      rootEl.appendChild(catchEl);
+
+      // 2. Dedicated 1-click BGA import card (BGM-1551)
+      const bgaPlatform = PRIMARY_PLATFORMS.find((p) => p.id === 'bga');
+      if (bgaPlatform) {
+        rootEl.appendChild(renderBgaHeroCard(bgaPlatform));
+      }
+
+      // 3. Other primary platforms
+      const secHdr = doc.createElement('div');
+      secHdr.className = 'ed-sec-head';
+      secHdr.textContent = t('popupImportPlatformsLabel', [], 'Play platforms');
+      rootEl.appendChild(secHdr);
+
+      PRIMARY_PLATFORMS.filter((p) => p.id !== 'bga').forEach((p) =>
+        rootEl.appendChild(renderPlatformRow(p))
+      );
+
+      // 4. Reassuring collapsible notice (zero emojis)
       const noticeWrap = doc.createElement('div');
       noticeWrap.className = 'imp-notice';
 
@@ -592,22 +623,6 @@
         noticeWrap.appendChild(noticeBody);
       }
       rootEl.appendChild(noticeWrap);
-
-      // 2. Dedicated 1-click BGA import card (BGM-1551)
-      const bgaPlatform = PRIMARY_PLATFORMS.find((p) => p.id === 'bga');
-      if (bgaPlatform) {
-        rootEl.appendChild(renderBgaHeroCard(bgaPlatform));
-      }
-
-      // 3. Other primary platforms
-      const secHdr = doc.createElement('div');
-      secHdr.className = 'ed-sec-head';
-      secHdr.textContent = t('popupImportPlatformsLabel', [], 'Play platforms');
-      rootEl.appendChild(secHdr);
-
-      PRIMARY_PLATFORMS.filter((p) => p.id !== 'bga').forEach((p) =>
-        rootEl.appendChild(renderPlatformRow(p))
-      );
 
       // 4. Secondary platforms collapsible
       const moreToggle = doc.createElement('button');

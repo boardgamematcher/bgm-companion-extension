@@ -16,12 +16,21 @@
    */
   function parseNotificationsHtml(html, doc) {
     if (!html || !doc) return [];
-    const tpl = doc.createElement('template');
-    tpl.innerHTML = html;
-    const nodes = tpl.content.querySelectorAll('.notif-item');
+    // Neutralize inline event handlers (onclick=...) before parsing so Chrome MV3
+    // never logs a CSP violation error in chrome://extensions.
+    const safeHtml = String(html).replace(/\son([a-z]+)\s*=/gi, ' data-bgm-on$1=');
+    let nodes;
+    if (typeof DOMParser === 'function') {
+      const parsed = new DOMParser().parseFromString(safeHtml, 'text/html');
+      nodes = parsed.querySelectorAll('.notif-item');
+    } else {
+      const tpl = doc.createElement('template');
+      tpl.innerHTML = safeHtml;
+      nodes = tpl.content.querySelectorAll('.notif-item');
+    }
     const items = [];
     nodes.forEach((node) => {
-      const onclick = node.getAttribute('onclick') || '';
+      const onclick = node.getAttribute('data-bgm-onclick') || node.getAttribute('onclick') || '';
       const idMatch = onclick.match(/\/api\/notifications\/(\d+)\/read/);
       const urlMatch = onclick.match(/window\.location\.href=['"]([^'"]+)['"]/);
       const textEl = node.querySelector('.notif-text');
@@ -607,10 +616,24 @@
         }
         body.appendChild(top);
 
+        const topGameName =
+          typeof m.top_shared_game === 'string'
+            ? m.top_shared_game
+            : m.top_shared_game && typeof m.top_shared_game.name === 'string'
+              ? m.top_shared_game.name
+              : '';
+        const firstExplanation =
+          Array.isArray(m.explanations) && typeof m.explanations[0] === 'string'
+            ? m.explanations[0]
+            : '';
+
         const metaParts = [];
-        if (m.top_shared_game) {
-          metaParts.push(m.top_shared_game);
-        } else if (m.shared_game_count > 0) {
+        const explanationMentionsGame =
+          Boolean(topGameName) &&
+          firstExplanation.toLowerCase().includes(topGameName.toLowerCase());
+        if (topGameName && !explanationMentionsGame) {
+          metaParts.push(topGameName);
+        } else if (!topGameName && !firstExplanation && m.shared_game_count > 0) {
           metaParts.push(
             t(
               'popupPlayersSharedGames',
@@ -619,8 +642,8 @@
             )
           );
         }
-        if (Array.isArray(m.explanations) && m.explanations.length > 0) {
-          metaParts.push(m.explanations[0]);
+        if (firstExplanation) {
+          metaParts.push(firstExplanation);
         }
         if (Array.isArray(m.availability_slots) && m.availability_slots.length > 0) {
           metaParts.push(m.availability_slots.slice(0, 2).join(', '));
@@ -640,11 +663,11 @@
         inviteBtn.className = 'ed-btn-pl ed-btn-pl--add pl-invite-btn';
         inviteBtn.textContent = t('popupPlayersInviteCta', [], 'Invite');
         inviteBtn.addEventListener('click', () => {
-          const prefill = m.top_shared_game
+          const prefill = topGameName
             ? t(
                 'popupPlayersInviteGamePrefill',
-                [displayName, m.top_shared_game],
-                `Hey ${displayName}, up for a game of ${m.top_shared_game}?`
+                [displayName, topGameName],
+                `Hey ${displayName}, up for a game of ${topGameName}?`
               )
             : t('popupPlayersInvitePrefill', [displayName], `Hey ${displayName}, up for a game?`);
           openThread({ username, displayName, prefill });

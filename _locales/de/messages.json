@@ -1798,5 +1798,44 @@
   },
   "popupTabForMe": {
     "message": "Für mich"
+  },
+  "popupSortByRating": {
+    "message": "★ Bewertung"
+  },
+  "popupSortByDate": {
+    "message": "Datum"
+  },
+  "popupSortByMatch": {
+    "message": "Passend"
+  },
+  "popupNewCatch": {
+    "message": "Die Online-Neuheiten dieser Woche auf deinen Plattformen."
+  },
+  "popupNewCatchTip": {
+    "message": "Nach Plattform filtern oder nach Bewertung sortieren und Favoriten mit 1 Klick merken."
+  },
+  "popupRecoCatch": {
+    "message": "Spielempfehlungen basierend auf deinen Bewertungen und Plattformen."
+  },
+  "popupRecoCatchTip": {
+    "message": "Dein Geschmacksprofil vergleicht deine Bewertungen mit der BGM-Community — je mehr du bewertest, desto treffsicherer."
+  },
+  "popupToPlayCatch": {
+    "message": "Deine Merkliste zum Spielen mit Direktlinks zu deinen Plattformen."
+  },
+  "popupToPlayCatchTip": {
+    "message": "Prioritäten sortieren, nach Plattform filtern oder über die Suche unten ein BGM-Spiel hinzufügen."
+  },
+  "popupSocialCatch": {
+    "message": "Aktivität, passende Mitspieler und Nachrichten an einem Ort."
+  },
+  "popupSocialCatchTip": {
+    "message": "Verfolge BGM-Benachrichtigungen, entdecke Spieler-Matches mit ähnlichem Geschmack und lade sie direkt ein."
+  },
+  "popupImportCatch": {
+    "message": "Importiere hier alle deine Partien an einem zentralen Ort."
+  },
+  "popupImportCatchTip": {
+    "message": "Einheitlicher Verlauf auf BGM: Statistiken, Gewinnrate, H-Index, Abzeichen und bessere Empfehlungen — läuft still im Hintergrund."
   }
 }

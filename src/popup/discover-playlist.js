@@ -66,9 +66,14 @@
     let discoverPlatform = 'all';
     let recoPlatform = 'all';
     let playlistPlatform = 'all';
+    let discoverSortByRating = false;
+    let recoSortByRating = false;
     let arrivalsItems = [];
+    let arrivalsLoading = false;
     let arrivalsFilteredByUser = false;
     let recoItems = [];
+    let recoLoading = false;
+    let recoLoaded = false;
     let recoRatingsCount = 0;
     let playlistItems = [];
     let playlistSearchQuery = '';
@@ -92,6 +97,21 @@
 
     function safeImageSrc(item) {
       return item?.image || item?.image_url || '';
+    }
+
+    function formatArrivalDate(isoStr) {
+      if (!isoStr) return '';
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return '';
+      const locale =
+        (typeof root !== 'undefined' && root.bgmI18n?.getLocale?.()) ||
+        (typeof navigator !== 'undefined' && navigator.language) ||
+        'en';
+      try {
+        return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(d);
+      } catch {
+        return String(isoStr).slice(0, 10);
+      }
     }
 
     function renderCommunityRating(item) {
@@ -323,7 +343,7 @@
           : mode === 'discover'
             ? [
                 formatPlatformShort(item.platform_slug, item.platform_name),
-                item.players ? `${item.players} j.` : '',
+                formatArrivalDate(item.created_at),
               ]
                 .filter(Boolean)
                 .join(' · ')
@@ -356,7 +376,10 @@
         }
       }
       const tabs = [{ key: 'all', label: `${t('popupFilterAll', null, 'All')} (${items.length})` }];
-      for (const [slug, label] of pfMap.entries()) {
+      const sortedPlatforms = [...pfMap.entries()].sort((a, b) =>
+        a[1].localeCompare(b[1], undefined, { sensitivity: 'base' })
+      );
+      for (const [slug, label] of sortedPlatforms) {
         tabs.push({ key: slug, label });
       }
       for (const tab of tabs) {
@@ -369,18 +392,51 @@
       }
     }
 
+    function sortItemsByRating(items) {
+      return [...items].sort((a, b) => {
+        const ra = ratings.pickDisplayRating(a) ?? -1;
+        const rb = ratings.pickDisplayRating(b) ?? -1;
+        return rb - ra;
+      });
+    }
+
+    function renderSkeletonRows(listEl, count = 4) {
+      listEl.innerHTML = '';
+      for (let i = 0; i < count; i += 1) {
+        const sk = doc.createElement('div');
+        sk.className = 'ed-skeleton';
+        listEl.appendChild(sk);
+      }
+    }
+
     function renderDiscover() {
       if (!doc) return;
       const listEl = doc.getElementById('discover-list');
       const filtersEl = doc.getElementById('discover-filters');
+      const sortDateBtn = doc.getElementById('discover-sort-date');
+      const sortBtn = doc.getElementById('discover-sort-btn');
       if (!listEl) return;
+
+      if (sortDateBtn) {
+        sortDateBtn.classList.toggle('active', !discoverSortByRating);
+        sortDateBtn.setAttribute('aria-pressed', String(!discoverSortByRating));
+      }
+      if (sortBtn) {
+        sortBtn.classList.toggle('active', discoverSortByRating);
+        sortBtn.setAttribute('aria-pressed', String(discoverSortByRating));
+      }
+
+      if (arrivalsLoading && arrivalsItems.length === 0) {
+        renderSkeletonRows(listEl, 5);
+        return;
+      }
 
       renderFilterTabs(filtersEl, arrivalsItems, discoverPlatform, (key) => {
         discoverPlatform = key;
         renderDiscover();
       });
 
-      const filtered =
+      const baseFiltered =
         discoverPlatform === 'all'
           ? arrivalsItems
           : arrivalsItems.filter((it) => {
@@ -389,6 +445,7 @@
                 Array.isArray(it.platforms) && it.platforms.some((p) => p.slug === discoverPlatform)
               );
             });
+      const filtered = discoverSortByRating ? sortItemsByRating(baseFiltered) : baseFiltered;
 
       listEl.innerHTML = '';
 
@@ -459,14 +516,30 @@
       if (!doc) return;
       const listEl = doc.getElementById('reco-list');
       const filtersEl = doc.getElementById('reco-filters');
+      const sortMatchBtn = doc.getElementById('reco-sort-match');
+      const sortBtn = doc.getElementById('reco-sort-btn');
       if (!listEl) return;
+
+      if (sortMatchBtn) {
+        sortMatchBtn.classList.toggle('active', !recoSortByRating);
+        sortMatchBtn.setAttribute('aria-pressed', String(!recoSortByRating));
+      }
+      if (sortBtn) {
+        sortBtn.classList.toggle('active', recoSortByRating);
+        sortBtn.setAttribute('aria-pressed', String(recoSortByRating));
+      }
+
+      if (recoLoading && recoItems.length === 0) {
+        renderSkeletonRows(listEl, 5);
+        return;
+      }
 
       renderFilterTabs(filtersEl, recoItems, recoPlatform, (key) => {
         recoPlatform = key;
         renderRecommendations();
       });
 
-      const filtered =
+      const baseFiltered =
         recoPlatform === 'all'
           ? recoItems
           : recoItems.filter((it) => {
@@ -475,6 +548,7 @@
                 Array.isArray(it.platforms) && it.platforms.some((p) => p.slug === recoPlatform)
               );
             });
+      const filtered = recoSortByRating ? sortItemsByRating(baseFiltered) : baseFiltered;
 
       listEl.innerHTML = '';
 
@@ -544,10 +618,11 @@
     }
 
     function openRecommendationsTab() {
-      if (recoItems.length === 0) {
+      if (!recoLoaded && !recoLoading) {
         loadRecommendations();
+      } else {
+        renderRecommendations();
       }
-      renderRecommendations();
     }
 
     async function movePlaylistItemUp(gameId) {
@@ -693,6 +768,8 @@
 
     async function loadArrivals({ allPlatforms = false } = {}) {
       if (!bgmClient) return;
+      arrivalsLoading = true;
+      renderDiscover();
       try {
         const qs = allPlatforms ? '?all_platforms=true' : '';
         const res = await bgmClient.request(`/api/me/platform-arrivals${qs}`);
@@ -700,23 +777,30 @@
         const data = await res.json();
         arrivalsItems = Array.isArray(data.items) ? data.items : [];
         arrivalsFilteredByUser = Boolean(data.filtered_by_user_platforms);
-        renderDiscover();
       } catch {
         // ignore network hiccup
+      } finally {
+        arrivalsLoading = false;
+        renderDiscover();
       }
     }
 
     async function loadRecommendations() {
       if (!bgmClient) return;
+      recoLoading = true;
+      renderRecommendations();
       try {
         const res = await bgmClient.request('/api/me/recommendations');
         if (!res.ok) return;
         const data = await res.json();
         recoItems = Array.isArray(data.items) ? data.items : [];
         recoRatingsCount = Number(data.ratings_count || 0);
-        renderRecommendations();
+        recoLoaded = true;
       } catch {
         // ignore
+      } finally {
+        recoLoading = false;
+        renderRecommendations();
       }
     }
 
@@ -795,10 +879,13 @@
       }
       if (pfEl) {
         const list = Array.isArray(user.platforms) ? user.platforms : [];
-        pfEl.textContent = list.length
-          ? list.map((x) => formatPlatformShort(x.slug, x.name)).join(' · ')
+        const sortedLabels = list
+          .map((x) => formatPlatformShort(x.slug, x.name))
+          .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+        pfEl.textContent = sortedLabels.length
+          ? sortedLabels.join(' · ')
           : t('popupToComplete', null, 'Set up ↗');
-        pfEl.classList.toggle('ed-pill--missing', list.length === 0);
+        pfEl.classList.toggle('ed-pill--missing', sortedLabels.length === 0);
       }
       if (langEl) {
         const langs = Array.isArray(user.languages_spoken) ? user.languages_spoken : [];
@@ -838,6 +925,27 @@
     function init() {
       if (initialized || !doc) return;
       initialized = true;
+
+      doc.getElementById('discover-sort-date')?.addEventListener('click', () => {
+        if (!discoverSortByRating) return;
+        discoverSortByRating = false;
+        renderDiscover();
+      });
+      doc.getElementById('discover-sort-btn')?.addEventListener('click', () => {
+        if (discoverSortByRating) return;
+        discoverSortByRating = true;
+        renderDiscover();
+      });
+      doc.getElementById('reco-sort-match')?.addEventListener('click', () => {
+        if (!recoSortByRating) return;
+        recoSortByRating = false;
+        renderRecommendations();
+      });
+      doc.getElementById('reco-sort-btn')?.addEventListener('click', () => {
+        if (recoSortByRating) return;
+        recoSortByRating = true;
+        renderRecommendations();
+      });
 
       const plSearch = doc.getElementById('playlist-search-input');
       const plClear = doc.getElementById('playlist-search-clear');
@@ -918,7 +1026,9 @@
             const key = String(snap.user.id || snap.user.username || 'user');
             if (loadedUserKey !== key) {
               loadedUserKey = key;
+              recoLoaded = false;
               loadArrivals();
+              loadRecommendations();
               loadPlaylist();
             }
           } else {
