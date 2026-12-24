@@ -468,4 +468,57 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
 
     wf.destroy();
   });
+
+  test('unwraps play-import-bridge data envelope and boardgame_name metadata (BGM-1550)', async () => {
+    const store = {};
+    const runner = createImportRunner({
+      tabLoadTimeoutMs: 50,
+      storageLocal: {
+        get: async (k) => ({ [k]: store[k] }),
+        set: async (obj) => Object.assign(store, obj),
+      },
+      tabsApi: {
+        query: async () => [],
+        create: async (opts) => ({ id: 88, url: opts.url }),
+        remove: async () => {},
+        sendMessage: async () => ({
+          success: true,
+          platform: 'bga',
+          mode: 'plays',
+          data: {
+            imported: 2,
+            posted: 2,
+            duplicates: 1,
+            skipped: 0,
+            importedGames: [
+              { id: 'uuid-1', name: 'Ark Nova', slug: 'ark-nova' },
+              { id: 'uuid-2', boardgame_name: 'Azul', boardgame_slug: 'azul' },
+            ],
+          },
+        }),
+        onUpdated: {
+          addListener: (fn) => setTimeout(() => fn(88, { status: 'complete' }), 0),
+          removeListener: () => {},
+        },
+      },
+      scriptingApi: { executeScript: async () => {} },
+    });
+
+    const started = await runner.startImport('bga');
+    await started.jobPromise;
+
+    const jobs = await runner.getJobs();
+    expect(jobs.bga).toMatchObject({
+      status: 'done',
+      imported: 2,
+      duplicates: 1,
+      skipped: 0,
+      needsLogin: false,
+      needsBgmLogin: false,
+    });
+    expect(jobs.bga.importedGames).toEqual([
+      { id: 'uuid-1', name: 'Ark Nova', slug: 'ark-nova', image: '', user_rating: null },
+      { id: 'uuid-2', name: 'Azul', slug: 'azul', image: '', user_rating: null },
+    ]);
+  });
 });

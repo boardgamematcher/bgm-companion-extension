@@ -1,16 +1,25 @@
 #!/usr/bin/env node
 /**
  * Validates Chrome Web Store submission constraints and builds a clean .zip
- * archive containing only runtime extension files.
+ * archive (or unpacked dist/chrome/ directory) containing only runtime extension files.
  *
  * Usage:
- *   node scripts/package-chrome.mjs --check   # validate only (CI-safe)
- *   node scripts/package-chrome.mjs           # validate + build dist/bgm-companion-chrome-v<version>.zip
+ *   node scripts/package-chrome.mjs --check     # validate only (CI-safe)
+ *   node scripts/package-chrome.mjs --unpacked  # validate + stage dist/chrome/
+ *   node scripts/package-chrome.mjs             # validate + build dist/bgm-companion-chrome-v<version>.zip
  */
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, rmSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  rmSync,
+} from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -107,6 +116,23 @@ function validate() {
   return { manifest, errors };
 }
 
+function isExcludedEntry(srcPath) {
+  const lower = srcPath.toLowerCase();
+  return lower.endsWith('.svg') || lower.endsWith('.map') || lower.endsWith('.ds_store');
+}
+
+export function stageUnpackedChrome(outDir = join(ROOT, 'dist', 'chrome')) {
+  rmSync(outDir, { recursive: true, force: true });
+  mkdirSync(outDir, { recursive: true });
+  for (const entry of RUNTIME_ENTRIES) {
+    cpSync(join(ROOT, entry), join(outDir, entry), {
+      recursive: true,
+      filter: (src) => !isExcludedEntry(src),
+    });
+  }
+  return outDir;
+}
+
 function buildZip(version) {
   const distDir = join(ROOT, 'dist');
   mkdirSync(distDir, { recursive: true });
@@ -128,17 +154,26 @@ function buildZip(version) {
   console.log(`Built ${zipPath} (${(size / 1024).toFixed(1)} KB)`);
 }
 
-const checkOnly = process.argv.includes('--check');
-const { manifest, errors } = validate();
+const isCli =
+  process.argv[1] && resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1]);
 
-if (errors.length > 0) {
-  console.error('Chrome Web Store pre-flight checks failed:');
-  for (const err of errors) console.error(`  - ${err}`);
-  process.exit(1);
-}
+if (isCli) {
+  const checkOnly = process.argv.includes('--check');
+  const unpackedOnly = process.argv.includes('--unpacked');
+  const { manifest, errors } = validate();
 
-console.log(`Chrome Web Store pre-flight checks passed (v${manifest.version}).`);
+  if (errors.length > 0) {
+    console.error('Chrome Web Store pre-flight checks failed:');
+    for (const err of errors) console.error(`  - ${err}`);
+    process.exit(1);
+  }
 
-if (!checkOnly) {
-  buildZip(manifest.version);
+  console.log(`Chrome Web Store pre-flight checks passed (v${manifest.version}).`);
+
+  if (unpackedOnly) {
+    const outDir = stageUnpackedChrome();
+    console.log(`Staged unpacked Chrome extension at ${outDir}`);
+  } else if (!checkOnly) {
+    buildZip(manifest.version);
+  }
 }
