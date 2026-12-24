@@ -1798,5 +1798,44 @@
   },
   "popupTabForMe": {
     "message": "Para mí"
+  },
+  "popupSortByRating": {
+    "message": "★ Nota"
+  },
+  "popupSortByDate": {
+    "message": "Fecha"
+  },
+  "popupSortByMatch": {
+    "message": "Afín"
+  },
+  "popupNewCatch": {
+    "message": "Novedades online de la semana en tus plataformas."
+  },
+  "popupNewCatchTip": {
+    "message": "Filtra por plataforma o ordena por nota para descubrir los mejores lanzamientos y añadirlos a Por jugar en 1 clic."
+  },
+  "popupRecoCatch": {
+    "message": "Juegos recomendados según tus notas y tus plataformas."
+  },
+  "popupRecoCatchTip": {
+    "message": "Tu perfil de gustos compara tus notas con la comunidad BGM — cuantas más notas pongas, más preciso es."
+  },
+  "popupToPlayCatch": {
+    "message": "Tu lista de juegos por jugar, con acceso directo a cada plataforma."
+  },
+  "popupToPlayCatchTip": {
+    "message": "Reordena prioridades, filtra por plataforma o añade cualquier juego de BGM desde el buscador de abajo."
+  },
+  "popupSocialCatch": {
+    "message": "Actividad, jugadores afines y mensajes en un solo lugar."
+  },
+  "popupSocialCatchTip": {
+    "message": "Sigue tus notificaciones BGM, descubre tus mejores matches por afinidad y envíales invitaciones directas."
+  },
+  "popupImportCatch": {
+    "message": "Importa aquí todas tus partidas para tenerlas en un solo lugar."
+  },
+  "popupImportCatchTip": {
+    "message": "Historial unificado en BGM: estadísticas detalladas, porcentaje de victorias, índice H, insignias y recomendaciones más precisas."
   }
 }

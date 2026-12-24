@@ -2015,5 +2015,44 @@
   },
   "popupTabForMe": {
     "message": "For me"
+  },
+  "popupSortByRating": {
+    "message": "★ Rating"
+  },
+  "popupSortByDate": {
+    "message": "Date"
+  },
+  "popupSortByMatch": {
+    "message": "Best fit"
+  },
+  "popupNewCatch": {
+    "message": "This week’s online releases on your platforms."
+  },
+  "popupNewCatchTip": {
+    "message": "Filter by platform (BGA, Tabletopia, Yucata, Steam…) or sort by rating to spot top releases and bookmark them to play in 1 click."
+  },
+  "popupRecoCatch": {
+    "message": "Games picked from your ratings and platforms."
+  },
+  "popupRecoCatchTip": {
+    "message": "Your taste profile compares your ratings with the BGM community to surface hidden gems — the more you rate, the sharper it gets."
+  },
+  "popupToPlayCatch": {
+    "message": "Your shortlist of games to play next, with direct launch links."
+  },
+  "popupToPlayCatchTip": {
+    "message": "Reorder priorities, filter by platform (BGA, Yucata, Tabletopia…), or add any BGM game using the search bar below."
+  },
+  "popupSocialCatch": {
+    "message": "Your activity, players with matching tastes, and messages in one place."
+  },
+  "popupSocialCatchTip": {
+    "message": "Track BGM notifications, discover top player matches by shared taste, and invite them to play directly."
+  },
+  "popupImportCatch": {
+    "message": "Import all your plays here to keep them in one place."
+  },
+  "popupImportCatchTip": {
+    "message": "Unlock unified play history on BGM: detailed stats, win rate, H-index, badges & sharper recommendations — sync runs silently in the background."
   }
 }
