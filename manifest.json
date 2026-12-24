@@ -323,7 +323,9 @@
     {
       "matches": [
         "https://boardgamearena.com/group*",
-        "https://en.boardgamearena.com/group*"
+        "https://en.boardgamearena.com/group*",
+        "https://boardgamearena.com/tournament*",
+        "https://en.boardgamearena.com/tournament*"
       ],
       "js": [
         "src/content/bga-tournament-scraper.js"

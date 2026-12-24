@@ -211,9 +211,20 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message.action === 'postPlays') {
-    postPlays(message.plays, { platformSlug: message.platformSlug })
+    postPlays(message.plays, {
+      platformSlug: message.platformSlug,
+      bgaPlayerId: message.bgaPlayerId,
+      bgaUsername: message.bgaUsername,
+    })
       .then((results) => sendResponse({ success: true, results }))
       .catch((error) => sendResponse({ success: false, error: error.message }));
+    return true;
+  }
+
+  if (message.action === 'getAllowedTournamentGroups') {
+    getAllowedTournamentGroups({ force: message.force === true })
+      .then((groupIds) => sendResponse({ success: true, groupIds }))
+      .catch((error) => sendResponse({ success: false, groupIds: [], error: error.message }));
     return true;
   }
 
@@ -394,10 +405,35 @@ async function getStats() {
   }
 }
 
-async function postPlays(plays, { platformSlug } = {}) {
+const ALLOWED_TOURNAMENT_GROUPS_KEY = 'bga_allowed_tournament_groups';
+const ALLOWED_TOURNAMENT_GROUPS_TTL_MS = 60 * 60 * 1000; // 1 hour
+
+async function getAllowedTournamentGroups({ force = false } = {}) {
+  if (!force) {
+    const cached = (await chrome.storage.local.get(ALLOWED_TOURNAMENT_GROUPS_KEY))[
+      ALLOWED_TOURNAMENT_GROUPS_KEY
+    ];
+    if (
+      cached &&
+      Array.isArray(cached.groupIds) &&
+      Date.now() - cached.fetchedAt < ALLOWED_TOURNAMENT_GROUPS_TTL_MS
+    ) {
+      return cached.groupIds;
+    }
+  }
+  const groupIds = await BgmClient.getAllowedTournamentGroups();
+  await chrome.storage.local.set({
+    [ALLOWED_TOURNAMENT_GROUPS_KEY]: { groupIds, fetchedAt: Date.now() },
+  });
+  return groupIds;
+}
+
+async function postPlays(plays, { platformSlug, bgaPlayerId, bgaUsername } = {}) {
   const res = await BgmClient.postPlays(plays, platformSlug, {
     batchSize: 200,
     platformSlug,
+    bgaPlayerId,
+    bgaUsername,
     onProgress: ({ sent, total }) => {
       chrome.runtime
         .sendMessage({

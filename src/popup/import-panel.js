@@ -77,7 +77,63 @@
     let jobs = {};
     let noticeExpanded = false;
     let morePlatformsExpanded = false;
+    let tournamentSyncing = false;
     const ratedGames = new Map();
+
+    function isBgaTournamentTabUrl(url) {
+      if (typeof url !== 'string' || !url) return false;
+      try {
+        const parsed = new URL(url);
+        return (
+          (parsed.hostname === 'boardgamearena.com' ||
+            parsed.hostname === 'en.boardgamearena.com') &&
+          (parsed.pathname === '/group' || parsed.pathname === '/tournament')
+        );
+      } catch {
+        return false;
+      }
+    }
+
+    async function triggerTournamentSync(tabId) {
+      if (tournamentSyncing || !tabsApi || typeof tabsApi.sendMessage !== 'function') return;
+      tournamentSyncing = true;
+      render();
+      try {
+        const res = await new Promise((resolve) => {
+          try {
+            const maybePromise = tabsApi.sendMessage(
+              tabId,
+              { action: 'forceSyncBgaTournaments' },
+              (cbRes) => resolve(cbRes || null)
+            );
+            if (maybePromise && typeof maybePromise.then === 'function') {
+              maybePromise.then((r) => resolve(r || null)).catch(() => resolve(null));
+            }
+          } catch {
+            resolve(null);
+          }
+        });
+        if (res && res.success) {
+          const n = Number(res.syncedCount || 0);
+          showToast(
+            n > 0
+              ? t('popupTournamentSyncDone', [String(n)], `Synced ${n} tournament(s)`)
+              : t('popupTournamentSyncUpToDate', [], 'Tournaments up to date'),
+            'success'
+          );
+        } else if (res?.reason === 'group_not_allowed') {
+          showToast(
+            t('popupTournamentSyncNotAllowed', [], 'This BGA group is not approved on BGM'),
+            'error'
+          );
+        } else {
+          showToast(t('popupTournamentSyncFailed', [], 'Tournament sync failed'), 'error');
+        }
+      } finally {
+        tournamentSyncing = false;
+        render();
+      }
+    }
 
     function t(key, substitutions, fallback = '') {
       if (helpers && typeof helpers.translateMessage === 'function') {
@@ -317,6 +373,20 @@
             : t('popupImportBgaHeroCta', [], 'Import my BGA plays');
       cta.addEventListener('click', () => triggerImport(platform.id));
       card.appendChild(cta);
+
+      const activeTab = state?.getState?.()?.activeTab || null;
+      if (activeTab && activeTab.id != null && isBgaTournamentTabUrl(activeTab.url)) {
+        const tBtn = doc.createElement('button');
+        tBtn.type = 'button';
+        tBtn.id = 'sync-bga-tournaments-btn';
+        tBtn.className = 'ed-text-action pl-inline-btn';
+        tBtn.disabled = tournamentSyncing;
+        tBtn.textContent = tournamentSyncing
+          ? t('popupImportRunningShort', [], 'Syncing…')
+          : t('popupTournamentSyncNow', [], 'Sync tournaments now');
+        tBtn.addEventListener('click', () => triggerTournamentSync(activeTab.id));
+        card.appendChild(tBtn);
+      }
 
       appendJobDetails(card, platform, job);
 

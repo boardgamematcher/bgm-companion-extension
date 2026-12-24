@@ -1992,5 +1992,25 @@
   },
   "cardViewOnBgm": {
     "message": "View on BGM ↗"
+  },
+  "popupTournamentSyncNow": {
+    "message": "Sync tournaments now"
+  },
+  "popupTournamentSyncDone": {
+    "message": "Synced $COUNT$ tournament(s)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupTournamentSyncUpToDate": {
+    "message": "Tournaments up to date"
+  },
+  "popupTournamentSyncNotAllowed": {
+    "message": "This BGA group is not approved on BGM"
+  },
+  "popupTournamentSyncFailed": {
+    "message": "Tournament sync failed"
   }
 }

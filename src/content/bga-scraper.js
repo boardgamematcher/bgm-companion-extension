@@ -492,6 +492,7 @@ async function scrapeBgaPlays(ctx = {}) {
     legacyReviewTableIds: [],
     allowEmptySummary: true,
     playerStats,
+    bgaPlayerId: String(playerId),
   };
 }
 
