@@ -1775,5 +1775,25 @@
   },
   "cardViewOnBgm": {
     "message": "Vedi su BGM ↗"
+  },
+  "popupTournamentSyncNow": {
+    "message": "Sincronizza tornei ora"
+  },
+  "popupTournamentSyncDone": {
+    "message": "$COUNT$ torneo/i sincronizzato/i",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupTournamentSyncUpToDate": {
+    "message": "Tornei aggiornati"
+  },
+  "popupTournamentSyncNotAllowed": {
+    "message": "Questo gruppo BGA non è approvato su BGM"
+  },
+  "popupTournamentSyncFailed": {
+    "message": "Sincronizzazione tornei non riuscita"
   }
 }

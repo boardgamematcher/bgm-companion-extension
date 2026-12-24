@@ -231,7 +231,7 @@ function createBgmClient({
   async function postPlays(
     plays,
     source,
-    { batchSize = 100, onProgress, platformSlug, endpoint } = {}
+    { batchSize = 100, onProgress, platformSlug, endpoint, bgaPlayerId, bgaUsername } = {}
   ) {
     const normalizedSource = source ? PLAY_SOURCE_MAP[source] || source : undefined;
     const resolvedPlatformSlug =
@@ -276,6 +276,10 @@ function createBgmClient({
       if (resolvedPlatformSlug) body.digital_platform_slug = resolvedPlatformSlug;
       if (normalizedSource) body.source = normalizedSource;
       if (!isBgaKeyed) body.skip_duplicates = true;
+      if (isBgaKeyed && i === 0 && bgaPlayerId) {
+        body.bga_player_id = String(bgaPlayerId);
+        if (bgaUsername) body.bga_username = String(bgaUsername);
+      }
 
       const res = await request(targetEndpoint, {
         method: 'POST',
@@ -341,6 +345,15 @@ function createBgmClient({
       legacyReviewTableIds,
       nextUrl,
     };
+  }
+
+  async function getAllowedTournamentGroups() {
+    const res = await request('/api/tournaments/groups/allowed', { method: 'GET' });
+    if (!res.ok) {
+      throw new Error(`API error ${res.status}`);
+    }
+    const data = await res.json();
+    return Array.isArray(data?.group_ids) ? data.group_ids.map(String) : [];
   }
 
   async function postTournament(payload) {
@@ -440,6 +453,7 @@ function createBgmClient({
     userProfileUrl,
     request,
     resetCsrfToken,
+    getAllowedTournamentGroups,
     postPlays,
     postTournament,
     setCollectionType,

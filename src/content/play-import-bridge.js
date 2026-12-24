@@ -352,13 +352,18 @@
 
       for (let i = 0; i < totalToSend; i += chunkSize) {
         const chunk = validPlays.slice(i, i + chunkSize);
-        const bgRes = await sendRuntimeMessage({
+        const msg = {
           action: postAction,
           platform,
           source: `${platform}_import`,
           platformSlug: adapter.platformSlug,
           plays: chunk,
-        });
+        };
+        if (i === 0 && rawObj.bgaPlayerId) {
+          msg.bgaPlayerId = String(rawObj.bgaPlayerId);
+          if (rawObj.bgaUsername) msg.bgaUsername = String(rawObj.bgaUsername);
+        }
+        const bgRes = await sendRuntimeMessage(msg);
 
         if (!bgRes || !bgRes.success) {
           const err = new Error(bgRes?.error || 'Play import failed');

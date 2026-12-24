@@ -47,11 +47,26 @@ var completeGameList = [
 </script></body></html>`;
 
 /**
+ * Route GET /api/tournaments/groups/allowed so the service worker returns the
+ * given BGA group allowlist (defaults to ['99999'] used by the fixtures).
+ */
+async function mockAllowedGroups(context, groupIds = ['99999']) {
+  await context.route('**/api/tournaments/groups/allowed', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ group_ids: groupIds }),
+    });
+  });
+}
+
+/**
  * Route /api/tournaments, pushing each POST body into `sink`. The POST is sent
  * by the extension service worker (BGM-1233), not the content script; Playwright
  * still intercepts it through the persistent context's route.
  */
-async function captureTournamentPosts(context, sink) {
+async function captureTournamentPosts(context, sink, { allowedGroups = ['99999'] } = {}) {
+  await mockAllowedGroups(context, allowedGroups);
   await context.route('**/api/tournaments', async (route) => {
     const req = route.request();
     if (req.method() === 'POST') {
@@ -191,6 +206,7 @@ test('failed POST does not pollute the known cache (retries on next visit)', asy
   // so the next visit retries.
   const posted = [];
   let serverShouldFail = true;
+  await mockAllowedGroups(context, ['99999']);
   await context.route('**/api/tournaments', async (route) => {
     if (route.request().method() !== 'POST') {
       await route.fallback();
@@ -318,4 +334,26 @@ test('still fetches BGA when the TournoiEnLigneidt cookie is missing', async ({ 
   await expect.poll(() => posted.length, { timeout: 10000 }).toBeGreaterThanOrEqual(2);
 
   for (const t of receivedTokens) expect(t).toBeNull();
+});
+
+test('does not fetch BGA or POST when the group is not in the allowlist', async ({ context }) => {
+  let bgaFetches = 0;
+  await context.route('**/tournament/view/getTournament.html**', async (route) => {
+    bgaFetches += 1;
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ status: 0 }),
+    });
+  });
+  const posted = [];
+  await captureTournamentPosts(context, posted, { allowedGroups: ['99999'] });
+  await serveFixture(context, `${BASE}/group**`, 'shops/bga-group.html');
+
+  const page = await context.newPage();
+  await page.goto(`${BASE}/group?id=88888`);
+  await page.waitForTimeout(2000);
+
+  expect(bgaFetches).toBe(0);
+  expect(posted.length).toBe(0);
 });
