@@ -13,6 +13,9 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import '../src/lib/profile-engine.js';
+
+const ProfileEngine = globalThis.ProfileEngine;
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
@@ -24,58 +27,6 @@ const BGA_GAMEPANEL_MATCHES = [
   '*://*.yucata.de/GameInfo*',
   '*://*.boardgamegeek.com/boardgame/*',
 ];
-
-// Domains whose url_pattern covers multiple TLDs or subdomain variants.
-// Derived by reading the url_pattern regex in built-in.json.
-// Extend this map whenever a profile's url_pattern adds a new TLD.
-const MULTI_TLD = {
-  'veepee.fr': [
-    'veepee.fr',
-    'veepee.de',
-    'veepee.es',
-    'veepee.it',
-    'veepee.at',
-    'veepee.lu',
-    'veepee.nl',
-    'veepee.be',
-    'privalia.com',
-  ],
-  'amazon.com': [
-    'amazon.com',
-    'amazon.fr',
-    'amazon.de',
-    'amazon.co.uk',
-    'amazon.es',
-    'amazon.it',
-    'amazon.nl',
-    'amazon.se',
-    'amazon.pl',
-    'amazon.ca',
-    'amazon.com.au',
-    'amazon.co.jp',
-    'amazon.be',
-    'amazon.at',
-    'amazon.com.mx',
-    'amazon.com.br',
-  ],
-  'board-game.co.uk': ['board-game.co.uk', 'zatu.com'],
-  'coolshop.dk': [
-    'coolshop.dk',
-    'coolshop.de',
-    'coolshop.se',
-    'coolshop.no',
-    'coolshop.fi',
-    'coolshop.nl',
-    'coolshop.pl',
-    'coolshop.is',
-    'coolshop.co',
-    'coolshop.com',
-  ],
-};
-
-// Multi-TLD / multi-subdomain families (e.g. fr.veepee.be, es.privalia.com)
-// require wildcard subdomain host permissions; single shops only need apex + www.
-const WILDCARD_HOST_PERMISSION_DOMAINS = new Set(MULTI_TLD['veepee.fr']);
 
 function getArgValue(args, flag) {
   const idx = args.indexOf(flag);
@@ -92,66 +43,32 @@ function loadProfiles(file) {
   }
 }
 
-function expandDomains(profiles) {
-  const domains = new Set();
-  for (const p of profiles) {
-    const domain = p?.domain;
-    if (!domain) continue;
-    const expanded = MULTI_TLD[domain];
-    if (expanded) {
-      for (const d of expanded) domains.add(d);
-    } else {
-      domains.add(domain);
-    }
-  }
-  return [...domains].sort();
-}
-
-function profilesToMatchPatterns(profiles) {
-  // *://*.domain/* matches domain itself and all subdomains (Chrome + Firefox MV3)
-  return expandDomains(profiles).map((d) => `*://*.${d}/*`);
-}
-
 function stripHostPermission(entry) {
   return String(entry)
-    .replace(/^https?:\/\/(\*\.)?(www\.)?/, '')
+    .replace(/^(?:\*|https?):\/\/(\*\.)?(www\.)?/, '')
     .replace(/\/.*$/, '');
 }
 
-function computeRetailHostPermissions(profiles) {
-  const overlayOrBadgeProfiles = profiles.filter(
-    (p) =>
-      Boolean(p?.catalog_badges) || p?.data_source === 'next_data' || Boolean(p?.product_overlay)
-  );
-  const perms = [];
-  for (const d of expandDomains(overlayOrBadgeProfiles)) {
-    if (WILDCARD_HOST_PERMISSION_DOMAINS.has(d)) {
-      perms.push(`https://*.${d}/*`);
-    } else {
-      perms.push(`https://www.${d}/*`, `https://${d}/*`);
-    }
-  }
-  return perms;
-}
-
 function computeExpectedManifestTargets(manifest, profiles) {
-  const allRetailDomains = new Set(expandDomains(profiles));
-  const allRetailMatches = profilesToMatchPatterns(profiles);
-  const catalogBadgesMatches = profilesToMatchPatterns(
+  const allDerived = ProfileEngine.deriveManifestDomains(profiles);
+  const allRetailDomains = new Set(allDerived.domains);
+  const allRetailMatches = allDerived.matchPatterns;
+  const catalogBadgesMatches = ProfileEngine.deriveManifestDomains(
     profiles.filter((p) => Boolean(p?.catalog_badges) || p?.data_source === 'next_data')
+  ).matchPatterns;
+  const gameOverlayMatches = [...allDerived.productOverlayMatches, ...BGA_GAMEPANEL_MATCHES];
+
+  const overlayOrBadgeProfiles = profiles.filter(
+    (p) => Boolean(p?.catalog_badges) || p?.data_source === 'next_data' || Boolean(p?.product_overlay)
   );
-  const productOverlayMatches = profilesToMatchPatterns(
-    profiles.filter((p) => Boolean(p?.product_overlay))
-  );
-  const gameOverlayMatches = [...productOverlayMatches, ...BGA_GAMEPANEL_MATCHES];
+  const retailHostPermissions = ProfileEngine.deriveManifestDomains(
+    overlayOrBadgeProfiles
+  ).hostPermissions;
 
   const nonRetailHostPerms = (manifest.host_permissions || []).filter(
     (entry) => !allRetailDomains.has(stripHostPermission(entry))
   );
-  const expectedHostPermissions = [
-    ...nonRetailHostPerms,
-    ...computeRetailHostPermissions(profiles),
-  ];
+  const expectedHostPermissions = [...nonRetailHostPerms, ...retailHostPermissions];
 
   return {
     contentScriptTargets: [

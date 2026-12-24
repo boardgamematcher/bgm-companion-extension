@@ -300,4 +300,28 @@ describe('ProfileRepository', () => {
     expect(r1.count).toBe(1);
     expect(r2.count).toBe(1);
   });
+
+  test('delegates multi-TLD domain fallback and requireFeature matching to ProfileEngine', async () => {
+    const builtIn = require('../patterns/built-in.json').profiles;
+    const { storageLocal } = createStorageMock();
+    const repo = createProfileRepository({
+      storageLocal,
+      fetchImpl: async () => makeResponse({ status: 200, body: { profiles: builtIn } }),
+    });
+
+    await repo.reload();
+
+    expect(repo.findProfile({ url: 'https://www.amazon.in/dp/B077MZ2MPW' })?.name).toBe(
+      'Amazon Product Page'
+    );
+    expect(
+      repo.findProfile({ url: 'https://www.amazon.sg/some-unmatched-path' })?.domain
+    ).toBe('amazon.com');
+    expect(
+      repo.findProfile({
+        url: 'https://es.privalia.com/es/catalog/12345',
+        requireFeature: 'next_data',
+      })?.name
+    ).toBe('Veepee Catalog');
+  });
 });

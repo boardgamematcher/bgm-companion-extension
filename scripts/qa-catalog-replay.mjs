@@ -6,7 +6,12 @@ if (!searches)
   throw Error('Usage: node scripts/qa-catalog-replay.mjs SAMPLE.json CHECKED.json SEARCH.json');
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const context = vm.createContext({ console });
-for (const file of ['lib/normalize.js', 'lib/shop-title-matcher.js', 'background/overlay-resolver.js'])
+for (const file of [
+  'lib/profile-engine.js',
+  'lib/normalize.js',
+  'lib/shop-title-matcher.js',
+  'background/overlay-resolver.js',
+])
   vm.runInContext(readFileSync(new URL('../src/' + file, import.meta.url), 'utf8'), context);
 
 const cache = read(searches);

@@ -66,6 +66,7 @@
         .executeScript({
           target: { tabId },
           files: [
+            'src/lib/profile-engine.js',
             'src/lib/profile-extractor.js',
             'src/lib/pattern-matcher.js',
             'src/content/content-script.js',

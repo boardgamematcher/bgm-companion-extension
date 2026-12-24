@@ -1,3 +1,4 @@
-# Auto-generated — reformatted by gen script, not prettier
+# Auto-generated / synced — must keep exact upstream bytes & SHA-256
 docs/supported-sites.md
 src/shared/bgm-tokens.css
+src/lib/profile-engine.js

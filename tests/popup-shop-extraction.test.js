@@ -439,6 +439,7 @@ describe('shop-extraction workflow (src/popup/shop-extraction.js)', () => {
 
     expect(h.scriptingCalls).toHaveLength(1);
     expect(h.scriptingCalls[0].files).toEqual([
+      'src/lib/profile-engine.js',
       'src/lib/profile-extractor.js',
       'src/lib/pattern-matcher.js',
       'src/content/content-script.js',
