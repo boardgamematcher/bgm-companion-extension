@@ -35,6 +35,9 @@ jobs:
       - name: manifest.json is in sync with patterns/built-in.json
         run: npm run manifest:check
 
+      - name: profiles and profile-engine SHA-256 parity check
+        run: npm run sync:check
+
       - name: Chrome Web Store pre-flight checks
         run: npm run cws:check
 

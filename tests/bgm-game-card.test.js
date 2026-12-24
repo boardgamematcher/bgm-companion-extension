@@ -457,6 +457,13 @@ describe('Manifest sync & zero rating duplication invariants', () => {
     expect(catalogBadgesSrc).not.toMatch(
       /function\s+(?:normBgg|pickDisplayRating|ratingTier|ratingPct|formatVotes)\b/
     );
+
+    expect(gameOverlayCs.js).toContain('src/lib/profile-engine.js');
+    expect(catalogBadgesCs.js).toContain('src/lib/profile-engine.js');
+    expect(MANIFEST.host_permissions).toContain('*://*.privalia.com/*');
+    expect(
+      MANIFEST.content_scripts.find((cs) => cs.js?.includes('src/content/content-script.js')).matches
+    ).toContain('*://*.amazon.in/*');
   });
 
   test('scripts/update-manifest-matches.js --check passes on repo manifest and fails on drift across all 5 targets', () => {

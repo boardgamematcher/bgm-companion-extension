@@ -1,10 +1,10 @@
 // Content script for extracting games from webpages.
 // Listener is only registered in the extension context (chrome.runtime exists),
 // so the module can be required from Node tests without crashing.
-function getProfileExtractor() {
-  if (typeof ProfileExtractor !== 'undefined') return ProfileExtractor;
+function getProfileEngine() {
+  if (typeof ProfileEngine !== 'undefined') return ProfileEngine;
   if (typeof module !== 'undefined' && typeof module.require === 'function') {
-    return module.require('../lib/profile-extractor.js');
+    return module.require('../lib/profile-engine.js');
   }
   return null;
 }
@@ -57,18 +57,17 @@ function extractGames(pattern) {
     console.error('Invalid pattern:', pattern);
     return [];
   }
-  const extractor = getProfileExtractor();
-  return extractor ? extractor.extractShopItems(document, pattern) : [];
+  const engine = getProfileEngine();
+  return engine ? engine.extractPage(document, window.location?.href || '', pattern).items : [];
 }
 
 function countGames(pattern) {
-  const extractor = getProfileExtractor();
-  return extractor ? extractor.countShopItems(document, pattern) : 0;
+  const engine = getProfileEngine();
+  return engine ? engine.countItems(document, window.location?.href || '', pattern) : 0;
 }
 
 function extractPageNames(pattern) {
-  const extractor = getProfileExtractor();
-  return extractor ? extractor.extractPageNames(document, pattern) : [];
+  return extractGames(pattern).map((item) => item.name);
 }
 
 function extractFromNextData(pattern) {
@@ -77,30 +76,7 @@ function extractFromNextData(pattern) {
     console.error('Pattern data_source=next_data requires next_data.items_path');
     return [];
   }
-  const extractor = getProfileExtractor();
-  return extractor
-    ? extractor.extractShopItems(document, { ...pattern, data_source: 'next_data' })
-    : [];
-}
-
-function getByPath(obj, path) {
-  const extractor = getProfileExtractor();
-  return extractor ? extractor.walkPath(obj, path) : undefined;
-}
-
-function formatPrice(value, currency) {
-  if (value == null || value === '') return null;
-  return currency ? `${value} ${currency}` : String(value);
-}
-
-function cleanName(name, cleanup) {
-  const extractor = getProfileExtractor();
-  return extractor ? extractor.cleanGameTitle(name, cleanup) : name;
-}
-
-function getReactReduxState() {
-  const extractor = getProfileExtractor();
-  return extractor ? extractor.findReactReduxState(document) : null;
+  return extractGames({ ...pattern, data_source: 'next_data' });
 }
 
 // Export for Node.js/Jest tests (CommonJS)
@@ -110,9 +86,5 @@ if (typeof module !== 'undefined' && module.exports) {
     extractFromNextData,
     countGames,
     extractPageNames,
-    getByPath,
-    formatPrice,
-    cleanName,
-    getReactReduxState,
   };
 }

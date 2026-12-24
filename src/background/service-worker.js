@@ -1,6 +1,7 @@
 /* global createProfileRepository, createNotificationPoller, createOverlayResolver, createImportRunner */
 // Background service worker — thin MV3 event-wiring adapter.
 importScripts(
+  '../lib/profile-engine.js',
   '../lib/bgm-client.js',
   '../lib/normalize.js',
   '../lib/gtin-observer.js',

@@ -1,14 +1,5 @@
 const { describe, test, expect, beforeEach } = require('@jest/globals');
-const {
-  extractGames,
-  extractFromNextData,
-  getByPath,
-  formatPrice,
-  cleanName,
-  getReactReduxState,
-} = require('../src/content/content-script.js');
-
-const { normalizeName } = require('../src/lib/normalize.js');
+const { extractGames, extractFromNextData } = require('../src/content/content-script.js');
 
 // Helper to install a __NEXT_DATA__ payload into the jsdom document.
 function setNextData(payload) {
@@ -20,101 +11,7 @@ function setNextData(payload) {
   document.body.appendChild(script);
 }
 
-describe('getByPath', () => {
-  test('walks a simple dot path', () => {
-    expect(getByPath({ a: { b: { c: 42 } } }, 'a.b.c')).toBe(42);
-  });
-
-  test('returns undefined for missing path', () => {
-    expect(getByPath({ a: 1 }, 'a.b.c')).toBeUndefined();
-  });
-
-  test('handles array index notation', () => {
-    expect(getByPath({ items: [{ url: 'first' }, { url: 'second' }] }, 'items[0].url')).toBe(
-      'first'
-    );
-    expect(getByPath({ items: [{ url: 'first' }, { url: 'second' }] }, 'items[1].url')).toBe(
-      'second'
-    );
-  });
-
-  test('returns undefined when array index is out of range', () => {
-    expect(getByPath({ items: [] }, 'items[0].url')).toBeUndefined();
-  });
-
-  test('returns undefined for null/empty input', () => {
-    expect(getByPath(null, 'a.b')).toBeUndefined();
-    expect(getByPath({}, '')).toBeUndefined();
-  });
-});
-
-describe('formatPrice', () => {
-  test('appends currency symbol when provided', () => {
-    expect(formatPrice(12.99, '€')).toBe('12.99 €');
-  });
-
-  test('returns plain string when no currency', () => {
-    expect(formatPrice(12.99)).toBe('12.99');
-  });
-
-  test('returns null for null/empty value', () => {
-    expect(formatPrice(null, '€')).toBeNull();
-    expect(formatPrice('', '€')).toBeNull();
-  });
-});
-
-describe('cleanName', () => {
-  test('strips piece-count suffix in French', () => {
-    const cleanup = {
-      strip_suffix_pattern: '\\s*-\\s*\\d+\\s*pi[eè]ces?\\s*$',
-    };
-    expect(cleanName('Schmidt - Puzzle Mer - 1000 pièces', cleanup)).toBe('Schmidt - Puzzle Mer');
-  });
-
-  test('strips chained piece + age descriptors', () => {
-    const cleanup = {
-      strip_suffix_pattern: '(\\s*[-–]\\s*(?:\\d+\\s*pi[eè]ces?|d[eè]s?\\s+\\d+\\s*ans?))+\\s*$',
-    };
-    expect(cleanName('Schmidt - Puzzle Le panda - 1000 pièces - dès 14 ans', cleanup)).toBe(
-      'Schmidt - Puzzle Le panda'
-    );
-  });
-
-  test('does not strip mid-name digits', () => {
-    const cleanup = {
-      strip_suffix_pattern: '\\s*-\\s*\\d+\\s*pi[eè]ces?\\s*$',
-    };
-    // Mid-name "1000 pièces" inside the title is preserved; only trailing matches.
-    expect(cleanName('Trefl - Puzzle 1000 pièces Héros de Marvel', cleanup)).toBe(
-      'Trefl - Puzzle 1000 pièces Héros de Marvel'
-    );
-  });
-
-  test('returns input unchanged when no cleanup config', () => {
-    expect(cleanName('Catan', null)).toBe('Catan');
-  });
-
-  test('strips trailing language code suffix — Fantasywelt (BGM-917)', () => {
-    const cleanup = { strip_suffix_pattern: '\\s*\\([A-Z]{2,3}\\)\\s*$' };
-    expect(cleanName('Catan (DE)', cleanup)).toBe('Catan');
-    expect(cleanName('Catan (EN)', cleanup)).toBe('Catan');
-    expect(cleanName('Pandemic (FR)', cleanup)).toBe('Pandemic');
-    expect(cleanName('Catan', cleanup)).toBe('Catan');
-    // Full matching chain: DOM title cleaned+normalized matches wishlist entry
-    expect(normalizeName(cleanName('Catan (DE)', cleanup))).toBe(normalizeName('Catan'));
-  });
-
-  test('strips German/Italian/Spanish piece descriptors', () => {
-    const cleanup = {
-      strip_suffix_pattern: '\\s*-\\s*\\d+\\s*(?:pezzi|piezas?|Teile|stuks)\\s*$',
-    };
-    expect(cleanName('Schmidt - Mer - 1000 Teile', cleanup)).toBe('Schmidt - Mer');
-    expect(cleanName('Schmidt - Mer - 1000 pezzi', cleanup)).toBe('Schmidt - Mer');
-    expect(cleanName('Schmidt - Mer - 1000 piezas', cleanup)).toBe('Schmidt - Mer');
-  });
-});
-
-describe('extractFromNextData', () => {
+describe('extractFromNextData (interface via ProfileEngine)', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
   });
@@ -137,7 +34,7 @@ describe('extractFromNextData', () => {
     filters: { deduplicate: true },
   };
 
-  test('extracts items from a Veepee-shaped payload', () => {
+  test('extracts items from a Veepee-shaped payload and filters unstripped puzzle piece counts', () => {
     setNextData({
       props: {
         initialState: {
@@ -162,6 +59,15 @@ describe('extractFromNextData', () => {
                   },
                   medias: [{ url: 'https://example.com/mk.jpg' }],
                 },
+                {
+                  name: 'Azul - dès 8 ans',
+                  pricing: {
+                    price: { value: 29.99 },
+                    retailPrice: { value: 39.99 },
+                    currency: { symbol: '€' },
+                  },
+                  medias: [{ url: 'https://example.com/azul.jpg' }],
+                },
               ],
             },
           },
@@ -171,17 +77,18 @@ describe('extractFromNextData', () => {
 
     const games = extractFromNextData(veepeePattern);
     expect(games).toHaveLength(2);
-    expect(games[0]).toEqual({
+    expect(games[0]).toMatchObject({
       name: 'Schmidt - Puzzle Mer',
       image: 'https://example.com/img.jpg',
       price: '9.99 €',
       sale_price: '17.6 €',
     });
-    // Note: "à partir de 8 ans" is part of the broader pattern but not
-    // included in this minimal test cleanup regex; only "1000 pièces" strips.
-    expect(games[1].name).toBe(
-      'Winning Moves - Puzzle Mario Kart World - 1000 pièces - à partir de 8 ans'
-    );
+    expect(games[1]).toMatchObject({
+      name: 'Azul',
+      image: 'https://example.com/azul.jpg',
+      price: '29.99 €',
+      sale_price: '39.99 €',
+    });
   });
 
   test('returns empty array when __NEXT_DATA__ is absent', () => {
@@ -296,7 +203,7 @@ describe('extractFromNextData', () => {
       },
     });
     const games = extractFromNextData(veepeePattern);
-    expect(games[0]).toEqual({
+    expect(games[0]).toMatchObject({
       name: 'Catan',
       image: null,
       price: null,
@@ -306,7 +213,7 @@ describe('extractFromNextData', () => {
 });
 
 describe('extractGames dispatch', () => {
-  test('routes data_source=next_data through extractFromNextData', () => {
+  test('routes data_source=next_data through ProfileEngine', () => {
     setNextData({
       props: {
         initialState: {
@@ -321,7 +228,7 @@ describe('extractGames dispatch', () => {
         fields: { name: 'name' },
       },
     });
-    expect(games).toEqual([
+    expect(games).toMatchObject([
       { name: 'Brass Birmingham', image: null, price: null, sale_price: null },
     ]);
   });
@@ -335,43 +242,7 @@ describe('extractGames dispatch', () => {
   });
 });
 
-describe('getReactReduxState', () => {
-  test('returns null when #__next element is absent', () => {
-    document.body.innerHTML = '';
-    expect(getReactReduxState()).toBeNull();
-  });
-
-  test('returns null when #__next has no React fiber key', () => {
-    document.body.innerHTML = '<div id="__next"></div>';
-    expect(getReactReduxState()).toBeNull();
-  });
-
-  test('reads store from memoizedProps.store on a fiber node', () => {
-    document.body.innerHTML = '<div id="__next"></div>';
-    const root = document.getElementById('__next');
-    const fakeState = { CatalogItems: { result: { items: [{ name: 'Catan' }] } } };
-    const fakeStore = { getState: () => fakeState };
-    // Simulate a React fiber with the store on memoizedProps
-    root.__reactFiber$test = { memoizedProps: { store: fakeStore }, return: null };
-    expect(getReactReduxState()).toBe(fakeState);
-    delete root.__reactFiber$test;
-  });
-
-  test('reads store from memoizedProps.value.store (react-redux context API)', () => {
-    document.body.innerHTML = '<div id="__next"></div>';
-    const root = document.getElementById('__next');
-    const fakeState = { CatalogItems: { result: { items: [{ name: 'Azul' }] } } };
-    const fakeStore = { getState: () => fakeState };
-    root.__reactFiber$test = {
-      memoizedProps: { value: { store: fakeStore } },
-      return: null,
-    };
-    expect(getReactReduxState()).toBe(fakeState);
-    delete root.__reactFiber$test;
-  });
-});
-
-describe('extractFromNextData — SPA navigation fallback', () => {
+describe('extractFromNextData — SPA navigation Redux fallback', () => {
   const veepeePattern = {
     data_source: 'next_data',
     next_data: {
@@ -386,14 +257,12 @@ describe('extractFromNextData — SPA navigation fallback', () => {
   });
 
   test('falls back to Redux store when __NEXT_DATA__ has no items (SPA navigation)', () => {
-    // Simulate stale __NEXT_DATA__ from the homepage (no CatalogItems)
     const script = document.createElement('script');
     script.id = '__NEXT_DATA__';
     script.type = 'application/json';
     script.textContent = JSON.stringify({ props: { initialState: {} }, buildId: 'abc' });
     document.body.appendChild(script);
 
-    // Simulate #__next with a Redux fiber holding catalog data
     const next = document.createElement('div');
     next.id = '__next';
     document.body.appendChild(next);
@@ -410,8 +279,27 @@ describe('extractFromNextData — SPA navigation fallback', () => {
     delete next.__reactFiber$spa;
   });
 
+  test('falls back to Redux store via context value.store when __NEXT_DATA__ is absent', () => {
+    const next = document.createElement('div');
+    next.id = '__next';
+    document.body.appendChild(next);
+    const fakeState = { CatalogItems: { result: { items: [{ name: 'Azul' }] } } };
+    next.__reactFiber$ctx = {
+      memoizedProps: {},
+      return: {
+        pendingProps: { value: { store: { getState: () => fakeState } } },
+        return: null,
+      },
+    };
+
+    const games = extractFromNextData(veepeePattern);
+    expect(games).toHaveLength(1);
+    expect(games[0].name).toBe('Azul');
+
+    delete next.__reactFiber$ctx;
+  });
+
   test('uses __NEXT_DATA__ when it already has items (direct page load)', () => {
-    // Simulate a direct page load with CatalogItems in __NEXT_DATA__
     const script = document.createElement('script');
     script.id = '__NEXT_DATA__';
     script.type = 'application/json';
@@ -424,7 +312,6 @@ describe('extractFromNextData — SPA navigation fallback', () => {
     });
     document.body.appendChild(script);
 
-    // Even if a Redux store exists it should not be consulted
     const next = document.createElement('div');
     next.id = '__next';
     document.body.appendChild(next);

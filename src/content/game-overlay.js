@@ -34,73 +34,35 @@ function showOverlayError(overlay, code) {
   loadingEl.outerHTML = `<div class="bgm-overlay-error">${escapeHtml(formatOverlayError(code))}</div>`;
 }
 
-function cleanText(raw, config) {
-  if (typeof raw !== 'string') return '';
-  let text = raw.trim();
-  if (!config) return text;
-  const flags = typeof config.flags === 'string' ? config.flags : '';
-  if (config.strip_suffix_pattern) {
-    text = text.replace(new RegExp(config.strip_suffix_pattern, flags), '');
-  }
-  if (config.strip_prefix_pattern) {
-    text = text.replace(new RegExp(config.strip_prefix_pattern, flags), '');
-  }
-  return text.trim();
-}
-
-function getOverlayProfileExtractor() {
-  if (typeof ProfileExtractor !== 'undefined') return ProfileExtractor;
+function getOverlayProfileEngine() {
+  if (typeof ProfileEngine !== 'undefined') return ProfileEngine;
   if (typeof module !== 'undefined' && typeof module.require === 'function') {
-    return module.require('../lib/profile-extractor.js');
+    return module.require('../lib/profile-engine.js');
   }
   return null;
 }
 
-function extractJsonLdTitle(rootDoc, selector = 'script[type="application/ld+json"]') {
-  return getOverlayProfileExtractor()?.extractJsonLdTitle(rootDoc, selector) ?? null;
-}
-
-function extractFallbackTitle(rootDoc, fallback) {
-  if (!fallback) return null;
-  if (typeof fallback === 'string') {
-    const text = rootDoc.querySelector(fallback)?.textContent?.trim();
-    return text || null;
-  }
-  if (typeof fallback !== 'object') return null;
-
-  if (fallback.type === 'json_ld') {
-    return extractJsonLdTitle(rootDoc, fallback.selector || 'script[type="application/ld+json"]');
-  }
-
-  if (!fallback.selector) return null;
-  const el = rootDoc.querySelector(fallback.selector);
-  if (!el) return null;
-  const raw = fallback.attr ? el.getAttribute(fallback.attr) : el.textContent;
-  const cleaned = cleanText(raw, fallback);
-  return cleaned || null;
-}
-
 function extractTitleFromProfile(rootDoc, profile) {
-  if (!rootDoc || !profile) return null;
-
-  if (profile.selector) {
-    const el = rootDoc.querySelector(profile.selector);
-    const cleaned = el ? cleanText(el.textContent, profile.name_cleanup) : '';
-    if (cleaned) return cleaned;
+  const engine = getOverlayProfileEngine();
+  if (!rootDoc || !profile || !engine) return null;
+  const url = rootDoc.location?.href || '';
+  const res = engine.extractPage(rootDoc, url, profile, { filterAccessories: false });
+  if (res.items.length > 0) return res.items[0].name;
+  // Synthetic snippets in unit tests may omit the outer card_selector wrapper (e.g. body#product).
+  if (profile.card_selector && !rootDoc.querySelector?.(profile.card_selector)) {
+    const direct = engine.extractPage(
+      rootDoc,
+      url,
+      { ...profile, card_selector: undefined, page_type: 'product' },
+      { filterAccessories: false }
+    );
+    if (direct.items.length > 0) return direct.items[0].name;
   }
-
-  const fallbacks = profile.product_overlay?.title_fallbacks;
-  if (Array.isArray(fallbacks)) {
-    for (const fb of fallbacks) {
-      const title = extractFallbackTitle(rootDoc, fb);
-      if (title) return title;
-    }
-  }
-
   return null;
 }
 
 function extractBggIdFromDoc(rootDoc, profile) {
+  const engine = getOverlayProfileEngine();
   const selector = profile?.product_overlay?.bgg_link_selector || profile?.bgg_id_selector;
   if (rootDoc && selector) {
     const el = rootDoc.querySelector(selector);
@@ -110,26 +72,13 @@ function extractBggIdFromDoc(rootDoc, profile) {
       if (match) return parseInt(match[1], 10);
     }
   }
-  const product = getOverlayProfileExtractor()?.collectSingleProductJsonLd?.(rootDoc);
+  const product = engine?.collectSingleProductJsonLd?.(rootDoc);
   if (product) {
     const sameAs = Array.isArray(product.sameAs) ? product.sameAs : [product.sameAs];
     for (const link of sameAs) {
       if (typeof link !== 'string') continue;
       const m = link.match(/boardgamegeek\.com\/boardgame\/(\d+)/i);
       if (m) return parseInt(m[1], 10);
-    }
-  }
-  return null;
-}
-
-function matchProfileByUrl(profiles, url) {
-  if (!Array.isArray(profiles) || !url) return null;
-  for (const p of profiles) {
-    if (!p?.url_pattern) continue;
-    try {
-      if (new RegExp(p.url_pattern).test(url)) return p;
-    } catch (_) {
-      // ignore invalid regex
     }
   }
   return null;
@@ -156,8 +105,11 @@ async function findProductOverlayProfile({
     const res = await fetchImpl(getBuiltInUrl('patterns/built-in.json'));
     if (!res?.ok) return null;
     const data = await res.json();
-    const matched = matchProfileByUrl(data?.profiles, url);
-    return matched?.product_overlay ? matched : null;
+    return (
+      getOverlayProfileEngine()?.matchProfile(data?.profiles, url, {
+        requireFeature: 'product_overlay',
+      }) || null
+    );
   } catch (_) {
     return null;
   }
@@ -394,22 +346,22 @@ async function bgmGameOverlay() {
     });
     if (!profile?.product_overlay) return;
     overlayCfg = profile.product_overlay;
-    title = extractTitleFromProfile(document, profile);
-    const extractor = getOverlayProfileExtractor();
-    if (hostname === 'philibertnet.com' && extractor?.philibertProduct) {
-      const product = extractor.philibertProduct(document, title);
-      if (!product) return;
-      title = product.name;
-      playerRange =
-        product.playerRange || extractor.extractPlayerRangeFromDoc?.(document) || undefined;
-    } else {
-      playerRange = extractor?.extractPlayerRangeFromDoc?.(document) || undefined;
-    }
-    bggId = extractBggIdFromDoc(document, profile);
-    gtin = extractor?.extractGtinFromDoc?.(document, location.href) || null;
-    designer = extractor?.extractDesignerFromDoc?.(document) || null;
+    const engine = getOverlayProfileEngine();
+    const extracted = engine?.extractPage(document, location.href, profile, {
+      filterAccessories: false,
+    });
+    const primary = extracted?.items?.[0] || null;
+    if (hostname === 'philibertnet.com' && !primary) return;
+    title = primary?.name || null;
+    playerRange =
+      primary?.playerRange || engine?.extractPlayerRangeFromDoc?.(document) || undefined;
+    bggId = primary?.bgg_id ?? extractBggIdFromDoc(document, profile);
+    gtin = primary?.gtin ?? (engine?.extractGtinFromDoc?.(document, location.href) || null);
+    designer = primary?.designer ?? (engine?.extractDesignerFromDoc?.(document) || null);
     // Retail subtitles can identify an expansion. Never truncate them to a base game.
-    if (title && !bggId) title = catalogSearchTitle(title, hostname);
+    if (title && !bggId && engine?.cleanTitle) {
+      title = engine.cleanTitle(title, hostname);
+    }
   }
 
   if (!title) return;

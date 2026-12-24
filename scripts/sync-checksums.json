@@ -1,0 +1,7 @@
+{
+  "source": "boardgamematcher/site-profiles",
+  "files": {
+    "patterns/built-in.json": "88d1774cc4599ecc94c330ca140d5c4d94d5f309cebaf6f1b0e8f943e80c856c",
+    "src/lib/profile-engine.js": "03f139e8bcdfc9a71945a450b44a7247195b31843b16039ef0f9b2414890a7cc"
+  }
+}

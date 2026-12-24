@@ -6,6 +6,14 @@ const PROFILES_URL = 'https://boardgamematcher.com/api/companion/profiles.json';
 const PROFILES_CACHE_KEY = 'cachedProfiles';
 const PROFILES_REVALIDATE_AFTER = 15 * 60 * 1000;
 
+function resolveProfileEngine() {
+  if (typeof ProfileEngine !== 'undefined') return ProfileEngine;
+  if (typeof module !== 'undefined' && typeof module.require === 'function') {
+    return module.require('../lib/profile-engine.js');
+  }
+  return null;
+}
+
 function readHeader(headers, name) {
   if (!headers) return null;
   if (typeof headers.get === 'function') {
@@ -205,36 +213,14 @@ function createProfileRepository({
     };
   }
 
-  function findProfile({ url, domain } = {}) {
-    if (url) {
-      for (const p of cachedPatterns) {
-        if (p.url_pattern) {
-          try {
-            if (new RegExp(p.url_pattern).test(url)) {
-              return p;
-            }
-          } catch {
-            // Invalid regex in profile, skip
-          }
-        }
-      }
-    }
-
-    let resolvedDomain = domain;
-    if (!resolvedDomain && url) {
-      try {
-        resolvedDomain = new URL(url).hostname;
-      } catch {
-        resolvedDomain = '';
-      }
-    }
-
-    if (!resolvedDomain) return null;
-    return (
-      cachedPatterns.find(
-        (p) => resolvedDomain === p.domain || resolvedDomain.endsWith(`.${p.domain}`)
-      ) || null
-    );
+  function findProfile({ url, domain, requireFeature } = {}) {
+    const engine = resolveProfileEngine();
+    if (!engine) return null;
+    return engine.matchProfile(cachedPatterns, url || '', {
+      domain,
+      allowDomainFallback: true,
+      requireFeature,
+    });
   }
 
   function getProfiles() {

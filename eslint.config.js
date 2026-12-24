@@ -20,6 +20,7 @@ export default [
         pickDisplayRating: 'readonly',
         formatVoteCount: 'readonly',
         PatternMatcher: 'writable',
+        ProfileEngine: 'readonly',
         ProfileExtractor: 'readonly',
         BgmClient: 'readonly',
         BgmGameCard: 'readonly',

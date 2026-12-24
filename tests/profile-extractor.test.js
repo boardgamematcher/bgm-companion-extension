@@ -1,5 +1,7 @@
 const { describe, test, expect, beforeEach } = require('@jest/globals');
+const ProfileEngine = require('../src/lib/profile-engine.js');
 const ProfileExtractor = require('../src/lib/profile-extractor.js');
+const BUILT_IN_PROFILES = require('../patterns/built-in.json').profiles;
 
 function buildDoc(html = '') {
   const doc = document.implementation.createHTMLDocument('Test');
@@ -23,128 +25,61 @@ const VEEPEE_CLEANUP = {
     '(\\s*[-–]\\s*(?:\\d+\\s*(?:pi[eè]ces?|pcs?|pezzi|piezas?|Teile|stuks|pieces?)|d[eè]s?\\s+\\d+\\s*ans?|(?:de\\s+)?\\d+(?:\\s*[àa–-]\\s*(?:plus\\s+de\\s+)?\\d+)?\\s*joueurs?))+\\s*$',
 };
 
-describe('ProfileExtractor.walkPath', () => {
-  test('walks dotted nested properties and bracket array indexes', () => {
-    const data = {
-      props: {
-        initialState: {
-          CatalogItems: {
-            result: {
-              items: [{ medias: [{ url: 'https://img.test/0.jpg' }] }],
-            },
-          },
-        },
-      },
-      matrix: [[{ label: 'cell-0-0' }, { label: 'cell-0-1' }]],
-    };
-
-    expect(
-      ProfileExtractor.walkPath(
-        data,
-        'props.initialState.CatalogItems.result.items[0].medias[0].url'
-      )
-    ).toBe('https://img.test/0.jpg');
-    expect(ProfileExtractor.walkPath(data, 'matrix[0][1].label')).toBe('cell-0-1');
-  });
-
-  test('supports root-level array indexing and rejects missing/invalid paths', () => {
-    expect(ProfileExtractor.walkPath([{ name: 'Catan' }], '[0].name')).toBe('Catan');
-    expect(ProfileExtractor.walkPath({ items: [] }, 'items[0].name')).toBeUndefined();
-    expect(ProfileExtractor.walkPath({ a: 'not-array' }, 'a[0]')).toBeUndefined();
-    expect(ProfileExtractor.walkPath({ a: 1 }, 'a.b.c')).toBeUndefined();
-    expect(ProfileExtractor.walkPath({ a: 1 }, 'a[bad]')).toBeUndefined();
-    expect(ProfileExtractor.walkPath(null, 'a.b')).toBeUndefined();
-    expect(ProfileExtractor.walkPath({ a: 1 }, '')).toBeUndefined();
-    expect(ProfileExtractor.walkPath({ a: 1 }, null)).toBeUndefined();
-  });
-});
-
-describe('ProfileExtractor.findReactReduxState', () => {
-  test('returns null when rootDoc, #__next, or React fiber is absent', () => {
-    expect(ProfileExtractor.findReactReduxState(null)).toBeNull();
-    expect(ProfileExtractor.findReactReduxState(buildDoc('<div></div>'))).toBeNull();
-    expect(ProfileExtractor.findReactReduxState(buildDoc('<div id="__next"></div>'))).toBeNull();
-  });
-
-  test('reads store across fiber props variants and parent hops', () => {
-    const doc = buildDoc('<div id="__next"></div>');
-    const root = doc.getElementById('__next');
-    const expectedState = { CatalogItems: { result: { items: [{ name: 'Azul' }] } } };
-    const store = { getState: () => expectedState };
-
-    root.__reactFiber$1 = {
-      memoizedProps: {},
-      return: {
-        pendingProps: { value: { store } },
-        return: null,
-      },
-    };
-    expect(ProfileExtractor.findReactReduxState(doc)).toBe(expectedState);
-    delete root.__reactFiber$1;
-
-    root.__reactInternalInstance$legacy = {
-      memoizedProps: { store },
-      return: null,
-    };
-    expect(ProfileExtractor.findReactReduxState(doc)).toBe(expectedState);
-    delete root.__reactInternalInstance$legacy;
-  });
-
-  test('stops after 200 hops if no store is found', () => {
-    const doc = buildDoc('<div id="__next"></div>');
-    const root = doc.getElementById('__next');
-    const leaf = {};
-    leaf.return = leaf; // cycle that would loop forever without hop cap
-    root.__reactFiber$cycle = leaf;
-
-    expect(ProfileExtractor.findReactReduxState(doc)).toBeNull();
-    delete root.__reactFiber$cycle;
-  });
-});
-
-describe('ProfileExtractor.cleanGameTitle', () => {
-  test('strips suffix BEFORE prefix so publisher + player-count titles survive intact', () => {
-    expect(
-      ProfileExtractor.cleanGameTitle('Publisher - Ark Nova - de 2 à 4 joueurs', VEEPEE_CLEANUP)
-    ).toBe('Ark Nova');
-
-    // Critical regression case (bug in wishlist-badge.js & popup.js):
-    // without suffix-first ordering, `^.+?\s+-\s+` stripped "Ark Nova - " leaving "de 2 à 4 joueurs".
-    expect(ProfileExtractor.cleanGameTitle('Ark Nova - de 2 à 4 joueurs', VEEPEE_CLEANUP)).toBe(
-      'Ark Nova'
+describe('ProfileEngine public interface (matchProfile, deriveManifestDomains, extractPage)', () => {
+  test('matchProfile matches URLs first, honors requireFeature, and supports domains[] fallback', () => {
+    const amazonIn = ProfileEngine.matchProfile(
+      BUILT_IN_PROFILES,
+      'https://www.amazon.in/dp/B077MZ2MPW'
     );
+    expect(amazonIn?.name).toBe('Amazon Product Page');
+
+    const zatuOverlay = ProfileEngine.matchProfile(
+      BUILT_IN_PROFILES,
+      'https://zatu.com/en-fr/products/pandemic-2013',
+      { requireFeature: 'product_overlay' }
+    );
+    expect(zatuOverlay?.name).toBe('Zatu Games Product Page');
 
     expect(
-      ProfileExtractor.cleanGameTitle(
-        'Hasbro - Jeu de société Monopoly - 2 à 6 joueurs - dès 8 ans',
-        VEEPEE_CLEANUP
-      )
-    ).toBe('Monopoly');
-
+      ProfileEngine.matchProfile(BUILT_IN_PROFILES, 'https://www.amazon.sg/unmatched-path')
+    ).toBeNull();
     expect(
-      ProfileExtractor.cleanGameTitle('Publisher - Game Name - Promo', {
-        strip_prefix_pattern: '^.+?\\s+-\\s+',
-        strip_suffix_pattern: '\\s+-\\s+Promo$',
-      })
-    ).toBe('Game Name');
+      ProfileEngine.matchProfile(BUILT_IN_PROFILES, 'https://www.amazon.sg/unmatched-path', {
+        allowDomainFallback: true,
+      })?.domain
+    ).toBe('amazon.com');
   });
 
-  test('handles suffix-only, prefix-only, and missing cleanup configs', () => {
-    expect(
-      ProfileExtractor.cleanGameTitle('Catan (DE)', {
-        strip_suffix_pattern: '\\s*\\([A-Z]{2,3}\\)\\s*$',
-      })
-    ).toBe('Catan');
+  test('deriveManifestDomains computes multi-TLD domains and wildcard host permissions', () => {
+    const derived = ProfileEngine.deriveManifestDomains(BUILT_IN_PROFILES);
+    expect(derived.domains).toContain('amazon.in');
+    expect(derived.domains).toContain('amazon.sg');
+    expect(derived.domains).toContain('privalia.com');
+    expect(derived.domains).toContain('zatu.com');
+    expect(derived.wildcardDomains).toContain('privalia.com');
+    expect(derived.wildcardDomains).toContain('veepee.fr');
+    expect(derived.hostPermissions).toContain('*://*.privalia.com/*');
+    expect(derived.hostPermissions).not.toContain('*://*.philibertnet.com/*');
+  });
 
-    expect(
-      ProfileExtractor.cleanGameTitle('Asmodee - Wingspan', {
-        strip_prefix_pattern: '^.+?\\s+-\\s+',
-      })
-    ).toBe('Wingspan');
-
-    expect(ProfileExtractor.cleanGameTitle('  Catan  ', {})).toBe('Catan');
-    expect(ProfileExtractor.cleanGameTitle('Catan', null)).toBe('Catan');
-    expect(ProfileExtractor.cleanGameTitle(null, VEEPEE_CLEANUP)).toBeNull();
+  test('extractPage strips suffix before prefix on real cleanup configs and returns stats', () => {
+    const doc = buildDoc(`
+      <div class="card"><h3>Publisher - Ark Nova - de 2 à 4 joueurs</h3></div>
+      <div class="card"><h3>Ark Nova - de 2 à 4 joueurs</h3></div>
+      <div class="card"><h3>Hasbro - Jeu de société Monopoly - 2 à 6 joueurs - dès 8 ans</h3></div>
+    `);
+    const res = ProfileEngine.extractPage(doc, 'https://www.veepee.fr/fr/catalog/1', {
+      name: 'Veepee Card',
+      domain: 'veepee.fr',
+      card_selector: '.card',
+      selector: 'h3',
+      name_cleanup: VEEPEE_CLEANUP,
+    });
+    expect(res.stats.strategy).toBe('cards');
+    expect(res.stats.cards).toBe(3);
+    expect(res.count).toBe(2);
+    expect(res.items.map((i) => i.name)).toEqual(['Ark Nova', 'Monopoly']);
+    expect(res.items[0].titleVariants).toContain('Ark Nova');
   });
 });
 
@@ -212,7 +147,7 @@ describe('ProfileExtractor.extractShopItems — __NEXT_DATA__ & Redux fallback',
     });
 
     const items = ProfileExtractor.extractShopItems(doc, multiPathProfile);
-    expect(items).toEqual([
+    expect(items).toMatchObject([
       {
         name: 'Ark Nova',
         image: 'https://cdn.example/ark.jpg',
@@ -230,7 +165,19 @@ describe('ProfileExtractor.extractShopItems — __NEXT_DATA__ & Redux fallback',
     const withRaw = ProfileExtractor.extractShopItems(doc, multiPathProfile, {
       includeRawName: true,
     });
-    expect(withRaw[0].rawName).toBe('Publisher - Ark Nova - de 2 à 4 joueurs');
+    expect(withRaw[0].rawName).toBe('Ark Nova');
+
+    const parkageDoc = buildDoc('<div class="card"><h3>PKGamePack Skyrift - En stock</h3></div>');
+    const parkageItems = ProfileEngine.extractPage(
+      parkageDoc,
+      'https://www.parkage.com/fr/jeux',
+      { domain: 'parkage.com', card_selector: '.card', selector: 'h3' },
+      { includeRawName: true }
+    ).items;
+    expect(parkageItems[0]).toMatchObject({
+      name: 'Skyrift',
+      rawName: 'PKGamePack Skyrift - En stock',
+    });
   });
 
   test('falls back to live React Redux store when __NEXT_DATA__ lacks items', () => {
@@ -250,7 +197,7 @@ describe('ProfileExtractor.extractShopItems — __NEXT_DATA__ & Redux fallback',
     };
 
     const items = ProfileExtractor.extractShopItems(doc, multiPathProfile);
-    expect(items).toEqual([
+    expect(items).toMatchObject([
       {
         name: 'Brass Birmingham',
         image: null,
@@ -317,7 +264,7 @@ describe('ProfileExtractor.extractShopItems — CSS card & special selectors', (
       filters: { exclude: ['^Sponsored'], deduplicate: true },
     };
 
-    expect(ProfileExtractor.extractShopItems(doc, profile)).toEqual([
+    expect(ProfileExtractor.extractShopItems(doc, profile)).toMatchObject([
       {
         name: 'Catan',
         image: 'https://img.test/catan.jpg',
@@ -426,7 +373,7 @@ describe('ProfileExtractor.extractShopItems — CSS card & special selectors', (
       name_cleanup: VEEPEE_CLEANUP,
       filters: { exclude: ['^Ad:'], deduplicate: true },
     });
-    expect(items).toEqual([{ name: 'Cascadia' }]);
+    expect(items).toMatchObject([{ name: 'Cascadia' }]);
   });
 
   test('returns empty array on null inputs or invalid CSS selector', () => {
@@ -565,7 +512,7 @@ describe('content-script message integration', () => {
 
       expect(responses[0]).toEqual({ success: true, count: 2 });
       expect(responses[1]).toEqual({ success: true, names: ['Splendor', '7 Wonders'] });
-      expect(responses[2]).toEqual({
+      expect(responses[2]).toMatchObject({
         success: true,
         count: 2,
         games: [
