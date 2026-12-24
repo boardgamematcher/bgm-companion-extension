@@ -439,7 +439,7 @@
 
     const commHtml =
       bggRating != null
-        ? `<div class="bgm-u-comm">★ ${bggRating.toFixed(1)}${
+        ? `<div class="bgm-u-comm"><span class="bgm-strip-comm">★ ${bggRating.toFixed(1)}</span>${
             votesLabel ? ` <span class="bgm-u-votes">(${escapeHtml(votesLabel)})</span>` : ''
           }</div>`
         : '';
@@ -466,7 +466,7 @@
     const hintHtml = contextHint ? `<div class="bgm-u-hint">${escapeHtml(contextHint)}</div>` : '';
 
     return `
-      <div class="bgm-u-card">
+      <div class="bgm-u-card bgm-strip-card">
         <div class="bgm-u-body">
           ${coverHtml}
           <div class="bgm-u-info">
