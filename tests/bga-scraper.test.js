@@ -2,6 +2,7 @@ const { describe, test, expect } = require('@jest/globals');
 const {
   BGAScraper,
   extractLabel,
+  extractPlayerId,
   isWinLabel,
   isLossLabel,
   coopOutcomeFromLabel,
@@ -452,6 +453,25 @@ describe('BGAScraper', () => {
     test('throws error when no request token found', async () => {
       const scraper = BGAScraper(() => {}, null);
       await expect(scraper.extractPlays('123')).rejects.toThrow('request token');
+    });
+  });
+
+  describe('extractPlayerId', () => {
+    test('reads camelCase globalUserInfos.id and ignores bgaConfig.facebookAppId (BGM-1550)', () => {
+      document.body.innerHTML = `
+        <script>
+          bgaConfig = {
+            webrtcEnabled: true,
+            facebookAppId: '180422645455864',
+            discordAppId: '1372988702934176015'
+          };
+        </script>
+        <script>
+          globalUserInfos={"id":"101279872","name":"bgm_e2e_companion"};
+        </script>
+      `;
+      expect(extractPlayerId()).toBe('101279872');
+      document.body.innerHTML = '';
     });
   });
 });
