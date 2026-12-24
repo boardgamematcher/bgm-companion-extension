@@ -5,8 +5,8 @@
  *
  * Usage:
  *   node scripts/package-chrome.mjs --check     # validate only (CI-safe)
- *   node scripts/package-chrome.mjs --unpacked  # validate + stage dist/chrome/
- *   node scripts/package-chrome.mjs             # validate + build dist/bgm-companion-chrome-v<version>.zip
+ *   node scripts/package-chrome.mjs --unpacked  # validate + stage dist/chrome/ only
+ *   node scripts/package-chrome.mjs             # validate + stage dist/chrome/ + build dist/bgm-companion-chrome-v<version>.zip
  */
 
 import {
@@ -174,6 +174,8 @@ if (isCli) {
     const outDir = stageUnpackedChrome();
     console.log(`Staged unpacked Chrome extension at ${outDir}`);
   } else if (!checkOnly) {
+    const outDir = stageUnpackedChrome();
+    console.log(`Staged unpacked Chrome extension at ${outDir}`);
     buildZip(manifest.version);
   }
 }
