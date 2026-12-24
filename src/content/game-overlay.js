@@ -461,7 +461,7 @@ async function bgmGameOverlay() {
     return;
   }
 
-  const { game, collectionTypes, userRating } = gameData;
+  const { game, collectionTypes, userRating, coverInjected, imageFetched } = gameData;
   overlay.dataset.gameId = String(game.id);
   const loadingEl = overlayRoot.querySelector('.bgm-overlay-loading');
   const contentSlot = document.createElement('div');
@@ -473,7 +473,7 @@ async function bgmGameOverlay() {
     game,
     collectionTypes,
     userRating,
-    hasCover: false,
+    hasCover: Boolean(coverInjected ?? imageFetched),
     showReviewLink: false,
     hideWishlist: true,
     contextHint: buildContextHint(activeAdapter?.id || hostname, game),

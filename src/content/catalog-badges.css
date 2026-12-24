@@ -175,15 +175,173 @@
 }
 
 .bgm-ct-cover {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--bgm-radius-sm);
+  width: 50px;
+  height: 60px;
+  border-radius: var(--bgm-radius-md);
   background-color: var(--bgm-bg-elevated);
   background-image: var(--bgm-cover-bg);
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
+  border: 1px solid var(--bgm-border);
   flex-shrink: 0;
+}
+
+/* ── Unified Prototype A Game Card (matches game-overlay.css 1:1) ── */
+.bgm-u-card {
+  display: flex;
+  flex-direction: column;
+  margin: -10px -12px;
+}
+
+.bgm-u-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.bgm-u-cover--ph {
+  width: 50px;
+  height: 60px;
+  border-radius: var(--bgm-radius-md);
+  background-color: var(--bgm-bg-elevated);
+  border: 1px solid var(--bgm-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bgm-text-muted);
+  flex-shrink: 0;
+}
+
+.bgm-u-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bgm-u-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bgm-u-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bgm-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bgm-u-comm {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--bgm-amber);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.bgm-u-votes {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--bgm-text-muted);
+}
+
+.bgm-u-stars-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.bgm-u-rate-lbl {
+  font-size: 10.5px;
+  color: var(--bgm-text-muted);
+  white-space: nowrap;
+}
+
+.bgm-u-hint {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--bgm-amber) 85%, var(--bgm-text-primary));
+  line-height: 1.3;
+}
+
+.bgm-u-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--bgm-bg-elevated);
+  border-top: 1px solid var(--bgm-border);
+}
+
+.bgm-u-link {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--bgm-amber);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.bgm-u-link:hover {
+  text-decoration: underline;
+}
+
+.bgm-my-stars {
+  display: inline-flex;
+  gap: 1px;
+}
+
+.bgm-my-star {
+  background: none;
+  border: none;
+  padding: 0 1px;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--bgm-text-muted);
+  cursor: pointer;
+}
+
+.bgm-my-star.bgm-my-star-on,
+.bgm-my-star.bgm-my-star-half {
+  color: var(--bgm-green);
+}
+
+.bgm-strip-pl {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--bgm-radius-md);
+  font-size: 11.5px;
+  font-weight: 700;
+  background: transparent;
+  color: var(--bgm-amber);
+  border: 1px solid color-mix(in srgb, var(--bgm-amber) 55%, transparent);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.14s,
+    color 0.14s,
+    border-color 0.14s;
+}
+
+.bgm-strip-pl:hover {
+  background: color-mix(in srgb, var(--bgm-amber) 14%, transparent);
+}
+
+.bgm-strip-pl.bgm-active {
+  background: var(--bgm-amber);
+  color: var(--bgm-amber-on-btn);
+  border: 1px solid var(--bgm-amber);
 }
 
 .bgm-ct-name {

@@ -28,12 +28,12 @@ test('Veepee product page: one BGM card between price and cart, no bars on image
   await page.goto(PRODUCT_URL);
 
   const card = page.locator('#bgm-ct-product-card');
-  await expect(card.locator('.bgm-ct-name')).toHaveText('Investigation Express', {
+  await expect(card.locator('.bgm-u-title')).toHaveText('Investigation Express', {
     timeout: 8000,
   });
-  await expect(card.locator('.bgm-ct-pill[data-type="wanttoplay"].bgm-ct-pill-on')).toHaveCount(1);
-  await expect(card.locator('.bgm-ct-pill[data-type="wishlist"]')).toHaveCount(0);
-  await expect(card.locator('.bgm-ct-link')).toHaveAttribute(
+  await expect(card.locator('.bgm-strip-pl[data-type="wanttoplay"].bgm-active')).toHaveCount(1);
+  await expect(card.locator('[data-type="wishlist"]')).toHaveCount(0);
+  await expect(card.locator('.bgm-overlay-open-link')).toHaveAttribute(
     'href',
     'https://boardgamematcher.com/game/investigation-express'
   );

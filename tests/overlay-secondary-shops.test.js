@@ -58,9 +58,10 @@ describe('Secondary retail shops Direction A overlays (BGM-1582)', () => {
 
     const root = tooltip.shadowRoot;
     expect(root.querySelector('[data-type="wishlist"]')).toBeNull();
-    expect(root.querySelector('[data-type="wanttoplay"]').classList.contains('bgm-ct-pill-on')).toBe(
+    expect(root.querySelector('[data-type="wanttoplay"]').classList.contains('bgm-active')).toBe(
       true
     );
-    expect(root.querySelector('.bgm-ct-rval').textContent).toBe('4.3/5');
+    expect(root.querySelector('.bgm-u-comm').textContent).toContain('4.3');
+    expect(root.querySelector('.bgm-u-title').textContent).toBe('Heat: Pedal to the Metal');
   });
 });

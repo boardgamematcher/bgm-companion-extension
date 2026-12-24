@@ -331,7 +331,7 @@ function setError(tooltip, code) {
 function renderGame(tooltip, { game, collectionTypes, userRating, coverInjected, imageFetched }) {
   tooltip.dataset.gameId = String(game.id);
   BgmGameCard.mount(tooltipRoot(tooltip).querySelector('.bgm-ct-body'), {
-    variant: 'tooltip',
+    variant: 'strip',
     game,
     collectionTypes,
     userRating,

@@ -417,18 +417,31 @@
   }
 
   /**
-   * Render and wire an interactive BGM boardgame card inside `container`.
+   * Unified Prototype A compact game card — shared across BGA/shop overlays
+   * and catalog hover popovers, synced with the popup & BGM design system.
    */
-  function buildStripMarkup({ game, collectionTypes, currentRating, gameUrl, contextHint }) {
+  function buildStripMarkup({
+    game,
+    collectionTypes,
+    currentRating,
+    hasCover,
+    gameUrl,
+    contextHint,
+  }) {
     const rating = getRatingHelpers();
     const bggRating = rating ? rating.pickDisplayRating(game) : null;
     const votesLabel = rating && bggRating != null ? rating.formatVoteCount(game.users_rated) : '';
     const inPlaylist = new Set(collectionTypes || []).has('wanttoplay');
+
+    const coverHtml = hasCover
+      ? `<div class="bgm-overlay-cover bgm-ct-cover bgm-u-cover" data-game-id="${escapeAttr(game.id)}"></div>`
+      : `<div class="bgm-u-cover bgm-u-cover--ph" aria-hidden="true">${escapeHtml((game.name || '?').slice(0, 2).toUpperCase())}</div>`;
+
     const commHtml =
       bggRating != null
-        ? `<span class="bgm-strip-comm">★ ${bggRating.toFixed(1)}</span>${
-            votesLabel ? `<span class="bgm-strip-votes">${escapeHtml(votesLabel)}</span>` : ''
-          }`
+        ? `<div class="bgm-u-comm"><span class="bgm-strip-comm">★ ${bggRating.toFixed(1)}</span>${
+            votesLabel ? ` <span class="bgm-u-votes">(${escapeHtml(votesLabel)})</span>` : ''
+          }</div>`
         : '';
 
     const myStarsHtml = [1, 2, 3, 4, 5]
@@ -450,26 +463,27 @@
     const plCls = inPlaylist
       ? 'bgm-collection-pill bgm-strip-pl bgm-active'
       : 'bgm-collection-pill bgm-strip-pl';
-    const hintHtml = contextHint
-      ? `<div class="bgm-strip-hint">${escapeHtml(contextHint)}</div>`
-      : '';
+    const hintHtml = contextHint ? `<div class="bgm-u-hint">${escapeHtml(contextHint)}</div>` : '';
 
     return `
-      <div class="bgm-strip-card">
-        <div class="bgm-strip-left">
-          <div class="bgm-strip-logo">BGM</div>
-          <div class="bgm-strip-info">
-            <div class="bgm-strip-metrics">
+      <div class="bgm-u-card bgm-strip-card">
+        <div class="bgm-u-body">
+          ${coverHtml}
+          <div class="bgm-u-info">
+            <div class="bgm-u-top">
+              <div class="bgm-u-title" title="${escapeAttr(game.name)}">${escapeHtml(game.name)}</div>
               ${commHtml}
-              ${commHtml ? '<span class="bgm-strip-sep">|</span>' : ''}
+            </div>
+            <div class="bgm-u-stars-row">
               <div class="bgm-my-stars" role="group" aria-label="${escapeAttr(tr('cardYourRating', [], 'Your rating'))}">${myStarsHtml}</div>
+              <span class="bgm-u-rate-lbl">${escapeHtml(tr('cardYourRating', [], 'Your rating'))}</span>
             </div>
             ${hintHtml}
           </div>
         </div>
-        <div class="bgm-strip-actions">
+        <div class="bgm-u-foot">
           <button type="button" class="${plCls}" data-type="wanttoplay" aria-pressed="${inPlaylist}">${plIcon}<span>${escapeHtml(plLabel)}</span></button>
-          <a class="bgm-overlay-open-link bgm-strip-link" href="${escapeAttr(gameUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(tr('cardViewOnBgm', [], 'View on BGM ↗'))}</a>
+          <a class="bgm-overlay-open-link bgm-u-link" href="${escapeAttr(gameUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(tr('cardViewOnBgm', [], 'View on BGM ↗'))}</a>
         </div>
       </div>
     `;
@@ -501,6 +515,7 @@
         game,
         collectionTypes,
         currentRating: initialRating,
+        hasCover: Boolean(hasCover),
         gameUrl,
         contextHint: typeof contextHint === 'string' ? contextHint : '',
       });
