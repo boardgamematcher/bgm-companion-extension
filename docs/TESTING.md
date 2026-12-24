@@ -68,28 +68,35 @@ PWDEBUG=1 npm run test:e2e -- tests-e2e/wishlist-badge.spec.js  # step through
 
 Failed runs upload a `playwright-report/` artifact in CI; locally, traces and videos land in `test-results/` (gitignored).
 
-## Live BGA double-import E2E (BGM-1550)
+## Live E2E & Pre-Release QA Gate (BGM-1550 / BGM-1627–1630)
 
-`tests-e2e/bga-live-import.spec.js` validates the full 1-click BGA import against live BGA and BGM using the unpacked Chrome Web Store build (`dist/chrome/`):
-
-1. Stage `dist/chrome/` and verify authenticated sessions for the dedicated BGM + BGA test accounts.
-2. Trigger the 1st BGA import from the popup (`#import-bga-hero-btn`).
-3. Open `/u/<test-user>?tab=diary` and verify the imported plays appear.
-4. Trigger an immediate 2nd import and assert `0` new plays, `0` duplicate entries in the diary, and `0` HTTP `403` errors.
-
-Initialize the local persistent Chromium session once (solves BGA CAPTCHA / Cloudflare Turnstile interactively without storing passwords in Git):
+The full pre-release gate runs static checks, Jest, CWS preflight, unpacked `dist/chrome/` staging, all Playwright E2E specs (mocked + live), and the live visual overlays smoke in one command:
 
 ```bash
-npm run test:e2e:bga-live:auth
+npm run qa:release
 ```
 
-Then run the live E2E test (or re-run anytime):
+Individual live suites (all load `dist/chrome/` with the gitignored persistent Chromium profile under `tests-e2e/.auth/bga-live-profile/` and skip cleanly in CI when absent):
+
+- `tests-e2e/bga-live-import.spec.js` — 1-click BGA double import → `/u/<test-user>?tab=diary` → `0` new, `0` dup, `0` HTTP `403`.
+- `tests-e2e/bgg-yucata-live-import.spec.js` — BGG & Yucata live double imports (each skips cleanly until that platform session is added to the profile).
+- `tests-e2e/shop-scanner-live.spec.js` — Live Ludiprix search + Hamlet product extraction → real `boardgamematcher.com/extract` (reload-safe, `0` HTTP `403`).
+- `scripts/qa-live-overlays.mjs` (`npm run qa:overlays`) — Live Shadow DOM overlay/badge smoke + self-contained HTML screenshot report saved to `~/cloud/BoardGameMatcher/Documents/QA/`.
+
+Initialize or refresh local sessions interactively (handles CAPTCHA / Cloudflare Turnstile without storing passwords in Git):
 
 ```bash
-npm run test:e2e:bga-live
+npm run test:e2e:live:auth                   # BGM + BGA
+npm run test:e2e:live:auth -- --all          # BGM + BGA + BGG + Yucata
 ```
 
-Optional overrides can go in `.env.local` (gitignored; see `.env.example`). In CI and on machines without `tests-e2e/.auth/bga-live-profile/`, the spec skips cleanly so PR checks stay green.
+Then run the live E2E specs anytime:
+
+```bash
+npm run test:e2e:live
+```
+
+See [`release-qa-checklist.md`](../release-qa-checklist.md) for the lightweight pre-release QA sheet. Optional overrides can go in `.env.local` (gitignored; see `.env.example`).
 
 ## How the harness works
 
