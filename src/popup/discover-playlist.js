@@ -63,8 +63,8 @@
     let initialized = false;
     let unsubscribe = null;
     let loadedUserKey = null;
-    let discoverMode = 'arrivals'; // 'arrivals' | 'recommended'
     let discoverPlatform = 'all';
+    let recoPlatform = 'all';
     let playlistPlatform = 'all';
     let arrivalsItems = [];
     let arrivalsFilteredByUser = false;
@@ -171,6 +171,7 @@
         playlistItems = playlistItems.filter((p) => String(p.boardgame_id) !== gid);
       }
       renderDiscover();
+      renderRecommendations();
       renderPlaylist();
 
       try {
@@ -178,6 +179,7 @@
       } catch {
         item.in_want_to_play = prev;
         renderDiscover();
+        renderRecommendations();
         renderPlaylist();
       }
     }
@@ -282,9 +284,30 @@
         const btn = doc.createElement('button');
         btn.type = 'button';
         btn.className = inList ? 'ed-btn-pl ed-btn-pl--added' : 'ed-btn-pl ed-btn-pl--add';
-        btn.textContent = inList
-          ? t('popupInPlaylistShort', null, '✓ Playlist')
-          : t('popupAddPlaylistShort', null, '+ Playlist');
+        btn.setAttribute('aria-pressed', String(inList));
+        const labelText = inList
+          ? t('popupInPlaylistShort', null, 'To play')
+          : t('popupAddPlaylistShort', null, 'To play');
+        const svgNs = 'http://www.w3.org/2000/svg';
+        if (typeof doc.createElementNS === 'function') {
+          const icon = doc.createElementNS(svgNs, 'svg');
+          icon.setAttribute('width', '12');
+          icon.setAttribute('height', '12');
+          icon.setAttribute('viewBox', '0 0 24 24');
+          icon.setAttribute('fill', inList ? 'currentColor' : 'none');
+          icon.setAttribute('stroke', 'currentColor');
+          icon.setAttribute('stroke-width', '2.2');
+          icon.setAttribute('stroke-linecap', 'round');
+          icon.setAttribute('stroke-linejoin', 'round');
+          icon.setAttribute('aria-hidden', 'true');
+          const path = doc.createElementNS(svgNs, 'path');
+          path.setAttribute('d', 'm19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z');
+          icon.appendChild(path);
+          btn.appendChild(icon);
+        }
+        const span = doc.createElement('span');
+        span.textContent = labelText;
+        btn.appendChild(span);
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           handleTogglePlaylist(item, !inList);
@@ -350,23 +373,17 @@
       if (!doc) return;
       const listEl = doc.getElementById('discover-list');
       const filtersEl = doc.getElementById('discover-filters');
-      const btnArr = doc.getElementById('discover-mode-arrivals');
-      const btnRec = doc.getElementById('discover-mode-reco');
       if (!listEl) return;
 
-      btnArr?.classList.toggle('active', discoverMode === 'arrivals');
-      btnRec?.classList.toggle('active', discoverMode === 'recommended');
-
-      const sourceItems = discoverMode === 'arrivals' ? arrivalsItems : recoItems;
-      renderFilterTabs(filtersEl, sourceItems, discoverPlatform, (key) => {
+      renderFilterTabs(filtersEl, arrivalsItems, discoverPlatform, (key) => {
         discoverPlatform = key;
         renderDiscover();
       });
 
       const filtered =
         discoverPlatform === 'all'
-          ? sourceItems
-          : sourceItems.filter((it) => {
+          ? arrivalsItems
+          : arrivalsItems.filter((it) => {
               if (it.platform_slug === discoverPlatform) return true;
               return (
                 Array.isArray(it.platforms) && it.platforms.some((p) => p.slug === discoverPlatform)
@@ -374,39 +391,6 @@
             });
 
       listEl.innerHTML = '';
-
-      if (discoverMode === 'recommended') {
-        const card = doc.createElement('div');
-        card.className = 'ed-nudge';
-        const copy = doc.createElement('div');
-        copy.className = 'ed-nudge-copy';
-        const title = doc.createElement('div');
-        title.className = 'ed-nudge-title';
-        title.textContent = t(
-          'popupTasteProfileCount',
-          [String(recoRatingsCount)],
-          `${recoRatingsCount} rated games`
-        );
-        const sub = doc.createElement('div');
-        sub.className = 'ed-nudge-sub';
-        sub.textContent = t(
-          'popupTasteProfileHint',
-          null,
-          'Rate more games to sharpen recommendations and player matches.'
-        );
-        copy.appendChild(title);
-        copy.appendChild(sub);
-        const cta = doc.createElement('button');
-        cta.type = 'button';
-        cta.className = 'ed-btn-pl ed-btn-pl--add';
-        cta.textContent = t('popupRateMoreGamesCta', null, 'Rate games ↗');
-        cta.addEventListener('click', () => {
-          if (bgmClient) openUrl(bgmClient.bgmUrl('/discover', 'popup-rate-more'));
-        });
-        card.appendChild(copy);
-        card.appendChild(cta);
-        listEl.appendChild(card);
-      }
 
       if (filtered.length === 0) {
         const empty = doc.createElement('div');
@@ -437,7 +421,7 @@
           if (bgmClient) openUrl(bgmClient.bgmUrl('/settings', 'popup-platforms'));
         });
         actions.appendChild(pfBtn);
-        if (arrivalsFilteredByUser && discoverMode === 'arrivals') {
+        if (arrivalsFilteredByUser) {
           const allBtn = doc.createElement('button');
           allBtn.type = 'button';
           allBtn.className = 'btn-outline btn-sm';
@@ -451,30 +435,119 @@
       }
 
       for (const item of filtered) {
-        listEl.appendChild(
-          buildEditorialGameRow(item, {
-            mode: discoverMode === 'recommended' ? 'recommended' : 'discover',
-          })
-        );
+        listEl.appendChild(buildEditorialGameRow(item, { mode: 'discover' }));
       }
 
       const footerLink = doc.createElement('a');
       footerLink.className = 'ed-footer-link';
       footerLink.href = bgmClient
-        ? bgmClient.bgmUrl(
-            discoverMode === 'recommended' ? '/discover' : '/digital-platforms/last-week',
-            'popup-discover-all'
-          )
+        ? bgmClient.bgmUrl('/digital-platforms/last-week', 'popup-discover-all')
         : '#';
-      footerLink.textContent =
-        discoverMode === 'recommended'
-          ? t('popupDiscoverMoreReco', null, 'More recommendations on BGM ↗')
-          : t('popupDiscoverAllArrivals', null, 'See full 7-day agenda on BGM ↗');
+      footerLink.textContent = t(
+        'popupDiscoverAllArrivals',
+        null,
+        'See full 7-day agenda on BGM ↗'
+      );
       footerLink.addEventListener('click', (e) => {
         e.preventDefault();
         openUrl(footerLink.href);
       });
       listEl.appendChild(footerLink);
+    }
+
+    function renderRecommendations() {
+      if (!doc) return;
+      const listEl = doc.getElementById('reco-list');
+      const filtersEl = doc.getElementById('reco-filters');
+      if (!listEl) return;
+
+      renderFilterTabs(filtersEl, recoItems, recoPlatform, (key) => {
+        recoPlatform = key;
+        renderRecommendations();
+      });
+
+      const filtered =
+        recoPlatform === 'all'
+          ? recoItems
+          : recoItems.filter((it) => {
+              if (it.platform_slug === recoPlatform) return true;
+              return (
+                Array.isArray(it.platforms) && it.platforms.some((p) => p.slug === recoPlatform)
+              );
+            });
+
+      listEl.innerHTML = '';
+
+      const card = doc.createElement('div');
+      card.className = 'ed-nudge';
+      const copy = doc.createElement('div');
+      copy.className = 'ed-nudge-copy';
+      const title = doc.createElement('div');
+      title.className = 'ed-nudge-title';
+      title.textContent = t(
+        'popupTasteProfileCount',
+        [String(recoRatingsCount)],
+        `${recoRatingsCount} rated games`
+      );
+      const sub = doc.createElement('div');
+      sub.className = 'ed-nudge-sub';
+      sub.textContent = t(
+        'popupTasteProfileHint',
+        null,
+        'Rate more games to sharpen recommendations and player matches.'
+      );
+      copy.appendChild(title);
+      copy.appendChild(sub);
+      const cta = doc.createElement('button');
+      cta.type = 'button';
+      cta.className = 'ed-cta-btn';
+      cta.textContent = t('popupRateMoreGamesCta', null, 'Rate games ↗');
+      cta.addEventListener('click', () => {
+        if (bgmClient) openUrl(bgmClient.bgmUrl('/discover', 'popup-rate-more'));
+      });
+      card.appendChild(copy);
+      card.appendChild(cta);
+      listEl.appendChild(card);
+
+      if (filtered.length === 0) {
+        const empty = doc.createElement('div');
+        empty.className = 'ed-empty';
+        const heading = doc.createElement('div');
+        heading.className = 'ed-empty-title';
+        heading.textContent = t('popupDiscoverEmptyTitle', null, 'No recommendations yet');
+        const body = doc.createElement('p');
+        body.className = 'ed-empty-sub';
+        body.textContent = t(
+          'popupTasteProfileHint',
+          null,
+          'Rate more games to sharpen recommendations and player matches.'
+        );
+        empty.appendChild(heading);
+        empty.appendChild(body);
+        listEl.appendChild(empty);
+        return;
+      }
+
+      for (const item of filtered) {
+        listEl.appendChild(buildEditorialGameRow(item, { mode: 'recommended' }));
+      }
+
+      const footerLink = doc.createElement('a');
+      footerLink.className = 'ed-footer-link';
+      footerLink.href = bgmClient ? bgmClient.bgmUrl('/discover', 'popup-discover-all') : '#';
+      footerLink.textContent = t('popupDiscoverMoreReco', null, 'More recommendations on BGM ↗');
+      footerLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        openUrl(footerLink.href);
+      });
+      listEl.appendChild(footerLink);
+    }
+
+    function openRecommendationsTab() {
+      if (recoItems.length === 0) {
+        loadRecommendations();
+      }
+      renderRecommendations();
     }
 
     async function movePlaylistItemUp(gameId) {
@@ -641,7 +714,7 @@
         const data = await res.json();
         recoItems = Array.isArray(data.items) ? data.items : [];
         recoRatingsCount = Number(data.ratings_count || 0);
-        renderDiscover();
+        renderRecommendations();
       } catch {
         // ignore
       }
@@ -697,7 +770,7 @@
       if (accountEl) accountEl.style.display = isAccount ? 'flex' : 'none';
       if (panesEl) panesEl.style.display = isSettings || isAccount ? 'none' : '';
       if (navEl && state?.getUser?.()) {
-        navEl.style.display = isSettings || isAccount ? 'none' : 'flex';
+        navEl.style.display = isSettings || isAccount ? 'none' : '';
       }
       doc?.getElementById('settings-btn')?.classList.toggle('active', isSettings);
       doc?.getElementById('user-avatar')?.classList.toggle('active', isAccount);
@@ -765,18 +838,6 @@
     function init() {
       if (initialized || !doc) return;
       initialized = true;
-
-      doc.getElementById('discover-mode-arrivals')?.addEventListener('click', () => {
-        discoverMode = 'arrivals';
-        discoverPlatform = 'all';
-        renderDiscover();
-      });
-      doc.getElementById('discover-mode-reco')?.addEventListener('click', () => {
-        discoverMode = 'recommended';
-        discoverPlatform = 'all';
-        if (recoItems.length === 0) loadRecommendations();
-        renderDiscover();
-      });
 
       const plSearch = doc.getElementById('playlist-search-input');
       const plClear = doc.getElementById('playlist-search-clear');
@@ -880,7 +941,9 @@
       loadArrivals,
       loadRecommendations,
       loadPlaylist,
+      openRecommendationsTab,
       renderDiscover,
+      renderRecommendations,
       renderPlaylist,
       showToast,
     };

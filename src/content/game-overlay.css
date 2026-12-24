@@ -128,21 +128,32 @@
 }
 
 .bgm-strip-pl {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 6px 11px;
   border-radius: var(--bgm-radius-md);
   font-size: 11.5px;
   font-weight: 700;
-  background: var(--bgm-amber);
-  color: var(--bgm-amber-on-btn);
-  border: none;
+  background: transparent;
+  color: var(--bgm-amber);
+  border: 1px solid color-mix(in srgb, var(--bgm-amber) 55%, transparent);
   cursor: pointer;
   white-space: nowrap;
+  transition:
+    background 0.14s,
+    color 0.14s,
+    border-color 0.14s;
+}
+
+.bgm-strip-pl:hover {
+  background: color-mix(in srgb, var(--bgm-amber) 14%, transparent);
 }
 
 .bgm-strip-pl.bgm-active {
-  background: var(--bgm-bg-elevated);
-  color: var(--bgm-green);
-  border: 1px solid var(--bgm-border-hover);
+  background: var(--bgm-amber);
+  color: var(--bgm-amber-on-btn);
+  border: 1px solid var(--bgm-amber);
 }
 
 .bgm-strip-link {

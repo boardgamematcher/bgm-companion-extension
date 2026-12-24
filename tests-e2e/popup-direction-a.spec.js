@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures/extension.js';
 import { mockJson } from './helpers/routes.js';
 
-test('Direction A popup navigates across all 4 pillar tabs + Settings & Account with zero legacy clutter', async ({
+test('Direction A popup navigates across all 5 pillar tabs + Settings & Account with constant height', async ({
   context,
   extensionId,
 }) => {
@@ -42,7 +42,16 @@ test('Direction A popup navigates across all 4 pillar tabs + Settings & Account 
     ],
   });
   await mockJson(context, 'https://boardgamematcher.com/api/me/recommendations**', {
-    items: [],
+    items: [
+      {
+        boardgame_id: 167791,
+        name: 'Terraforming Mars',
+        slug: 'terraforming-mars',
+        display_rating: 4.3,
+        in_want_to_play: false,
+        explanation_text: 'Matches your Euro strategy taste',
+      },
+    ],
     ratings_count: 10,
   });
   await mockJson(context, 'https://boardgamematcher.com/api/messages/unread-summary', {
@@ -62,22 +71,27 @@ test('Direction A popup navigates across all 4 pillar tabs + Settings & Account 
   await expect(popup.locator('#theme-toggle-btn')).toBeHidden();
   await expect(popup.locator('#msg-banner')).toBeHidden();
 
-  // Panel 1: Discover
+  // Panel 1: New this week
   await expect(popup.locator('#tab-discover')).toHaveClass(/active/, { timeout: 8000 });
   await expect(popup.locator('#discover-list')).toContainText('Ark Nova');
 
-  // Panel 2: Playlist
+  // Panel 2: For me (dedicated tab)
+  await popup.click('#bn-reco');
+  await expect(popup.locator('#tab-reco')).toHaveClass(/active/);
+  await expect(popup.locator('#reco-list')).toContainText('Terraforming Mars');
+
+  // Panel 3: To play
   await popup.click('#bn-playlist');
   await expect(popup.locator('#tab-playlist')).toHaveClass(/active/);
   await expect(popup.locator('#playlist-list')).toContainText('Ark Nova');
 
-  // Panel 3: Players
+  // Panel 4: Social
   await popup.click('#bn-dashboard');
   await expect(popup.locator('#tab-dashboard')).toHaveClass(/active/);
   await expect(popup.locator('#players-panel')).toBeVisible();
   await expect(popup.locator('#players-content')).toContainText('sophie');
 
-  // Panel 4: Import (pure Direction A, legacy .ext-strips hidden, 1-click BGA CTA visible)
+  // Panel 5: Import (pure Direction A, legacy .ext-strips hidden, 1-click BGA CTA visible)
   await popup.click('#bn-extract');
   await expect(popup.locator('#tab-extract')).toHaveClass(/active/);
   await expect(popup.locator('#import-panel')).toBeVisible();

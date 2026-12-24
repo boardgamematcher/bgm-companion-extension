@@ -102,6 +102,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     discoverPlaylist?.setOverlayView(null);
     switchTab('discover');
   });
+  document.getElementById('bn-reco')?.addEventListener('click', () => {
+    discoverPlaylist?.setOverlayView(null);
+    discoverPlaylist?.openRecommendationsTab?.();
+    switchTab('reco');
+  });
   document.getElementById('bn-playlist')?.addEventListener('click', () => {
     discoverPlaylist?.setOverlayView(null);
     switchTab('playlist');

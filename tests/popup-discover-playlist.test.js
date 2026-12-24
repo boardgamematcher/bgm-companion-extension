@@ -178,12 +178,47 @@ describe('Direction A Discover, Playlist, Settings & Account workflow (BGM-1578)
     expect(document.getElementById('account-languages-val').textContent).toBe('FR · EN');
     expect(document.getElementById('account-platforms-val').textContent).toBe('BGA');
 
-    // Toggle + Playlist on Wingspan
+    // Toggle To play bookmark on Wingspan
     const addBtn = document.querySelector('#discover-list .ed-btn-pl--add');
+    expect(addBtn.getAttribute('aria-pressed')).toBe('false');
     addBtn.click();
     await new Promise((r) => setTimeout(r, 20));
     expect(requests.some((r) => r.url.includes('/api/collections/g1/wanttoplay'))).toBe(true);
     expect(document.getElementById('playlist-list').textContent).toContain('Wingspan');
+    expect(document.querySelector('#discover-list .ed-btn-pl--added')?.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  test('loads recommendations into dedicated #reco-list tab when opened', async () => {
+    const { state, wf } = setup({
+      fetchImpl: async (url) => {
+        if (url.includes('/api/me/recommendations')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              ratings_count: 14,
+              items: [
+                {
+                  boardgame_id: 'g3',
+                  name: 'Terraforming Mars',
+                  slug: 'terraforming-mars',
+                  display_rating: 4.3,
+                  in_want_to_play: false,
+                  explanation_text: 'Because you rated Ark Nova 4.5★',
+                },
+              ],
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({ items: [] }) };
+      },
+    });
+    state.setUser({ id: 'u1', username: 'julien', display_name: 'Julien' });
+    wf.openRecommendationsTab();
+    await new Promise((r) => setTimeout(r, 20));
+
+    expect(document.getElementById('reco-list').textContent).toContain('Terraforming Mars');
+    expect(document.getElementById('reco-list').textContent).toContain('14');
   });
 
   test('in-popup Settings and Account views toggle cleanly and persist toggles', async () => {
