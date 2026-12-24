@@ -1326,34 +1326,34 @@
     "message": "Suivre le système"
   },
   "popupTabDiscover": {
-    "message": "Découvrir"
+    "message": "Nouveaux"
   },
   "popupTabPlaylist": {
-    "message": "Playlist"
+    "message": "À jouer"
   },
   "popupTabPlayers": {
-    "message": "Joueurs"
+    "message": "Social"
   },
   "popupTabImport": {
     "message": "Importer"
   },
   "popupDiscoverArrivals": {
-    "message": "Sorties 7j"
+    "message": "Sorties de la semaine"
   },
   "popupDiscoverForMe": {
     "message": "Pour moi"
   },
   "popupPlaylistSearchPlaceholder": {
-    "message": "Ajouter un jeu à ma playlist…"
+    "message": "Ajouter un jeu à À jouer…"
   },
   "popupFilterAll": {
     "message": "Tous"
   },
   "popupAddPlaylistShort": {
-    "message": "+ Playlist"
+    "message": "À jouer"
   },
   "popupInPlaylistShort": {
-    "message": "✓ Playlist"
+    "message": "À jouer"
   },
   "popupPlaylistMoveUp": {
     "message": "Monter"
@@ -1413,13 +1413,13 @@
     "message": "Plus de recommandations sur BGM ↗"
   },
   "popupPlaylistEmptyTitle": {
-    "message": "Votre playlist est vide"
+    "message": "Votre liste À jouer est vide"
   },
   "popupPlaylistEmptySub": {
-    "message": "Ajoutez des jeux depuis Découvrir ou la barre de recherche ci-dessus."
+    "message": "Ajoutez des jeux depuis Nouveaux, Pour moi ou la recherche ci-dessus."
   },
   "popupPlaylistExploreCta": {
-    "message": "Explorer Découvrir"
+    "message": "Voir les nouveautés"
   },
   "popupSearchNoResults": {
     "message": "Aucun jeu trouvé"
@@ -1506,7 +1506,7 @@
     "message": "Activité"
   },
   "popupPlayersSubAffinities": {
-    "message": "Affinités"
+    "message": "Matchs"
   },
   "popupPlayersSubMessages": {
     "message": "Messages"
@@ -1580,10 +1580,10 @@
     "message": "Compléter ↗"
   },
   "popupPlayersNoMatchesTitle": {
-    "message": "Pas encore d’affinités"
+    "message": "Pas encore de matchs"
   },
   "popupPlayersNoMatchesSub": {
-    "message": "Notez plus de jeux et ajoutez des titres à votre playlist pour trouver des joueurs compatibles."
+    "message": "Notez plus de jeux et ajoutez des titres à À jouer pour trouver des joueurs compatibles."
   },
   "popupPlayersBrowseMatches": {
     "message": "Trouver des joueurs sur BGM ↗"
@@ -1617,7 +1617,7 @@
     "message": "Aucun message non lu"
   },
   "popupPlayersNoMessagesSub": {
-    "message": "Ouvrez votre messagerie BGM ou invitez un joueur depuis Affinités."
+    "message": "Ouvrez votre messagerie BGM ou invitez un joueur depuis Matchs."
   },
   "popupPlayersOpenInbox": {
     "message": "Ouvrir la messagerie BGM ↗"
@@ -1795,5 +1795,8 @@
   },
   "popupTournamentSyncFailed": {
     "message": "Échec de la synchronisation des tournois"
+  },
+  "popupTabForMe": {
+    "message": "Pour moi"
   }
 }

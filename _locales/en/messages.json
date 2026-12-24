@@ -1543,34 +1543,34 @@
     "message": "Follow system"
   },
   "popupTabDiscover": {
-    "message": "Discover"
+    "message": "New"
   },
   "popupTabPlaylist": {
-    "message": "Playlist"
+    "message": "To play"
   },
   "popupTabPlayers": {
-    "message": "Players"
+    "message": "Social"
   },
   "popupTabImport": {
     "message": "Import"
   },
   "popupDiscoverArrivals": {
-    "message": "New (7d)"
+    "message": "New this week"
   },
   "popupDiscoverForMe": {
     "message": "For me"
   },
   "popupPlaylistSearchPlaceholder": {
-    "message": "Add a BGM game to my playlist…"
+    "message": "Add a game to To play…"
   },
   "popupFilterAll": {
     "message": "All"
   },
   "popupAddPlaylistShort": {
-    "message": "+ Playlist"
+    "message": "To play"
   },
   "popupInPlaylistShort": {
-    "message": "✓ Playlist"
+    "message": "To play"
   },
   "popupPlaylistMoveUp": {
     "message": "Move up"
@@ -1630,13 +1630,13 @@
     "message": "More recommendations on BGM ↗"
   },
   "popupPlaylistEmptyTitle": {
-    "message": "Your playlist is empty"
+    "message": "Your To play list is empty"
   },
   "popupPlaylistEmptySub": {
-    "message": "Add games you want to play from Discover or the search bar above."
+    "message": "Bookmark games from New, For me, or the search bar above."
   },
   "popupPlaylistExploreCta": {
-    "message": "Explore Discover"
+    "message": "See new releases"
   },
   "popupSearchNoResults": {
     "message": "No games found"
@@ -1723,7 +1723,7 @@
     "message": "Activity"
   },
   "popupPlayersSubAffinities": {
-    "message": "Affinities"
+    "message": "Matches"
   },
   "popupPlayersSubMessages": {
     "message": "Messages"
@@ -1800,7 +1800,7 @@
     "message": "No player matches yet"
   },
   "popupPlayersNoMatchesSub": {
-    "message": "Rate more games and add titles to your playlist to find compatible players."
+    "message": "Rate more games and bookmark titles to play to find compatible players."
   },
   "popupPlayersBrowseMatches": {
     "message": "Find players on BGM ↗"
@@ -1834,7 +1834,7 @@
     "message": "No unread messages"
   },
   "popupPlayersNoMessagesSub": {
-    "message": "Open your inbox on BGM or invite a player from Affinities."
+    "message": "Open your inbox on BGM or invite a player from Matches."
   },
   "popupPlayersOpenInbox": {
     "message": "Open BGM messages ↗"
@@ -2012,5 +2012,8 @@
   },
   "popupTournamentSyncFailed": {
     "message": "Tournament sync failed"
+  },
+  "popupTabForMe": {
+    "message": "For me"
   }
 }

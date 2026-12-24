@@ -444,8 +444,9 @@
       .join('');
 
     const plLabel = inPlaylist
-      ? tr('popupInPlaylist', [], '✓ In playlist')
-      : tr('popupAddToPlaylist', [], '+ My playlist');
+      ? tr('popupInPlaylistShort', [], 'To play')
+      : tr('popupAddPlaylistShort', [], 'To play');
+    const plIcon = `<svg width="12" height="12" viewBox="0 0 24 24" fill="${inPlaylist ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>`;
     const plCls = inPlaylist
       ? 'bgm-collection-pill bgm-strip-pl bgm-active'
       : 'bgm-collection-pill bgm-strip-pl';
@@ -467,7 +468,7 @@
           </div>
         </div>
         <div class="bgm-strip-actions">
-          <button type="button" class="${plCls}" data-type="wanttoplay">${escapeHtml(plLabel)}</button>
+          <button type="button" class="${plCls}" data-type="wanttoplay" aria-pressed="${inPlaylist}">${plIcon}<span>${escapeHtml(plLabel)}</span></button>
           <a class="bgm-overlay-open-link bgm-strip-link" href="${escapeAttr(gameUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(tr('cardViewOnBgm', [], 'View on BGM ↗'))}</a>
         </div>
       </div>
@@ -510,9 +511,18 @@
       if (plBtn) {
         const obs = new MutationObserver(() => {
           const active = plBtn.classList.contains('bgm-active');
-          plBtn.textContent = active
-            ? tr('popupInPlaylist', [], '✓ In playlist')
-            : tr('popupAddToPlaylist', [], '+ My playlist');
+          plBtn.setAttribute('aria-pressed', String(active));
+          const svg = plBtn.querySelector('svg');
+          if (svg) svg.setAttribute('fill', active ? 'currentColor' : 'none');
+          const labelSpan = plBtn.querySelector('span');
+          const nextLabel = active
+            ? tr('popupInPlaylistShort', [], 'To play')
+            : tr('popupAddPlaylistShort', [], 'To play');
+          if (labelSpan) {
+            labelSpan.textContent = nextLabel;
+          } else {
+            plBtn.textContent = nextLabel;
+          }
         });
         obs.observe(plBtn, { attributes: true, attributeFilter: ['class'] });
       }

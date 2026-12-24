@@ -14,15 +14,21 @@ a:hover {
   text-decoration: underline;
 }
 
+html,
+body {
+  width: 380px;
+  height: 600px;
+  min-height: 600px;
+  max-height: 600px;
+  overflow: hidden;
+}
+
 body {
   font-family: var(--bgm-font-body);
   font-size: 13px;
   color: var(--bgm-text-primary);
   background: var(--bgm-bg-base);
   color-scheme: dark;
-  width: 380px;
-  height: 600px;
-  overflow: hidden;
 }
 
 body.light {
@@ -1195,11 +1201,12 @@ a:focus-visible,
   color: var(--bgm-text-muted);
 }
 
-/* ── Bottom nav ── */
+/* ── Bottom nav (5 tabs) ── */
 .bottom-nav {
-  display: flex;
-  justify-content: space-around;
-  padding: 0 12px 6px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  flex-shrink: 0;
+  padding: 0 4px 6px;
   border-top: 1px solid var(--bgm-border);
   background: var(--bgm-bg-surface);
 }
@@ -1209,11 +1216,13 @@ a:focus-visible,
   flex-direction: column;
   align-items: center;
   gap: 3px;
+  min-width: 0;
   color: var(--bgm-text-muted);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.01em;
-  padding: 6px 10px 4px;
+  padding: 6px 2px 4px;
+  white-space: nowrap;
   border-radius: 0 0 var(--bgm-radius-sm) var(--bgm-radius-sm);
   border-top: 2px solid transparent;
   transition:
@@ -2604,25 +2613,55 @@ a:focus-visible,
   right: 0;
 }
 
-.ed-btn-pl {
-  padding: 4px 9px;
+.ed-pane-head {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--bgm-text-primary);
+  letter-spacing: 0.01em;
+}
+
+.ed-cta-btn {
+  padding: 5px 10px;
   border-radius: var(--bgm-radius-md);
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
-}
-
-.ed-btn-pl--add {
   background: var(--bgm-amber);
   color: var(--bgm-amber-on-btn);
   border: none;
 }
 
+.ed-btn-pl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: var(--bgm-radius-md);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.14s,
+    color 0.14s,
+    border-color 0.14s;
+}
+
+.ed-btn-pl--add {
+  background: transparent;
+  color: var(--bgm-amber);
+  border: 1px solid color-mix(in srgb, var(--bgm-amber) 55%, transparent);
+}
+
+.ed-btn-pl--add:hover {
+  background: color-mix(in srgb, var(--bgm-amber) 14%, transparent);
+}
+
 .ed-btn-pl--added {
-  background: var(--bgm-bg-elevated);
-  color: var(--bgm-green);
-  border: 1px solid var(--bgm-border-hover);
+  background: var(--bgm-amber);
+  color: var(--bgm-amber-on-btn);
+  border: 1px solid var(--bgm-amber);
 }
 
 .ed-right-actions {

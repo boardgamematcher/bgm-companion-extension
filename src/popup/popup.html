@@ -281,7 +281,7 @@
               <button
                 type="button"
                 id="account-rate-btn"
-                class="ed-btn-pl ed-btn-pl--add"
+                class="ed-cta-btn"
                 data-i18n="popupRateMoreGamesCta"
               >
                 Rate games ↗
@@ -333,33 +333,25 @@
 
         <!-- ── Tab panes ── -->
         <div id="tab-panes">
-          <!-- ══ DISCOVER TAB (Panel 1, Direction A) ══ -->
+          <!-- ══ NEW THIS WEEK TAB (Panel 1) ══ -->
           <div id="tab-discover" class="tab-pane active">
             <div class="ed-subbar">
-              <div class="ed-seg ed-seg--full">
-                <button
-                  type="button"
-                  id="discover-mode-arrivals"
-                  class="ed-seg-btn active"
-                  data-i18n="popupDiscoverArrivals"
-                >
-                  New (7d)
-                </button>
-                <button
-                  type="button"
-                  id="discover-mode-reco"
-                  class="ed-seg-btn"
-                  data-i18n="popupDiscoverForMe"
-                >
-                  For me
-                </button>
-              </div>
+              <div class="ed-pane-head" data-i18n="popupDiscoverArrivals">New this week</div>
               <div id="discover-filters" class="f-tabs"></div>
             </div>
             <div id="discover-list" class="ed-list"></div>
           </div>
 
-          <!-- ══ PLAYLIST TAB (Panel 2, Direction A) ══ -->
+          <!-- ══ FOR ME TAB (Panel 2) ══ -->
+          <div id="tab-reco" class="tab-pane">
+            <div class="ed-subbar">
+              <div class="ed-pane-head" data-i18n="popupDiscoverForMe">For me</div>
+              <div id="reco-filters" class="f-tabs"></div>
+            </div>
+            <div id="reco-list" class="ed-list"></div>
+          </div>
+
+          <!-- ══ TO PLAY TAB (Panel 3) ══ -->
           <div id="tab-playlist" class="tab-pane">
             <div class="ed-subbar">
               <div class="ed-search-wrap">
@@ -1510,9 +1502,29 @@
         <!-- #tab-panes -->
       </main>
 
-      <!-- ── Bottom nav (4 Direction A pillar tabs) ── -->
+      <!-- ── Bottom nav (5 pillar tabs) ── -->
       <nav id="bottom-nav" class="bottom-nav">
         <button class="bn-item active" id="bn-discover">
+          <span class="bn-icon">
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"
+              />
+            </svg>
+          </span>
+          <span data-i18n="popupTabDiscover">New</span>
+        </button>
+        <button class="bn-item" id="bn-reco">
           <span class="bn-icon">
             <svg
               width="17"
@@ -1530,7 +1542,7 @@
               />
             </svg>
           </span>
-          <span data-i18n="popupTabDiscover">Discover</span>
+          <span data-i18n="popupTabForMe">For me</span>
         </button>
         <button class="bn-item" id="bn-playlist">
           <span class="bn-icon">
@@ -1545,15 +1557,13 @@
               stroke-linejoin="round"
               aria-hidden="true"
             >
-              <line x1="8" y1="6" x2="21" y2="6" />
-              <line x1="8" y1="12" x2="21" y2="12" />
-              <line x1="8" y1="18" x2="21" y2="18" />
-              <line x1="3" y1="6" x2="3.01" y2="6" />
-              <line x1="3" y1="12" x2="3.01" y2="12" />
-              <line x1="3" y1="18" x2="3.01" y2="18" />
+              <path d="m3 7 2 2 4-4" />
+              <path d="m3 17 2 2 4-4" />
+              <line x1="13" y1="7" x2="21" y2="7" />
+              <line x1="13" y1="17" x2="21" y2="17" />
             </svg>
           </span>
-          <span data-i18n="popupTabPlaylist">Playlist</span>
+          <span data-i18n="popupTabPlaylist">To play</span>
         </button>
         <button class="bn-item" id="bn-dashboard">
           <span class="bn-icon">
@@ -1574,7 +1584,7 @@
               <path d="M16 3.13a4 4 0 0 1 0 7.75" />
             </svg>
           </span>
-          <span data-i18n="popupTabPlayers">Players</span>
+          <span data-i18n="popupTabPlayers">Social</span>
         </button>
         <button class="bn-item" id="bn-extract">
           <span class="bn-icon">
@@ -1589,9 +1599,9 @@
               stroke-linejoin="round"
               aria-hidden="true"
             >
-              <polyline points="23 4 23 10 17 10" />
-              <polyline points="1 20 1 14 7 14" />
-              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+              <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
+              <path d="M12 12v9" />
+              <path d="m8 17 4 4 4-4" />
             </svg>
           </span>
           <span data-i18n="popupTabImport">Import</span>
