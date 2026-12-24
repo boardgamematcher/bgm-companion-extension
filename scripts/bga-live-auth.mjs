@@ -21,11 +21,25 @@ import {
   getBgaLiveConfig,
   getExtensionId,
   hasBgaSessionCookies,
+  hasBggSessionCookies,
+  hasYucataSessionCookies,
   launchDistChromeWithProfile,
 } from '../tests-e2e/helpers/bga-live.js';
 
 const POLL_INTERVAL_MS = 2000;
 const AUTH_TIMEOUT_MS = 10 * 60 * 1000;
+
+function parseRequestedPlatforms(argv) {
+  if (argv.includes('--all')) return ['bga', 'bgg', 'yucata'];
+  const flag = argv.find((a) => a.startsWith('--platforms='));
+  if (!flag) return ['bga'];
+  const list = flag
+    .slice('--platforms='.length)
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter((p) => ['bga', 'bgg', 'yucata'].includes(p));
+  return list.length > 0 ? list : ['bga'];
+}
 
 async function trySubmitBgmLogin(page, { email, password }) {
   if (!email) return;
@@ -93,18 +107,18 @@ async function checkBgmAuthenticated(context, bgmBaseUrl) {
 }
 
 async function main() {
+  const platforms = parseRequestedPlatforms(process.argv.slice(2));
   const config = getBgaLiveConfig(REPO_ROOT);
   const distChromeDir = stageUnpackedChrome(config.distChromeDir);
   await fs.mkdir(path.dirname(config.profileDir), { recursive: true });
 
-  console.log('=== BGM + BGA Live E2E Session Initializer ===');
+  console.log('=== BGM + Play Platforms Live E2E Session Initializer ===');
   console.log(`Extension: ${path.relative(REPO_ROOT, distChromeDir)}`);
   console.log(`Profile:   ${path.relative(REPO_ROOT, config.profileDir)}`);
   console.log(`BGM URL:   ${config.bgmBaseUrl}`);
+  console.log(`Platforms: ${platforms.join(', ')}`);
   console.log('');
-  console.log('Sign in to BOTH tabs in the opened Chromium window:');
-  console.log(`  1. BoardGameMatcher test account (${config.bgmBaseUrl}/auth/login)`);
-  console.log('  2. Board Game Arena test account (https://en.boardgamearena.com/account)');
+  console.log('Sign in to each requested tab in the opened Chromium window.');
   console.log('Complete any CAPTCHA / Turnstile / 2FA if prompted. Waiting up to 10 minutes...');
   console.log('');
 
@@ -127,61 +141,100 @@ async function main() {
       console.log(`[auth] BGM already authenticated as ${alreadyBgm.username}.`);
     }
 
-    const alreadyBga = await hasBgaSessionCookies(context);
-    if (!alreadyBga.authenticated) {
-      const bgaPage = await context.newPage();
-      await bgaPage.goto('https://en.boardgamearena.com/account', { waitUntil: 'networkidle' });
-      await trySubmitBgaLogin(bgaPage, {
-        email: process.env.BGA_EMAIL || process.env.BGA_USERNAME || process.env.BGA_TEST_EMAIL || '',
-        password: process.env.BGA_PASSWORD || process.env.BGA_TEST_PASSWORD || '',
-      });
-    } else {
-      console.log(`[auth] BGA already authenticated (player ${alreadyBga.playerId}).`);
+    if (platforms.includes('bga')) {
+      const alreadyBga = await hasBgaSessionCookies(context);
+      if (!alreadyBga.authenticated) {
+        const bgaPage = await context.newPage();
+        await bgaPage.goto('https://en.boardgamearena.com/account', { waitUntil: 'networkidle' });
+        await trySubmitBgaLogin(bgaPage, {
+          email: process.env.BGA_EMAIL || process.env.BGA_USERNAME || process.env.BGA_TEST_EMAIL || '',
+          password: process.env.BGA_PASSWORD || process.env.BGA_TEST_PASSWORD || '',
+        });
+      } else {
+        console.log('[auth] BGA already authenticated.');
+      }
+    }
+
+    if (platforms.includes('bgg')) {
+      const alreadyBgg = await hasBggSessionCookies(context);
+      if (!alreadyBgg.authenticated) {
+        const bggPage = await context.newPage();
+        await bggPage.goto('https://boardgamegeek.com/login', { waitUntil: 'domcontentloaded' });
+      } else {
+        console.log(`[auth] BGG already authenticated as ${alreadyBgg.username}.`);
+      }
+    }
+
+    if (platforms.includes('yucata')) {
+      const alreadyYucata = await hasYucataSessionCookies(context);
+      if (!alreadyYucata.authenticated) {
+        const yucataPage = await context.newPage();
+        await yucataPage.goto('https://www.yucata.de/en', { waitUntil: 'domcontentloaded' });
+      } else {
+        console.log('[auth] Yucata already authenticated.');
+      }
     }
 
     const deadline = Date.now() + AUTH_TIMEOUT_MS;
     let bgmUser = null;
     let bgaState = { authenticated: false, playerId: null };
+    let bggState = { authenticated: false, username: null };
+    let yucataState = { authenticated: false };
     let ticks = 0;
 
     while (Date.now() < deadline) {
       bgmUser = await checkBgmAuthenticated(context, config.bgmBaseUrl);
-      bgaState = await hasBgaSessionCookies(context);
+      bgaState = platforms.includes('bga')
+        ? await hasBgaSessionCookies(context)
+        : { authenticated: true, playerId: null };
+      bggState = platforms.includes('bgg')
+        ? await hasBggSessionCookies(context)
+        : { authenticated: true, username: null };
+      yucataState = platforms.includes('yucata')
+        ? await hasYucataSessionCookies(context)
+        : { authenticated: true };
 
-      if (bgmUser && bgaState.authenticated) {
+      if (bgmUser && bgaState.authenticated && bggState.authenticated && yucataState.authenticated) {
         break;
       }
 
       ticks++;
       if (ticks % 10 === 0) {
-        console.log(
-          `[waiting] BGM=${bgmUser ? `ok (${bgmUser.username})` : 'pending'} | BGA=${
-            bgaState.authenticated ? `ok (player ${bgaState.playerId})` : 'pending'
-          }`
-        );
+        const parts = [`BGM=${bgmUser ? `ok (${bgmUser.username})` : 'pending'}`];
+        if (platforms.includes('bga')) parts.push(`BGA=${bgaState.authenticated ? 'ok' : 'pending'}`);
+        if (platforms.includes('bgg')) {
+          parts.push(`BGG=${bggState.authenticated ? `ok (${bggState.username})` : 'pending'}`);
+        }
+        if (platforms.includes('yucata')) {
+          parts.push(`Yucata=${yucataState.authenticated ? 'ok' : 'pending'}`);
+        }
+        console.log(`[waiting] ${parts.join(' | ')}`);
       }
       await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
     }
 
-    if (!bgmUser || !bgaState.authenticated) {
+    if (!bgmUser || !bgaState.authenticated || !bggState.authenticated || !yucataState.authenticated) {
       throw new Error(
-        `Timed out waiting for login (BGM=${Boolean(bgmUser)}, BGA=${bgaState.authenticated}).`
+        `Timed out waiting for login (BGM=${Boolean(bgmUser)}, BGA=${bgaState.authenticated}, BGG=${bggState.authenticated}, Yucata=${yucataState.authenticated}).`
       );
     }
 
     const meta = {
+      ...(config.meta || {}),
       bgmBaseUrl: config.bgmBaseUrl,
       bgmUsername: bgmUser.username,
-      bgaPlayerId: bgaState.playerId,
+      ...(bgaState.playerId ? { bgaPlayerId: bgaState.playerId } : {}),
+      ...(bggState.username ? { bggUsername: bggState.username } : {}),
+      platforms,
       initializedAt: new Date().toISOString(),
     };
     await fs.mkdir(path.dirname(config.metaPath), { recursive: true });
     await fs.writeFile(config.metaPath, `${JSON.stringify(meta, null, 2)}\n`, 'utf-8');
 
     console.log('');
-    console.log(`Authenticated! BGM user: ${bgmUser.username} | BGA player ID: ${bgaState.playerId}`);
+    console.log(`Authenticated! BGM user: ${bgmUser.username} | Platforms: ${platforms.join(', ')}`);
     console.log(`Saved metadata: ${path.relative(REPO_ROOT, config.metaPath)}`);
-    console.log('Next step: npm run test:e2e:bga-live');
+    console.log('Next step: npm run test:e2e:live');
   } finally {
     await context.close();
   }

@@ -234,13 +234,44 @@ export async function hasBgaSessionCookies(context) {
   };
 }
 
-export async function waitForBgaImportJob(worker, { minUpdatedAt = 0, timeoutMs = 45_000 } = {}) {
+export async function hasBggSessionCookies(context) {
+  const cookies = await context.cookies([
+    'https://boardgamegeek.com',
+    'https://www.boardgamegeek.com',
+  ]);
+  const usernameCookie = cookies.find((c) => /^bggusername$/i.test(c.name) && c.value);
+  const sessionCookie = cookies.find(
+    (c) => /^(?:SessionID|bggpassword)$/i.test(c.name) && (c.value || '').length > 4
+  );
+  return {
+    authenticated: Boolean(usernameCookie && sessionCookie),
+    username: usernameCookie ? decodeURIComponent(usernameCookie.value) : null,
+  };
+}
+
+export async function hasYucataSessionCookies(context) {
+  const cookies = await context.cookies(['https://www.yucata.de', 'https://yucata.de']);
+  const authCookie = cookies.find(
+    (c) => /^(?:\.ASPXAUTH|YucataAuth|ASP\.NET_SessionId)$/i.test(c.name) && (c.value || '').length > 8
+  );
+  const hasAspxAuth = cookies.some((c) => c.name === '.ASPXAUTH' && (c.value || '').length > 8);
+  return {
+    authenticated: hasAspxAuth,
+    hasAnySession: Boolean(authCookie),
+  };
+}
+
+export async function waitForImportJob(
+  worker,
+  platformId,
+  { minUpdatedAt = 0, timeoutMs = 45_000 } = {}
+) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    const job = await worker.evaluate(async () => {
+    const job = await worker.evaluate(async (pid) => {
       const data = await chrome.storage.local.get('bgmImportJobs');
-      return data?.bgmImportJobs?.bga || null;
-    });
+      return data?.bgmImportJobs?.[pid] || null;
+    }, platformId);
     if (
       job &&
       (job.updatedAt || 0) >= minUpdatedAt &&
@@ -250,5 +281,11 @@ export async function waitForBgaImportJob(worker, { minUpdatedAt = 0, timeoutMs 
     }
     await new Promise((r) => setTimeout(r, 300));
   }
-  throw new Error(`Timed out after ${timeoutMs}ms waiting for BGA background import to finish.`);
+  throw new Error(
+    `Timed out after ${timeoutMs}ms waiting for ${platformId.toUpperCase()} background import to finish.`
+  );
+}
+
+export async function waitForBgaImportJob(worker, opts = {}) {
+  return waitForImportJob(worker, 'bga', opts);
 }
