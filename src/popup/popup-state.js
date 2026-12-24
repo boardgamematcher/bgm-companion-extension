@@ -408,6 +408,13 @@
     }
   }
 
+  function resolveInitialPopupTab(snapshot = {}) {
+    if (snapshot?.siteContext === 'bga') {
+      return 'extract';
+    }
+    return snapshot?.user ? 'discover' : 'dashboard';
+  }
+
   const BgmPopupHelpers = {
     translateMessage,
     storageGet,
@@ -421,6 +428,7 @@
   root.createPopupState = createPopupState;
   root.classifyTabUrl = classifyTabUrl;
   root.detectSiteContext = detectSiteContext;
+  root.resolveInitialPopupTab = resolveInitialPopupTab;
   root.BgmPopupHelpers = BgmPopupHelpers;
 
   if (typeof module !== 'undefined' && module.exports) {
@@ -431,6 +439,7 @@
       createPopupState,
       classifyTabUrl,
       detectSiteContext,
+      resolveInitialPopupTab,
       BgmPopupHelpers,
     };
   }

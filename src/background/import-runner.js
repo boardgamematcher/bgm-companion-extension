@@ -154,6 +154,13 @@
         };
         const timer = setTimeout(finish, tabLoadTimeoutMs);
         tabsApi.onUpdated.addListener(listener);
+        if (typeof tabsApi.get === 'function') {
+          Promise.resolve(tabsApi.get(tabId))
+            .then((tab) => {
+              if (tab?.status === 'complete') finish();
+            })
+            .catch(() => {});
+        }
       });
     }
 
@@ -162,6 +169,9 @@
         const tabs = await tabsApi.query({});
         const match = (tabs || []).find((t) => hostMatches(t.url, cfg.hosts));
         if (match && match.id != null) {
+          if (match.status === 'loading') {
+            await waitForTabComplete(match.id);
+          }
           return { tabId: match.id, created: false };
         }
       }
@@ -181,6 +191,7 @@
           errorCode: 'UNKNOWN_PLATFORM',
           errorMessage: `Unknown platform: ${platformId}`,
           needsLogin: false,
+          needsBgmLogin: false,
         });
       }
 
@@ -204,16 +215,19 @@
           mode: 'plays',
         });
 
-        if (!res || res.success === false || res.error || res.code) {
-          const code = res?.code || 'IMPORT_FAILED';
+        if (!res || res.success === false || res.error || res.code || res.errorCode) {
+          const code = res?.errorCode || res?.code || 'IMPORT_FAILED';
+          const needsBgmLogin = code === 'BGM_AUTH_REQUIRED';
           const needsLogin =
-            cfg.authErrorCodes.includes(code) ||
-            /login|session|sign\s*in|auth/i.test(String(res?.error || code));
+            !needsBgmLogin &&
+            (cfg.authErrorCodes.includes(code) ||
+              /login|session|sign\s*in|auth/i.test(String(res?.error || code)));
           return await patchJob(platformId, {
             status: 'error',
             errorCode: code,
             errorMessage: res?.error || code,
             needsLogin,
+            needsBgmLogin,
           });
         }
 
@@ -234,6 +248,7 @@
           errorCode: null,
           errorMessage: null,
           needsLogin: false,
+          needsBgmLogin: false,
         });
       } catch (err) {
         return await patchJob(platformId, {
@@ -241,6 +256,7 @@
           errorCode: 'IMPORT_FAILED',
           errorMessage: err?.message || 'Import failed',
           needsLogin: false,
+          needsBgmLogin: false,
         });
       } finally {
         if (created && tabId != null && tabsApi && typeof tabsApi.remove === 'function') {
@@ -268,6 +284,7 @@
         errorCode: null,
         errorMessage: null,
         needsLogin: false,
+        needsBgmLogin: false,
       });
 
       const jobPromise = executePlatformJob(platformId).finally(() => {

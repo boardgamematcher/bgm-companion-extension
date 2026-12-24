@@ -93,6 +93,14 @@
       }
     }
 
+    function resolveBgmLoginUrl(platformId = 'bga') {
+      const utmContent = `import-${platformId}`;
+      if (bgmClient && typeof bgmClient.bgmUrl === 'function') {
+        return bgmClient.bgmUrl('/auth/login', utmContent);
+      }
+      return `https://boardgamematcher.com/auth/login?utm_source=extension&utm_medium=companion&utm_content=${encodeURIComponent(utmContent)}`;
+    }
+
     function sendRuntimeMessage(payload) {
       return new Promise((resolve) => {
         if (!runtimeApi || typeof runtimeApi.sendMessage !== 'function') {
@@ -189,6 +197,9 @@
         return t('popupImportRunning', [], 'Syncing in background…');
       }
       if (job.status === 'error') {
+        if (job.needsBgmLogin) {
+          return t('popupImportBgmSessionExpired', [], 'BoardGameMatcher session expired');
+        }
         if (job.needsLogin) {
           return t(
             'popupImportSessionExpired',
@@ -209,6 +220,148 @@
       return t('popupImportDoneEmpty', [], 'Synced · no new plays');
     }
 
+    function statusClassFor(job) {
+      if (job.status === 'error') return 'imp-status imp-status--error';
+      if (job.status === 'done') return 'imp-status imp-status--done';
+      return 'imp-status';
+    }
+
+    function renderErrorActions(platform, job) {
+      if (job.status !== 'error') return null;
+      let actionCfg = null;
+      if (job.needsBgmLogin) {
+        actionCfg = {
+          datasetKey: 'openBgmLogin',
+          label: t('popupImportSignInBgmCta', [], 'Sign in to BGM ↗'),
+          url: resolveBgmLoginUrl(platform.id),
+        };
+      } else if (job.needsLogin) {
+        actionCfg = {
+          datasetKey: 'openLogin',
+          label: t('popupImportOpenPlatform', [platform.shortName], `Open ${platform.shortName} ↗`),
+          url: platform.loginUrl,
+        };
+      }
+      if (!actionCfg) return null;
+
+      const errActions = doc.createElement('div');
+      errActions.className = 'imp-err-actions';
+      const btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ed-text-action pl-inline-btn';
+      btn.dataset[actionCfg.datasetKey] = platform.id;
+      btn.textContent = actionCfg.label;
+      btn.addEventListener('click', () => openUrl(actionCfg.url));
+      errActions.appendChild(btn);
+      return errActions;
+    }
+
+    function renderProgressBar(job) {
+      const track = doc.createElement('div');
+      track.className = 'imp-bar-track';
+      const fill = doc.createElement('div');
+      fill.className = 'imp-bar-fill';
+      const pct =
+        job.total > 0
+          ? Math.min(100, Math.max(12, Math.round((job.current / job.total) * 100)))
+          : 35;
+      fill.style.width = `${pct}%`;
+      track.appendChild(fill);
+      return track;
+    }
+
+    function appendJobDetails(container, platform, job) {
+      if (job.status === 'running') {
+        container.appendChild(renderProgressBar(job));
+      }
+      const errActions = renderErrorActions(platform, job);
+      if (errActions) {
+        container.appendChild(errActions);
+      }
+    }
+
+    function renderBgaHeroCard(platform) {
+      const job = jobs[platform.id] || { status: 'idle' };
+      const card = doc.createElement('div');
+      card.className = `imp-bga-hero imp-bga-hero--${job.status || 'idle'}`;
+      card.dataset.importPlatform = platform.id;
+
+      const nameEl = doc.createElement('div');
+      nameEl.className = 'imp-name';
+      nameEl.textContent = platform.name;
+      card.appendChild(nameEl);
+
+      const statusEl = doc.createElement('div');
+      statusEl.className = statusClassFor(job);
+      statusEl.textContent =
+        !job.status || job.status === 'idle'
+          ? t(
+              'popupImportBgaHeroSub',
+              [],
+              'Reuses your open BGA tab or opens BGA in the background'
+            )
+          : formatStatusLine(platform, job);
+      card.appendChild(statusEl);
+
+      const cta = doc.createElement('button');
+      cta.type = 'button';
+      cta.id = 'import-bga-hero-btn';
+      cta.className = 'ed-btn-pl ed-btn-pl--add imp-bga-hero-btn';
+      cta.dataset.importAction = platform.id;
+      cta.disabled = job.status === 'running';
+      cta.textContent =
+        job.status === 'running'
+          ? t('popupImportRunningShort', [], 'Syncing…')
+          : job.status === 'error'
+            ? t('popupImportBgaRetryCta', [], 'Retry BGA import')
+            : t('popupImportBgaHeroCta', [], 'Import my BGA plays');
+      cta.addEventListener('click', () => triggerImport(platform.id));
+      card.appendChild(cta);
+
+      appendJobDetails(card, platform, job);
+
+      return card;
+    }
+
+    function renderSignedOutGuidance(container) {
+      const card = doc.createElement('div');
+      card.id = 'import-signedout-card';
+      card.className = 'imp-signedout-card';
+
+      const title = doc.createElement('div');
+      title.className = 'imp-signedout-title';
+      title.textContent = t('popupImportSignedOutTitle', [], '1-click BGA play import');
+      card.appendChild(title);
+
+      const body = doc.createElement('p');
+      body.className = 'imp-signedout-body';
+      body.textContent = t(
+        'popupImportSignedOutBody',
+        [],
+        'Sign in to BoardGameMatcher first so Companion can save your BGA plays to your diary.'
+      );
+      card.appendChild(body);
+
+      const btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.id = 'import-signedout-bgm-btn';
+      btn.className = 'ed-btn-pl ed-btn-pl--add imp-bga-hero-btn';
+      btn.textContent = t('popupLoginButton', [], 'Sign in to BoardGameMatcher');
+      btn.addEventListener('click', () => openUrl(resolveBgmLoginUrl('bga')));
+      card.appendChild(btn);
+
+      const hint = doc.createElement('div');
+      hint.className = 'imp-signedout-hint';
+      hint.textContent = t(
+        'popupImportSignedOutHint',
+        [],
+        'Then click “Import my BGA plays” — BGA opens automatically.'
+      );
+      card.appendChild(hint);
+
+      container.appendChild(card);
+    }
+
     function renderPlatformRow(platform) {
       const job = jobs[platform.id] || { status: 'idle' };
       const row = doc.createElement('div');
@@ -227,12 +380,7 @@
       info.appendChild(nameEl);
 
       const statusEl = doc.createElement('div');
-      statusEl.className =
-        job.status === 'error'
-          ? 'imp-status imp-status--error'
-          : job.status === 'done'
-            ? 'imp-status imp-status--done'
-            : 'imp-status';
+      statusEl.className = statusClassFor(job);
       statusEl.textContent = formatStatusLine(platform, job);
       info.appendChild(statusEl);
 
@@ -253,37 +401,7 @@
       main.appendChild(cta);
 
       row.appendChild(main);
-
-      if (job.status === 'running') {
-        const track = doc.createElement('div');
-        track.className = 'imp-bar-track';
-        const fill = doc.createElement('div');
-        fill.className = 'imp-bar-fill';
-        const pct =
-          job.total > 0
-            ? Math.min(100, Math.max(12, Math.round((job.current / job.total) * 100)))
-            : 35;
-        fill.style.width = `${pct}%`;
-        track.appendChild(fill);
-        row.appendChild(track);
-      }
-
-      if (job.status === 'error' && job.needsLogin) {
-        const errActions = doc.createElement('div');
-        errActions.className = 'imp-err-actions';
-        const openBtn = doc.createElement('button');
-        openBtn.type = 'button';
-        openBtn.className = 'ed-text-action pl-inline-btn';
-        openBtn.dataset.openLogin = platform.id;
-        openBtn.textContent = t(
-          'popupImportOpenPlatform',
-          [platform.shortName],
-          `Open ${platform.shortName} ↗`
-        );
-        openBtn.addEventListener('click', () => openUrl(platform.loginUrl));
-        errActions.appendChild(openBtn);
-        row.appendChild(errActions);
-      }
+      appendJobDetails(row, platform, job);
 
       return row;
     }
@@ -361,10 +479,13 @@
       if (!rootEl) return;
 
       const user = state?.getUser?.();
-      rootEl.style.display = user ? '' : 'none';
-      if (!user) return;
-
+      rootEl.style.display = '';
       rootEl.textContent = '';
+
+      if (!user) {
+        renderSignedOutGuidance(rootEl);
+        return;
+      }
 
       // 1. Reassuring collapsible notice (zero emojis)
       const noticeWrap = doc.createElement('div');
@@ -402,15 +523,23 @@
       }
       rootEl.appendChild(noticeWrap);
 
-      // 2. Primary platforms
+      // 2. Dedicated 1-click BGA import card (BGM-1551)
+      const bgaPlatform = PRIMARY_PLATFORMS.find((p) => p.id === 'bga');
+      if (bgaPlatform) {
+        rootEl.appendChild(renderBgaHeroCard(bgaPlatform));
+      }
+
+      // 3. Other primary platforms
       const secHdr = doc.createElement('div');
       secHdr.className = 'ed-sec-head';
       secHdr.textContent = t('popupImportPlatformsLabel', [], 'Play platforms');
       rootEl.appendChild(secHdr);
 
-      PRIMARY_PLATFORMS.forEach((p) => rootEl.appendChild(renderPlatformRow(p)));
+      PRIMARY_PLATFORMS.filter((p) => p.id !== 'bga').forEach((p) =>
+        rootEl.appendChild(renderPlatformRow(p))
+      );
 
-      // 3. Secondary platforms collapsible
+      // 4. Secondary platforms collapsible
       const moreToggle = doc.createElement('button');
       moreToggle.type = 'button';
       moreToggle.id = 'import-more-platforms-toggle';
@@ -428,7 +557,7 @@
         SECONDARY_PLATFORMS.forEach((p) => rootEl.appendChild(renderPlatformRow(p)));
       }
 
-      // 4. Primary full-width Sync All amber CTA
+      // 5. Primary full-width Sync All amber CTA
       const syncAllWrap = doc.createElement('div');
       syncAllWrap.className = 'imp-sync-all-wrap';
       const syncAllBtn = doc.createElement('button');
@@ -444,10 +573,10 @@
       syncAllWrap.appendChild(syncAllBtn);
       rootEl.appendChild(syncAllWrap);
 
-      // 5. Post-import 5-star quick-rate strip
+      // 6. Post-import 5-star quick-rate strip
       renderPostImportRatingStrip(rootEl);
 
-      // 6. Strict separation footer: My BGM plays diary
+      // 7. Strict separation footer: My BGM plays diary
       if (user.username && bgmClient) {
         const diaryLink = doc.createElement('a');
         diaryLink.id = 'import-bgm-diary-link';

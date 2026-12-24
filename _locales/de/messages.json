@@ -1743,6 +1743,30 @@
   "popupImportMyBgmPlays": {
     "message": "Meine Partien auf BoardGameMatcher ansehen ↗"
   },
+  "popupImportBgmSessionExpired": {
+    "message": "BoardGameMatcher-Sitzung abgelaufen"
+  },
+  "popupImportSignInBgmCta": {
+    "message": "Bei BGM anmelden ↗"
+  },
+  "popupImportBgaHeroSub": {
+    "message": "Nutzt deinen offenen BGA-Tab oder öffnet BGA im Hintergrund"
+  },
+  "popupImportBgaHeroCta": {
+    "message": "Meine BGA-Partien importieren"
+  },
+  "popupImportBgaRetryCta": {
+    "message": "BGA-Import wiederholen"
+  },
+  "popupImportSignedOutTitle": {
+    "message": "1-Klick-BGA-Partienimport"
+  },
+  "popupImportSignedOutBody": {
+    "message": "Melde dich zuerst bei BoardGameMatcher an, damit Companion deine BGA-Partien speichern kann."
+  },
+  "popupImportSignedOutHint": {
+    "message": "Klicke danach auf „Meine BGA-Partien importieren“ — BGA öffnet sich automatisch."
+  },
   "overlayHintPlayers": {
     "message": "BGM-Spieler für dieses Spiel finden"
   },

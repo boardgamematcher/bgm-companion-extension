@@ -10,6 +10,7 @@ const {
   createPopupState,
   classifyTabUrl,
   detectSiteContext,
+  resolveInitialPopupTab,
 } = require('../src/popup/popup-state.js');
 const { createDashboardMoreWorkflow } = require('../src/popup/dashboard-more.js');
 
@@ -194,6 +195,14 @@ describe('popup-state & detectSiteContext (src/popup/popup-state.js)', () => {
       matchedPattern: { name: 'Knapix' },
       bggGameAutoSelect: false,
     });
+  });
+
+  test('resolveInitialPopupTab opens Import on BGA tabs and preserves Discover/Dashboard defaults elsewhere (BGM-1551)', () => {
+    expect(resolveInitialPopupTab({ siteContext: 'bga', user: { id: 1 } })).toBe('extract');
+    expect(resolveInitialPopupTab({ siteContext: 'bga', user: null })).toBe('extract');
+    expect(resolveInitialPopupTab({ siteContext: 'neutral', user: { id: 1 } })).toBe('discover');
+    expect(resolveInitialPopupTab({ siteContext: 'neutral', user: null })).toBe('dashboard');
+    expect(resolveInitialPopupTab({ siteContext: 'shop', user: { id: 1 } })).toBe('discover');
   });
 });
 

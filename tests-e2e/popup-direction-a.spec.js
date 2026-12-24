@@ -77,10 +77,11 @@ test('Direction A popup navigates across all 4 pillar tabs + Settings & Account 
   await expect(popup.locator('#players-panel')).toBeVisible();
   await expect(popup.locator('#players-content')).toContainText('sophie');
 
-  // Panel 4: Import (pure Direction A, legacy .ext-strips hidden)
+  // Panel 4: Import (pure Direction A, legacy .ext-strips hidden, 1-click BGA CTA visible)
   await popup.click('#bn-extract');
   await expect(popup.locator('#tab-extract')).toHaveClass(/active/);
   await expect(popup.locator('#import-panel')).toBeVisible();
+  await expect(popup.locator('#import-bga-hero-btn')).toBeVisible();
   await expect(popup.locator('.ext-strips')).toBeHidden();
 
   // Panel 5: Settings & Panel 6: Account
@@ -94,4 +95,21 @@ test('Direction A popup navigates across all 4 pillar tabs + Settings & Account 
   await expect(popup.locator('#account-display-name')).toHaveText('Julien');
   await popup.click('#account-back-btn');
   await expect(popup.locator('#view-account')).toBeHidden();
+});
+
+test('Direction A signed-out Import tab shows BGA 1-click sign-in guidance without duplicate legacy card', async ({
+  context,
+  extensionId,
+}) => {
+  await mockJson(context, 'https://boardgamematcher.com/api/me', {}, 401);
+
+  const popup = await context.newPage();
+  await popup.setViewportSize({ width: 380, height: 600 });
+  await popup.goto(`chrome-extension://${extensionId}/src/popup/popup.html`);
+
+  await popup.click('#bn-extract');
+  await expect(popup.locator('#tab-extract')).toHaveClass(/active/);
+  await expect(popup.locator('#import-signedout-card')).toBeVisible();
+  await expect(popup.locator('#import-signedout-bgm-btn')).toBeVisible();
+  await expect(popup.locator('#extract-signin-card')).toBeHidden();
 });
