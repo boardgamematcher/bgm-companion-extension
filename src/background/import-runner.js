@@ -81,14 +81,14 @@
     const out = [];
     for (const item of raw) {
       const id = item?.boardgame_id ?? item?.id ?? item?.bgg_id;
-      const name = item?.gameName || item?.name || '';
+      const name = item?.gameName || item?.boardgame_name || item?.name || '';
       if (!name || seen.has(name.toLowerCase())) continue;
       seen.add(name.toLowerCase());
       out.push({
         id: id || null,
         name,
-        slug: item?.slug || '',
-        image: item?.image || item?.image_url || '',
+        slug: item?.boardgame_slug || item?.slug || '',
+        image: item?.boardgame_image || item?.image || item?.image_url || '',
         user_rating: item?.user_rating ?? null,
       });
       if (out.length >= 5) break;
@@ -231,10 +231,15 @@
           });
         }
 
-        const imported = Number(res.imported ?? res.posted?.length ?? 0);
-        const duplicates = Number(res.duplicates ?? 0);
-        const skipped = Number(res.skipped ?? 0);
-        const importedGames = extractImportedGames(res);
+        const payload = res.data && typeof res.data === 'object' ? res.data : res;
+        const imported = Number(
+          payload.imported ?? (Array.isArray(payload.posted) ? payload.posted.length : 0)
+        );
+        const duplicates = Number(payload.duplicates ?? 0);
+        const skipped = Number(payload.skipped ?? 0);
+        const importedGames = extractImportedGames(
+          payload.importedGames || payload.games || Array.isArray(payload.posted) ? payload : res
+        );
 
         return await patchJob(platformId, {
           status: 'done',

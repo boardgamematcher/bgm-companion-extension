@@ -118,7 +118,27 @@
         : typeof r.next_url === 'string' && r.next_url.trim()
           ? r.next_url.trim()
           : null;
-    return { imported, duplicates, skipped, legacyReviewTableIds, nextUrl };
+    const rawPosted = Array.isArray(r.posted)
+      ? r.posted
+      : Array.isArray(r.play_sessions)
+        ? r.play_sessions
+        : [];
+    const importedGames = [];
+    const seenGames = new Set();
+    for (const item of rawPosted) {
+      const name = item?.gameName || item?.boardgame_name || item?.name || '';
+      if (!name || seenGames.has(name.toLowerCase())) continue;
+      seenGames.add(name.toLowerCase());
+      importedGames.push({
+        id: item?.boardgame_id ?? item?.id ?? item?.bgg_id ?? null,
+        name,
+        slug: item?.boardgame_slug || item?.slug || '',
+        image: item?.boardgame_image || item?.image || item?.image_url || '',
+        user_rating: item?.user_rating ?? null,
+      });
+      if (importedGames.length >= 5) break;
+    }
+    return { imported, duplicates, skipped, legacyReviewTableIds, nextUrl, importedGames };
   }
 
   function createPlayImportBridge({
@@ -326,6 +346,8 @@
       let backendSkipped = 0;
       let nextUrl = null;
       const legacyReviewTableIds = [...(rawObj.legacyReviewTableIds || [])];
+      const importedGames = [];
+      const seenImportedGames = new Set();
       let sentSoFar = 0;
 
       for (let i = 0; i < totalToSend; i += chunkSize) {
@@ -352,6 +374,12 @@
           nextUrl = chunkStats.nextUrl;
         }
         legacyReviewTableIds.push(...chunkStats.legacyReviewTableIds);
+        for (const game of chunkStats.importedGames || []) {
+          const key = game.name.toLowerCase();
+          if (seenImportedGames.has(key) || importedGames.length >= 5) continue;
+          seenImportedGames.add(key);
+          importedGames.push(game);
+        }
 
         sentSoFar += chunk.length;
         emitProgress(platform, 'plays', {
@@ -376,6 +404,7 @@
           scraped: totalScraped,
           missingTableId,
           legacyReviewTableIds,
+          ...(importedGames.length ? { importedGames } : {}),
           ...(nextUrl ? { nextUrl } : {}),
           ...(rawObj.playerStats !== undefined ? { playerStats: rawObj.playerStats } : {}),
         },

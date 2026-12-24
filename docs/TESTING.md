@@ -14,7 +14,7 @@ CI runs both on every PR. See `.github/workflows/test.yml`.
 A small set of things that genuinely need a human. **Run these before tagging a release.**
 
 - [ ] **Firefox smoke load** — `about:debugging` → load the unpacked extension; popup opens, no console errors. Playwright's Firefox + extension story is brittle, so this stays manual.
-- [ ] **Real-account BGA import** — sign in to BoardGameArena, click _Import BGA Plays_, eyeball that recent plays appear on `boardgamematcher.com`. Mocked plays in CI; real auth is human-only.
+- [ ] **Real-account BGA import** — automated locally via `npm run test:e2e:bga-live` (skips cleanly in CI when no local session profile is present; see [Live BGA E2E](#live-bga-double-import-e2e-bgm-1550) below).
 - [ ] **Real-account Yucata import** — same as above on yucata.de.
 - [ ] **Real-account BGG collection sync** — _Sync BGG Collection_ pulls owned/wishlist/ratings from a live BGG account.
 - [ ] **Visual polish on a real Amazon / Philibert page** — the wishlist badge and Philibert overlay sit on top of third-party CSS. Confirm no z-index regressions, no layout shift, dismiss button works.
@@ -67,6 +67,29 @@ PWDEBUG=1 npm run test:e2e -- tests-e2e/wishlist-badge.spec.js  # step through
 ```
 
 Failed runs upload a `playwright-report/` artifact in CI; locally, traces and videos land in `test-results/` (gitignored).
+
+## Live BGA double-import E2E (BGM-1550)
+
+`tests-e2e/bga-live-import.spec.js` validates the full 1-click BGA import against live BGA and BGM using the unpacked Chrome Web Store build (`dist/chrome/`):
+
+1. Stage `dist/chrome/` and verify authenticated sessions for the dedicated BGM + BGA test accounts.
+2. Trigger the 1st BGA import from the popup (`#import-bga-hero-btn`).
+3. Open `/u/<test-user>?tab=diary` and verify the imported plays appear.
+4. Trigger an immediate 2nd import and assert `0` new plays, `0` duplicate entries in the diary, and `0` HTTP `403` errors.
+
+Initialize the local persistent Chromium session once (solves BGA CAPTCHA / Cloudflare Turnstile interactively without storing passwords in Git):
+
+```bash
+npm run test:e2e:bga-live:auth
+```
+
+Then run the live E2E test (or re-run anytime):
+
+```bash
+npm run test:e2e:bga-live
+```
+
+Optional overrides can go in `.env.local` (gitignored; see `.env.example`). In CI and on machines without `tests-e2e/.auth/bga-live-profile/`, the spec skips cleanly so PR checks stay green.
 
 ## How the harness works
 
