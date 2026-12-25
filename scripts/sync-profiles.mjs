@@ -17,8 +17,12 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = resolve(__dirname, '..');
-const RAW_BASE_URL = 'https://raw.githubusercontent.com/boardgamematcher/site-profiles/main';
+const RAW_BASE_URL = (
+  process.env.SITE_PROFILES_RAW_BASE_URL ||
+  'https://raw.githubusercontent.com/boardgamematcher/site-profiles/main'
+).replace(/\/+$/, '');
 const CHECKSUMS_REL = 'scripts/sync-checksums.json';
+const RETRYABLE_HTTP_STATUSES = new Set([408, 429]);
 
 const SYNC_TARGETS = [
   {
@@ -63,12 +67,46 @@ function findLocalUpstreamDir(repoRoot, explicitDir) {
   );
 }
 
-async function fetchBuffer(url) {
-  const res = await fetch(url, { cache: 'no-store' });
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status} fetching ${url}`);
+function isRetryableStatus(status) {
+  return RETRYABLE_HTTP_STATUSES.has(status) || status >= 500;
+}
+
+function sleep(ms) {
+  return new Promise((resolvePromise) => setTimeout(resolvePromise, ms));
+}
+
+async function fetchBuffer(url, { maxAttempts = 4, baseDelayMs = 500 } = {}) {
+  let lastError;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    let res;
+    try {
+      res = await fetch(url, { cache: 'no-store' });
+    } catch (err) {
+      lastError = err;
+      if (attempt === maxAttempts) {
+        throw lastError;
+      }
+      console.warn(
+        `Transient fetch error for ${url} (attempt ${attempt}/${maxAttempts}): ${err.message || err}, retrying...`
+      );
+      await sleep(baseDelayMs * 2 ** (attempt - 1));
+      continue;
+    }
+
+    if (res.ok) {
+      return Buffer.from(await res.arrayBuffer());
+    }
+
+    lastError = new Error(`HTTP ${res.status} fetching ${url}`);
+    if (!isRetryableStatus(res.status) || attempt === maxAttempts) {
+      throw lastError;
+    }
+    console.warn(
+      `Transient HTTP ${res.status} fetching ${url} (attempt ${attempt}/${maxAttempts}), retrying...`
+    );
+    await sleep(baseDelayMs * 2 ** (attempt - 1));
   }
-  return Buffer.from(await res.arrayBuffer());
+  throw lastError;
 }
 
 async function readUpstreamBuffer(target, { fromDir, remote }) {
@@ -185,7 +223,9 @@ async function checkFiles({ repoRoot, fromDir, remote, noUpstream }) {
     process.exit(1);
   }
 
-  console.log('SHA-256 parity check passed for patterns/built-in.json and src/lib/profile-engine.js.');
+  console.log(
+    'SHA-256 parity check passed for patterns/built-in.json and src/lib/profile-engine.js.'
+  );
 }
 
 async function main() {

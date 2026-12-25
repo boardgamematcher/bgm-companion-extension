@@ -1,6 +1,7 @@
 const { describe, test, expect } = require('@jest/globals');
-const { execFileSync, spawnSync } = require('node:child_process');
+const { execFileSync, spawn, spawnSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
+const http = require('node:http');
 const { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join, resolve } = require('node:path');
@@ -22,7 +23,8 @@ function makeFixtureRepos() {
   mkdirSync(join(extDir, 'src/lib'), { recursive: true });
   mkdirSync(join(extDir, 'scripts'), { recursive: true });
 
-  const profilesContent = JSON.stringify({ profiles: [{ domain: 'example.com', name: 'Ex' }] }, null, 2) + '\n';
+  const profilesContent =
+    JSON.stringify({ profiles: [{ domain: 'example.com', name: 'Ex' }] }, null, 2) + '\n';
   const engineContent = '// mock engine\nglobalThis.ProfileEngine = { version: 1 };\n';
 
   writeFileSync(join(upstreamDir, 'profiles.json'), profilesContent);
@@ -35,16 +37,16 @@ describe('scripts/sync-profiles.mjs CLI & SHA-256 parity gate', () => {
   test('syncs profiles.json + runtime/profile-engine.js, writes SHA-256 checksums, and passes --check', () => {
     const { root, upstreamDir, extDir, profilesContent, engineContent } = makeFixtureRepos();
     try {
-      execFileSync(
-        process.execPath,
-        [SCRIPT_PATH, '--root', extDir, '--from-dir', upstreamDir],
-        { encoding: 'utf8' }
-      );
+      execFileSync(process.execPath, [SCRIPT_PATH, '--root', extDir, '--from-dir', upstreamDir], {
+        encoding: 'utf8',
+      });
 
       expect(readFileSync(join(extDir, 'patterns/built-in.json'), 'utf8')).toBe(profilesContent);
       expect(readFileSync(join(extDir, 'src/lib/profile-engine.js'), 'utf8')).toBe(engineContent);
 
-      const checksums = JSON.parse(readFileSync(join(extDir, 'scripts/sync-checksums.json'), 'utf8'));
+      const checksums = JSON.parse(
+        readFileSync(join(extDir, 'scripts/sync-checksums.json'), 'utf8')
+      );
       expect(checksums.files['patterns/built-in.json']).toBe(sha256(profilesContent));
       expect(checksums.files['src/lib/profile-engine.js']).toBe(sha256(engineContent));
 
@@ -62,11 +64,9 @@ describe('scripts/sync-profiles.mjs CLI & SHA-256 parity gate', () => {
   test('--check fails on SHA-256 drift in profile-engine.js, built-in.json, or upstream source', () => {
     const { root, upstreamDir, extDir, engineContent } = makeFixtureRepos();
     try {
-      execFileSync(
-        process.execPath,
-        [SCRIPT_PATH, '--root', extDir, '--from-dir', upstreamDir],
-        { encoding: 'utf8' }
-      );
+      execFileSync(process.execPath, [SCRIPT_PATH, '--root', extDir, '--from-dir', upstreamDir], {
+        encoding: 'utf8',
+      });
 
       // 1. Hand-edit src/lib/profile-engine.js -> fails checksum parity even without upstream
       writeFileSync(join(extDir, 'src/lib/profile-engine.js'), engineContent + '// drifted\n');
@@ -90,12 +90,13 @@ describe('scripts/sync-profiles.mjs CLI & SHA-256 parity gate', () => {
       expect(profilesDrift.stderr).toContain('patterns/built-in.json');
 
       // Re-sync, then mutate upstream -> --check against upstream fails
-      execFileSync(
-        process.execPath,
-        [SCRIPT_PATH, '--root', extDir, '--from-dir', upstreamDir],
-        { encoding: 'utf8' }
+      execFileSync(process.execPath, [SCRIPT_PATH, '--root', extDir, '--from-dir', upstreamDir], {
+        encoding: 'utf8',
+      });
+      writeFileSync(
+        join(upstreamDir, 'runtime/profile-engine.js'),
+        engineContent + '// upstream v2\n'
       );
-      writeFileSync(join(upstreamDir, 'runtime/profile-engine.js'), engineContent + '// upstream v2\n');
       const upstreamDrift = spawnSync(
         process.execPath,
         [SCRIPT_PATH, '--check', '--root', extDir, '--from-dir', upstreamDir],
@@ -114,5 +115,87 @@ describe('scripts/sync-profiles.mjs CLI & SHA-256 parity gate', () => {
       encoding: 'utf8',
     });
     expect(out).toContain('SHA-256 parity check passed');
+  });
+
+  function runSyncCli(args, env = {}) {
+    return new Promise((resolvePromise) => {
+      const child = spawn(process.execPath, [SCRIPT_PATH, ...args], {
+        env: { ...process.env, ...env },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      let stdout = '';
+      let stderr = '';
+      child.stdout.on('data', (chunk) => {
+        stdout += chunk.toString('utf8');
+      });
+      child.stderr.on('data', (chunk) => {
+        stderr += chunk.toString('utf8');
+      });
+      child.on('close', (status) => resolvePromise({ status, stdout, stderr }));
+    });
+  }
+
+  test('retries transient HTTP 503 responses in --remote mode', async () => {
+    const { root, extDir, profilesContent, engineContent } = makeFixtureRepos();
+    let profilesAttempts = 0;
+    const server = http.createServer((req, res) => {
+      if (req.url === '/profiles.json') {
+        profilesAttempts += 1;
+        if (profilesAttempts <= 2) {
+          res.writeHead(503, { 'Content-Type': 'text/plain' });
+          res.end('Service Unavailable');
+          return;
+        }
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(profilesContent);
+        return;
+      }
+      if (req.url === '/runtime/profile-engine.js') {
+        res.writeHead(200, { 'Content-Type': 'application/javascript' });
+        res.end(engineContent);
+        return;
+      }
+      res.writeHead(404);
+      res.end('Not found');
+    });
+
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    try {
+      const { port } = server.address();
+      const res = await runSyncCli(['--remote', '--root', extDir], {
+        SITE_PROFILES_RAW_BASE_URL: `http://127.0.0.1:${port}`,
+      });
+      expect(res.status).toBe(0);
+      expect(profilesAttempts).toBe(3);
+      expect(readFileSync(join(extDir, 'patterns/built-in.json'), 'utf8')).toBe(profilesContent);
+      expect(readFileSync(join(extDir, 'src/lib/profile-engine.js'), 'utf8')).toBe(engineContent);
+    } finally {
+      await new Promise((r) => server.close(r));
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 10000);
+
+  test('fails without retrying on non-retryable HTTP 404 in --remote mode', async () => {
+    const { root, extDir } = makeFixtureRepos();
+    let attempts = 0;
+    const server = http.createServer((_req, res) => {
+      attempts += 1;
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      res.end('Not Found');
+    });
+
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    try {
+      const { port } = server.address();
+      const res = await runSyncCli(['--remote', '--root', extDir], {
+        SITE_PROFILES_RAW_BASE_URL: `http://127.0.0.1:${port}`,
+      });
+      expect(res.status).not.toBe(0);
+      expect(attempts).toBe(1);
+      expect(res.stderr).toContain('HTTP 404');
+    } finally {
+      await new Promise((r) => server.close(r));
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
