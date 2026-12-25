@@ -137,6 +137,59 @@ const POLL_FEEDS = [
     buildTargetUrl: (_newItems, bgmClient) => bgmClient.bgmUrl('/play'),
   },
   {
+    id: 'playInvitations',
+    alarmName: 'bgm-play-invite-poll',
+    periodInMinutes: 5,
+    toggleKey: 'playInviteNotifEnabled',
+    seenStorageKey: 'notifiedPlayInviteIds',
+    maxSeenIds: 100,
+    endpoint: '/api/play-invitations',
+    mode: 'id-diff',
+    extractItems: (data) => {
+      const items = [];
+      const incoming = Array.isArray(data?.incoming) ? data.incoming : [];
+      for (const inv of incoming) {
+        if (inv && inv.id != null) {
+          items.push({ ...inv, _kind: 'incoming', _notifKey: `inv:${inv.id}` });
+        }
+      }
+      const accepted = Array.isArray(data?.accepted) ? data.accepted : [];
+      for (const inv of accepted) {
+        if (inv && inv.id != null && inv.table_url && inv.table_shared_at) {
+          items.push({
+            ...inv,
+            _kind: 'table_shared',
+            _notifKey: `table:${inv.id}:${inv.table_shared_at}`,
+          });
+        }
+      }
+      return items;
+    },
+    getItemId: (item) => item._notifKey,
+    buildNotificationId: (_newItems, now) => `bgm-play-invite-${now()}`,
+    buildNotification: (newItems, i18nApi) => {
+      const first = newItems[0];
+      const actor = first.sender_display_name || first.sender_username || '';
+      const game = first.boardgame_name || '';
+      let message;
+      if (newItems.length === 1) {
+        message =
+          first._kind === 'table_shared'
+            ? i18nApi.getMessage('notifPlayInviteTableShared', [game || actor])
+            : i18nApi.getMessage('notifPlayInviteOne', [actor, game]);
+      } else {
+        message = i18nApi.getMessage('notifPlayInviteMany', [String(newItems.length)]);
+      }
+      return {
+        type: 'basic',
+        iconUrl: '/icons/icon128.png',
+        title: i18nApi.getMessage('notifPlayInviteTitle'),
+        message,
+      };
+    },
+    buildTargetUrl: (_newItems, bgmClient) => bgmClient.bgmUrl('/play'),
+  },
+  {
     id: 'unreadMessages',
     alarmName: 'bgm-messages-poll',
     periodInMinutes: 1,
@@ -243,9 +296,15 @@ function createNotificationPoller({
     await safeStorageRemove(storageLocal, feed.seenStorageKey);
   }
 
+  async function isNotificationMasterEnabled() {
+    const masterData = await safeStorageGet(storageLocal, 'chromeNotificationsEnabled');
+    return masterData.chromeNotificationsEnabled !== false;
+  }
+
   async function pollBadgeFeed(feed) {
+    const masterEnabled = await isNotificationMasterEnabled();
     const toggleData = await safeStorageGet(storageLocal, feed.toggleKey);
-    const enabled = toggleData[feed.toggleKey] !== false;
+    const enabled = masterEnabled && toggleData[feed.toggleKey] !== false;
     if (!enabled) {
       await clearUnreadBadge(feed);
       return { status: 'disabled' };
@@ -275,8 +334,9 @@ function createNotificationPoller({
   }
 
   async function pollIdDiffFeed(feed) {
+    const masterEnabled = await isNotificationMasterEnabled();
     const toggleData = await safeStorageGet(storageLocal, feed.toggleKey);
-    const enabled = toggleData[feed.toggleKey] !== false;
+    const enabled = masterEnabled && toggleData[feed.toggleKey] !== false;
     if (!enabled) {
       return { status: 'disabled' };
     }
@@ -374,9 +434,8 @@ function createNotificationPoller({
     if (notificationId.startsWith('bgm-match-')) {
       return client.bgmUrl('/play');
     }
-    if (notificationId.startsWith('bgm-session-')) {
-      const gameNightId = notificationId.slice('bgm-session-'.length).split('_')[0];
-      return client.bgmUrl(`/play/sessions/${gameNightId}`);
+    if (notificationId.startsWith('bgm-play-invite-')) {
+      return client.bgmUrl('/play');
     }
     if (notificationId.startsWith('bgm-game-')) {
       return client.gameUrl(notificationId.slice('bgm-game-'.length));

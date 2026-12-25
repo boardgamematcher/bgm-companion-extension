@@ -3588,3 +3588,329 @@ a:focus-visible,
   color: var(--bgm-text-muted);
   text-align: center;
 }
+
+/* ── Contextual BGA Table Share Banner (Prototype 1, BGM-1674) ── */
+.bga-share-banner {
+  margin: 8px 10px 4px;
+  padding: 9px 10px;
+  border-radius: var(--bgm-radius-lg);
+  background: var(--bgm-bg-elevated);
+  border: 1px solid var(--bgm-amber-dim);
+}
+
+.bga-share-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bga-share-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bga-share-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--bgm-radius-pill);
+  background: var(--bgm-green);
+  flex-shrink: 0;
+}
+
+.bga-share-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--bgm-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bga-share-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 7px;
+}
+
+.bga-share-catch {
+  margin: 0;
+  cursor: default;
+}
+
+.bga-share-detected {
+  padding: 6px 8px;
+  border-radius: var(--bgm-radius-md);
+  background: color-mix(in srgb, var(--bgm-green) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--bgm-green) 35%, transparent);
+}
+
+.bga-share-detected--row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bga-share-url-text {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--bgm-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bga-share-badge-ok {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--bgm-green);
+  flex-shrink: 0;
+}
+
+.bga-share-manual {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.bga-share-hint {
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--bgm-text-secondary);
+}
+
+.bga-share-input {
+  width: 100%;
+  font-size: 11px;
+}
+
+.bga-share-partners {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.bga-share-partner-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--bgm-radius-md);
+  background: var(--bgm-bg-surface);
+  border: 1px solid var(--bgm-border);
+}
+
+.bga-share-partner-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.bga-share-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--bgm-radius-pill);
+  background: var(--bgm-bg-elevated);
+  color: var(--bgm-text-primary);
+  font-size: 10.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bga-share-partner-info {
+  min-width: 0;
+}
+
+.bga-share-partner-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--bgm-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bga-share-partner-meta {
+  font-size: 10px;
+  color: var(--bgm-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bga-share-partner-cta:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.bga-share-empty {
+  padding: 8px;
+  border-radius: var(--bgm-radius-md);
+  background: var(--bgm-bg-surface);
+  border: 1px dashed var(--bgm-border-hover);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.bga-share-empty-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--bgm-text-primary);
+}
+
+.bga-share-sent-title {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--bgm-green);
+}
+
+.bga-share-sent-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.bga-share-link-btn {
+  flex: 1;
+  justify-content: center;
+}
+
+.bga-share-error {
+  margin: 0;
+}
+
+/* ── Taste Card shortcut (Account drawer & post-rating reminder, BGM-1674) ── */
+.ed-tc-row {
+  gap: 8px;
+}
+
+.ed-tc-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.ed-tc-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ed-tc-title svg {
+  color: var(--bgm-amber);
+  flex-shrink: 0;
+}
+
+.ed-tc-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.ed-tc-copy-btn {
+  font-size: 10.5px;
+  padding: 4px 7px;
+}
+
+.ed-tc-reminder {
+  margin: 8px 12px 4px;
+  padding: 7px 10px;
+  border-radius: var(--bgm-radius-md);
+  background: var(--bgm-amber-glow);
+  border: 1px solid var(--bgm-amber-dim);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--bgm-text-primary);
+}
+
+/* ── Play Invitation composer (players-panel.js, BGM-1674) ── */
+.pl-invite-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 13px 12px;
+}
+
+.pl-invite-catch {
+  margin: 0;
+  cursor: default;
+}
+
+.pl-invite-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pl-invite-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--bgm-text-muted);
+}
+
+.pl-invite-selected {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: var(--bgm-radius-md);
+  background: color-mix(in srgb, var(--bgm-green) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--bgm-green) 35%, transparent);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--bgm-text-primary);
+}
+
+.pl-invite-results {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px;
+  border-radius: var(--bgm-radius-md);
+  background: var(--bgm-bg-surface);
+  border: 1px solid var(--bgm-border-hover);
+}
+
+.pl-invite-result-btn {
+  border: none;
+  background: transparent;
+  color: var(--bgm-text-primary);
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 7px;
+  border-radius: var(--bgm-radius-sm);
+  cursor: pointer;
+}
+
+.pl-invite-result-btn:hover {
+  background: var(--bgm-bg-hover);
+  color: var(--bgm-amber);
+}
+
+.pl-invite-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 2px;
+}
+
+.pl-invite-submit {
+  width: 100%;
+  padding: 7px 10px;
+  font-size: 11.5px;
+}

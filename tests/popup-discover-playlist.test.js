@@ -538,4 +538,39 @@ describe('Direction A Discover, Playlist, Settings & Account workflow (BGM-1578)
       expect(formatRecommendationExplanation({ explanation }, tFr)).toBe(expected);
     }
   });
+
+  test('Account drawer exposes Taste Card shortcut (?share=taste-card) and canonical profile link copy', async () => {
+    const h = setup();
+    let copiedText = '';
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (text) => {
+          copiedText = text;
+        },
+      },
+    });
+
+    h.state.setUser({
+      id: 'u1',
+      username: 'julien',
+      display_name: 'Julien',
+      ratings_count: 24,
+      plays_count: 142,
+      platforms: [],
+      languages_spoken: ['fr'],
+      timezone: 'Europe/Paris',
+    });
+    await new Promise((r) => setTimeout(r, 20));
+
+    h.wf.setOverlayView('account');
+    expect(document.getElementById('account-taste-card-sub').textContent).toContain('24');
+
+    document.getElementById('account-taste-card-btn').click();
+    expect(h.openedUrls[0]).toContain('/u/julien?share=taste-card');
+
+    document.getElementById('account-copy-profile-btn').click();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(copiedText).toBe('https://boardgamematcher.com/u/julien');
+  });
 });

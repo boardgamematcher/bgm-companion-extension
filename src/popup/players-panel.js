@@ -341,6 +341,8 @@
     let loadedUserKey = null;
     let activeSubTab = 'activity'; // 'activity' | 'affinities' | 'messages'
     let activeThread = null; // { username, displayName, preview, messages: [] }
+    let activeInvite = null; // { recipientId, username, displayName, gameQuery, selectedGame, searchResults, playPace, message, platformAlias, aliasRequiredPlatform, sending, error }
+    let inviteSearchTimer = null;
 
     let unreadSenders = []; // [{ username, displayName, preview, unread: true }]
     let unreadCount = 0;
@@ -391,11 +393,13 @@
     function setSubTab(subTab) {
       activeSubTab = subTab;
       activeThread = null;
+      activeInvite = null;
       render();
     }
 
     function openThread({ username, displayName, preview = '', prefill = '' }) {
       if (!username) return;
+      activeInvite = null;
       const existing = sentHistoryByUser.get(username) || [];
       activeThread = {
         username,
@@ -417,6 +421,181 @@
     function closeThread() {
       activeThread = null;
       render();
+    }
+
+    async function searchGamesForInvite(query, { autoSelectExact = false } = {}) {
+      if (!bgmClient || !activeInvite) return;
+      const q = String(query || '').trim();
+      if (q.length < 2) {
+        activeInvite.searchResults = [];
+        render();
+        return;
+      }
+      try {
+        const res = await bgmClient.request(`/api/search/games?q=${encodeURIComponent(q)}`);
+        if (!res.ok || !activeInvite) return;
+        const data = await res.json();
+        const raw = Array.isArray(data?.games) ? data.games : Array.isArray(data) ? data : [];
+        const normalized = raw
+          .map((g) => ({
+            id: g.id || g.boardgame_id || null,
+            name: g.name || '',
+          }))
+          .filter((g) => g.id && g.name);
+
+        if (autoSelectExact && normalized.length > 0) {
+          const exact =
+            normalized.find((g) => g.name.toLowerCase() === q.toLowerCase()) || normalized[0];
+          activeInvite.selectedGame = exact;
+          activeInvite.gameQuery = exact.name;
+          activeInvite.searchResults = [];
+        } else {
+          activeInvite.searchResults = normalized.slice(0, 4);
+        }
+        render();
+      } catch (_err) {
+        // Ignore transient search error
+      }
+    }
+
+    function openInviteComposer({
+      recipientId = null,
+      username,
+      displayName,
+      gameName = '',
+      boardgameId = null,
+      prefill = '',
+    }) {
+      if (!username) return;
+      if (!recipientId) {
+        openThread({ username, displayName, prefill });
+        return;
+      }
+      activeThread = null;
+      activeInvite = {
+        recipientId,
+        username,
+        displayName: displayName || username,
+        gameQuery: gameName || '',
+        selectedGame: boardgameId && gameName ? { id: boardgameId, name: gameName } : null,
+        searchResults: [],
+        playPace: 'turn_based',
+        message: '',
+        prefill,
+        platformAlias: '',
+        aliasRequiredPlatform: null,
+        sending: false,
+        error: '',
+      };
+      render();
+      if (gameName && !boardgameId) {
+        searchGamesForInvite(gameName, { autoSelectExact: true });
+      }
+    }
+
+    function closeInviteComposer() {
+      clearTimeout(inviteSearchTimer);
+      activeInvite = null;
+      render();
+    }
+
+    async function handleSendPlayInvitation() {
+      if (!activeInvite || !bgmClient) return;
+
+      // Fallback to direct message if no boardgame is targeted
+      if (!activeInvite.selectedGame?.id) {
+        const msgText =
+          String(activeInvite.message || '').trim() ||
+          activeInvite.prefill ||
+          t(
+            'popupPlayersInvitePrefill',
+            [activeInvite.displayName],
+            `Hey ${activeInvite.displayName}, up for a game?`
+          );
+        const target = {
+          username: activeInvite.username,
+          displayName: activeInvite.displayName,
+          prefill: msgText,
+        };
+        activeInvite = null;
+        openThread(target);
+        await handleSendReply(msgText);
+        return;
+      }
+
+      activeInvite.sending = true;
+      activeInvite.error = '';
+      render();
+
+      try {
+        const payload = {
+          recipient_id: activeInvite.recipientId,
+          boardgame_id: activeInvite.selectedGame.id,
+          play_pace: activeInvite.playPace || 'turn_based',
+        };
+        const msgTrimmed = String(activeInvite.message || '').trim();
+        if (msgTrimmed) payload.message = msgTrimmed;
+        const aliasTrimmed = String(activeInvite.platformAlias || '').trim();
+        if (aliasTrimmed) payload.platform_alias = aliasTrimmed;
+
+        const result =
+          typeof bgmClient.createPlayInvitation === 'function'
+            ? await bgmClient.createPlayInvitation(payload)
+            : await (async () => {
+                const res = await bgmClient.request('/api/play-invitations', {
+                  method: 'POST',
+                  body: payload,
+                });
+                const data = await res.json().catch(() => ({}));
+                return { ok: res.ok, status: res.status, data };
+              })();
+
+        if (result.status === 422 && result.data?.error === 'platform_alias_required') {
+          activeInvite.sending = false;
+          activeInvite.aliasRequiredPlatform =
+            result.data.platform_name || result.data.platform_slug || 'BGA';
+          activeInvite.error = t(
+            'popupPlayersInviteAliasRequired',
+            [activeInvite.aliasRequiredPlatform],
+            `Add your ${activeInvite.aliasRequiredPlatform} username to send this invitation.`
+          );
+          render();
+          doc?.getElementById('players-invite-alias-input')?.focus();
+          return;
+        }
+
+        if (!result.ok) {
+          activeInvite.sending = false;
+          activeInvite.error =
+            result.data?.error ||
+            t('popupPlayersInviteSendError', [], 'Could not send invitation. Try again.');
+          render();
+          return;
+        }
+
+        const peerName = activeInvite.displayName;
+        const gameTitle = activeInvite.selectedGame.name;
+        activeInvite = null;
+        render();
+        showToast(
+          t(
+            'popupPlayersInviteSent',
+            [peerName, gameTitle],
+            `Play invitation sent to ${peerName} for ${gameTitle}`
+          ),
+          'success'
+        );
+      } catch (_err) {
+        if (activeInvite) {
+          activeInvite.sending = false;
+          activeInvite.error = t(
+            'popupPlayersInviteSendError',
+            [],
+            'Could not send invitation. Try again.'
+          );
+          render();
+        }
+      }
     }
 
     function createAvatarNode(name, avatarUrl) {
@@ -702,14 +881,18 @@
           inviteBtn.textContent = t('popupPlayersProposeGame', [], 'Propose a game');
           inviteBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            openThread({
+            const prefill = t(
+              'popupPlayersInvitePrefill',
+              [n.actor_username],
+              `Hey ${n.actor_username}, up for a game?`
+            );
+            openInviteComposer({
+              recipientId: n.actor_user_id || n.metadata?.sender_id || null,
               username: n.actor_username,
               displayName: n.actor_username,
-              prefill: t(
-                'popupPlayersInvitePrefill',
-                [n.actor_username],
-                `Hey ${n.actor_username}, up for a game?`
-              ),
+              gameName: n.metadata?.boardgame_name || '',
+              boardgameId: n.metadata?.boardgame_id || null,
+              prefill,
             });
           });
           actions.appendChild(inviteBtn);
@@ -944,7 +1127,17 @@
                 `Hey ${displayName}, up for a game of ${topGameName}?`
               )
             : t('popupPlayersInvitePrefill', [displayName], `Hey ${displayName}, up for a game?`);
-          openThread({ username, displayName, prefill });
+          openInviteComposer({
+            recipientId: m.user_id || null,
+            username,
+            displayName,
+            gameName: topGameName,
+            boardgameId:
+              m.top_shared_game && typeof m.top_shared_game === 'object'
+                ? m.top_shared_game.id || m.top_shared_game.boardgame_id || null
+                : null,
+            prefill,
+          });
         });
         row.appendChild(inviteBtn);
 
@@ -1165,6 +1358,221 @@
       container.appendChild(form);
     }
 
+    function renderInviteView(container) {
+      const hdr = doc.createElement('div');
+      hdr.className = 'pl-thread-hdr';
+
+      const backBtn = doc.createElement('button');
+      backBtn.type = 'button';
+      backBtn.id = 'players-invite-back';
+      backBtn.className = 'inpopup-back';
+      backBtn.textContent = t('popupPlayersThreadBack', [], '← Back');
+      backBtn.addEventListener('click', closeInviteComposer);
+      hdr.appendChild(backBtn);
+
+      const peer = doc.createElement('span');
+      peer.className = 'pl-thread-peer';
+      peer.textContent = activeInvite.displayName || activeInvite.username;
+      hdr.appendChild(peer);
+
+      const extLink = doc.createElement('button');
+      extLink.type = 'button';
+      extLink.className = 'ed-text-action pl-inline-btn';
+      extLink.textContent = 'BGM ↗';
+      extLink.addEventListener('click', () => openUrl('/play'));
+      hdr.appendChild(extLink);
+
+      container.appendChild(hdr);
+
+      const form = doc.createElement('form');
+      form.id = 'players-invite-form';
+      form.className = 'pl-invite-form';
+
+      const catchEl = doc.createElement('p');
+      catchEl.className = 'ed-pane-sub pl-invite-catch';
+      catchEl.textContent = t(
+        'popupPlayersInviteCatch',
+        [],
+        'Propose a game on BGM — accepting opens a direct chat and lets you share a BGA table.'
+      );
+      form.appendChild(catchEl);
+
+      // Game selector
+      const gameField = doc.createElement('div');
+      gameField.className = 'pl-invite-field';
+      const gameLabel = doc.createElement('label');
+      gameLabel.className = 'pl-invite-label';
+      gameLabel.htmlFor = 'players-invite-game-input';
+      gameLabel.textContent = t('popupPlayersInviteGameLabel', [], 'Game (optional — DM if empty)');
+      gameField.appendChild(gameLabel);
+
+      if (activeInvite.selectedGame) {
+        const selectedWrap = doc.createElement('div');
+        selectedWrap.className = 'pl-invite-selected';
+        const selectedName = doc.createElement('span');
+        selectedName.textContent = `✓ ${activeInvite.selectedGame.name}`;
+        const clearBtn = doc.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.id = 'players-invite-clear-game';
+        clearBtn.className = 'ed-ghost-icon';
+        clearBtn.textContent = '✕';
+        clearBtn.addEventListener('click', () => {
+          activeInvite.selectedGame = null;
+          activeInvite.gameQuery = '';
+          activeInvite.searchResults = [];
+          render();
+        });
+        selectedWrap.appendChild(selectedName);
+        selectedWrap.appendChild(clearBtn);
+        gameField.appendChild(selectedWrap);
+      } else {
+        const gameInput = doc.createElement('input');
+        gameInput.type = 'text';
+        gameInput.id = 'players-invite-game-input';
+        gameInput.className = 'ed-search-input';
+        gameInput.placeholder = t('popupPlayersInviteGamePlaceholder', [], 'Search a board game…');
+        gameInput.value = activeInvite.gameQuery || '';
+        gameInput.disabled = activeInvite.sending;
+        gameInput.addEventListener('input', (e) => {
+          activeInvite.gameQuery = e.target.value || '';
+          clearTimeout(inviteSearchTimer);
+          inviteSearchTimer = setTimeout(() => {
+            searchGamesForInvite(activeInvite.gameQuery, { autoSelectExact: false });
+          }, 220);
+        });
+        gameField.appendChild(gameInput);
+
+        if (activeInvite.searchResults.length > 0) {
+          const resultsList = doc.createElement('div');
+          resultsList.className = 'pl-invite-results';
+          activeInvite.searchResults.forEach((g) => {
+            const opt = doc.createElement('button');
+            opt.type = 'button';
+            opt.className = 'pl-invite-result-btn';
+            opt.textContent = g.name;
+            opt.addEventListener('click', () => {
+              activeInvite.selectedGame = g;
+              activeInvite.gameQuery = g.name;
+              activeInvite.searchResults = [];
+              render();
+            });
+            resultsList.appendChild(opt);
+          });
+          gameField.appendChild(resultsList);
+        }
+      }
+      form.appendChild(gameField);
+
+      // Pace selector (only relevant when sending a PlayInvitation)
+      if (activeInvite.selectedGame) {
+        const paceField = doc.createElement('div');
+        paceField.className = 'pl-invite-field';
+        const paceLabel = doc.createElement('label');
+        paceLabel.className = 'pl-invite-label';
+        paceLabel.htmlFor = 'players-invite-pace';
+        paceLabel.textContent = t('popupPlayersInvitePaceLabel', [], 'Play pace');
+        paceField.appendChild(paceLabel);
+
+        const paceSelect = doc.createElement('select');
+        paceSelect.id = 'players-invite-pace';
+        paceSelect.className = 'ed-search-input';
+        paceSelect.disabled = activeInvite.sending;
+        [
+          ['turn_based', t('playerExplPaceTurnBased', [], 'Turn-based')],
+          ['realtime', t('playerExplPaceRealtime', [], 'Real-time')],
+        ].forEach(([val, lbl]) => {
+          const opt = doc.createElement('option');
+          opt.value = val;
+          opt.textContent = lbl;
+          if (activeInvite.playPace === val) opt.selected = true;
+          paceSelect.appendChild(opt);
+        });
+        paceSelect.addEventListener('change', (e) => {
+          activeInvite.playPace = e.target.value;
+        });
+        paceField.appendChild(paceSelect);
+        form.appendChild(paceField);
+      }
+
+      // Platform alias field when 422 platform_alias_required occurred
+      if (activeInvite.aliasRequiredPlatform) {
+        const aliasField = doc.createElement('div');
+        aliasField.className = 'pl-invite-field';
+        const aliasLabel = doc.createElement('label');
+        aliasLabel.className = 'pl-invite-label';
+        aliasLabel.htmlFor = 'players-invite-alias-input';
+        aliasLabel.textContent = t(
+          'popupPlayersInviteAliasLabel',
+          [activeInvite.aliasRequiredPlatform],
+          `Your ${activeInvite.aliasRequiredPlatform} username`
+        );
+        aliasField.appendChild(aliasLabel);
+
+        const aliasInput = doc.createElement('input');
+        aliasInput.type = 'text';
+        aliasInput.id = 'players-invite-alias-input';
+        aliasInput.className = 'ed-search-input';
+        aliasInput.value = activeInvite.platformAlias || '';
+        aliasInput.placeholder = t('popupPlayersInviteAliasPlaceholder', [], 'e.g. meeple_julien');
+        aliasInput.disabled = activeInvite.sending;
+        aliasInput.addEventListener('input', (e) => {
+          activeInvite.platformAlias = e.target.value || '';
+        });
+        aliasField.appendChild(aliasInput);
+        form.appendChild(aliasField);
+      }
+
+      // Optional message
+      const msgField = doc.createElement('div');
+      msgField.className = 'pl-invite-field';
+      const msgInput = doc.createElement('input');
+      msgInput.type = 'text';
+      msgInput.id = 'players-invite-message';
+      msgInput.className = 'ed-search-input';
+      msgInput.placeholder = t(
+        'popupPlayersInviteMessagePlaceholder',
+        [],
+        'Optional note (e.g. Free tonight?)…'
+      );
+      msgInput.value = activeInvite.message || '';
+      msgInput.disabled = activeInvite.sending;
+      msgInput.addEventListener('input', (e) => {
+        activeInvite.message = e.target.value || '';
+      });
+      msgField.appendChild(msgInput);
+      form.appendChild(msgField);
+
+      if (activeInvite.error) {
+        const errEl = doc.createElement('div');
+        errEl.className = 'pl-thread-error';
+        errEl.textContent = activeInvite.error;
+        form.appendChild(errEl);
+      }
+
+      const actionsRow = doc.createElement('div');
+      actionsRow.className = 'pl-invite-actions';
+
+      const submitBtn = doc.createElement('button');
+      submitBtn.type = 'submit';
+      submitBtn.id = 'players-invite-submit';
+      submitBtn.className = 'ed-cta-btn pl-invite-submit';
+      submitBtn.disabled = activeInvite.sending;
+      submitBtn.textContent = activeInvite.sending
+        ? t('popupPlayersSending', [], 'Sending…')
+        : activeInvite.selectedGame
+          ? t('popupPlayersInviteSubmit', [], 'Send invitation')
+          : t('popupPlayersInviteFallbackDm', [], 'Send DM instead');
+      actionsRow.appendChild(submitBtn);
+      form.appendChild(actionsRow);
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        handleSendPlayInvitation();
+      });
+
+      container.appendChild(form);
+    }
+
     function render() {
       if (!doc) return;
       const subbar = doc.getElementById('players-subbar');
@@ -1172,7 +1580,7 @@
       if (!body) return;
 
       if (subbar) {
-        subbar.style.display = activeThread ? 'none' : '';
+        subbar.style.display = activeThread || activeInvite ? 'none' : '';
         subbar.querySelectorAll('.f-tab').forEach((btn) => {
           btn.classList.toggle('active', btn.dataset.subtab === activeSubTab);
         });
@@ -1180,11 +1588,16 @@
 
       body.textContent = '';
 
-      if (loading && !activeThread) {
+      if (loading && !activeThread && !activeInvite) {
         const msg = doc.createElement('div');
         msg.className = 'ed-empty-sub pl-loading';
         msg.textContent = t('popupLoading', [], 'Loading…');
         body.appendChild(msg);
+        return;
+      }
+
+      if (activeInvite) {
+        renderInviteView(body);
         return;
       }
 
@@ -1302,6 +1715,7 @@
         matches = [];
         matchesColdStart = false;
         activeThread = null;
+        activeInvite = null;
         updateNavBadges();
       }
     }
@@ -1323,6 +1737,7 @@
     }
 
     function destroy() {
+      clearTimeout(inviteSearchTimer);
       if (unsubscribe) {
         unsubscribe();
         unsubscribe = null;
@@ -1337,6 +1752,8 @@
       setSubTab,
       openThread,
       closeThread,
+      openInviteComposer,
+      closeInviteComposer,
       handleMarkAllRead,
       parseNotificationsHtml,
     };

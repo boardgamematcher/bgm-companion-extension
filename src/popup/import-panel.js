@@ -529,6 +529,7 @@
                 const res = await bgmClient.setGameRating(game.id, nextVal);
                 if (!res?.success) throw new Error('rating_failed');
                 showToast(t('popupRatedToast', [String(nextVal)], `Rated ${nextVal}★`), 'success');
+                render();
               } catch {
                 showToast(t('popupActionError', [], 'Could not save rating'), 'error');
               }
@@ -541,6 +542,30 @@
       });
 
       container.appendChild(strip);
+
+      const user = state?.getUser?.();
+      const totalRatings = Number(user?.ratings_count || 0) + ratedGames.size;
+      if (ratedGames.size > 0 && user?.username && totalRatings >= 3 && bgmClient) {
+        const reminder = doc.createElement('div');
+        reminder.id = 'import-taste-card-reminder';
+        reminder.className = 'ed-tc-reminder';
+        const copy = doc.createElement('span');
+        copy.textContent = t(
+          'popupTasteCardPostRateSub',
+          [String(totalRatings)],
+          `Your Taste Card is ready (${totalRatings} ratings).`
+        );
+        const linkBtn = doc.createElement('button');
+        linkBtn.type = 'button';
+        linkBtn.className = 'ed-text-action pl-inline-btn';
+        linkBtn.textContent = t('popupTasteCardPostRateCta', [], 'Taste Card ↗');
+        linkBtn.addEventListener('click', () => {
+          openUrl(bgmClient.tasteCardUrl(user.username, 'import-post-rate-taste-card'));
+        });
+        reminder.appendChild(copy);
+        reminder.appendChild(linkBtn);
+        container.appendChild(reminder);
+      }
     }
 
     function render() {

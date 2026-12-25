@@ -165,6 +165,7 @@ Polls run on `chrome.alarms` regardless of login state, but every endpoint requi
 | News | every 1 h | `GET /api/news/latest` | "New on BGM: …" | `/news/<slug>` |
 | Friend requests | every 5 min | `GET /api/friends/pending-summary` | "X new friend request(s)" | `/friends` |
 | New matches | every 1 h | `GET /api/matches/new` | "X new match(es)" | `/play` |
+| Play invitations | every 5 min | `GET /api/play-invitations` | "X invited you to play …" / "BGA table ready for …" | `/play` |
 | Unread messages | every 1 min | `GET /api/messages/unread-summary` | "X unread message(s)" | `/messages` |
 <!-- AUTO:bg-polls END -->
 

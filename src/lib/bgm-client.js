@@ -107,6 +107,10 @@ function createBgmClient({
     return bgmUrl(`/u/${encodeURIComponent(username)}`, utmContent, baseUrl);
   }
 
+  function tasteCardUrl(username, utmContent, baseUrl) {
+    return bgmUrl(`/u/${encodeURIComponent(username)}?share=taste-card`, utmContent, baseUrl);
+  }
+
   function resetCsrfToken() {
     csrfToken = null;
     csrfPromise = null;
@@ -446,11 +450,48 @@ function createBgmClient({
     });
   }
 
+  async function listPlayInvitations() {
+    const res = await request('/api/play-invitations', { method: 'GET' });
+    if (!res.ok) {
+      return { ok: false, status: res.status, incoming: [], outgoing: [], accepted: [] };
+    }
+    const data = await res.json().catch(() => ({}));
+    return {
+      ok: true,
+      status: res.status,
+      incoming: Array.isArray(data?.incoming) ? data.incoming : [],
+      outgoing: Array.isArray(data?.outgoing) ? data.outgoing : [],
+      accepted: Array.isArray(data?.accepted) ? data.accepted : [],
+    };
+  }
+
+  async function createPlayInvitation(payload) {
+    const res = await request('/api/play-invitations', {
+      method: 'POST',
+      body: payload,
+    });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  }
+
+  async function sharePlayInvitationTableLink(invitationId, tableUrl) {
+    const res = await request(
+      `/api/play-invitations/${encodeURIComponent(invitationId)}/table-link`,
+      {
+        method: 'POST',
+        body: { table_url: tableUrl },
+      }
+    );
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  }
+
   return {
     getBaseUrl,
     bgmUrl,
     gameUrl,
     userProfileUrl,
+    tasteCardUrl,
     request,
     resetCsrfToken,
     getAllowedTournamentGroups,
@@ -462,6 +503,9 @@ function createBgmClient({
     submitExtraction,
     submitGtinObservation,
     updatePreferences,
+    listPlayInvitations,
+    createPlayInvitation,
+    sharePlayInvitationTableLink,
   };
 }
 

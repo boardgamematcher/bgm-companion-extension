@@ -190,6 +190,11 @@ async function loadNotifSettings() {
 
   const { matchNotifEnabled = true } = await chrome.storage.local.get('matchNotifEnabled');
   document.getElementById('notif-match').checked = matchNotifEnabled;
+
+  const { playInviteNotifEnabled = true } =
+    await chrome.storage.local.get('playInviteNotifEnabled');
+  const playInviteEl = document.getElementById('notif-play-invite');
+  if (playInviteEl) playInviteEl.checked = playInviteNotifEnabled;
 }
 
 // Setup event listeners
@@ -270,6 +275,13 @@ function setupEventListeners() {
     await chrome.storage.local.set({ matchNotifEnabled: e.target.checked });
     if (e.target.checked) {
       chrome.runtime.sendMessage({ action: 'pollMatches' }).catch(() => {});
+    }
+  });
+
+  document.getElementById('notif-play-invite')?.addEventListener('change', async (e) => {
+    await chrome.storage.local.set({ playInviteNotifEnabled: e.target.checked });
+    if (e.target.checked) {
+      chrome.runtime.sendMessage({ action: 'pollPlayInvitations' }).catch(() => {});
     }
   });
 

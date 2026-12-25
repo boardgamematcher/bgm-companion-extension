@@ -2491,5 +2491,293 @@
   "postGameSaveError": {
     "message": "Could not save rating. Please try again.",
     "description": "Inline error when saving the post-game rating fails."
+  },
+  "optionsNotifPlayInviteLabel": {
+    "message": "Play invitations",
+    "description": "Toggle label for play invitation notification setting."
+  },
+  "optionsNotifPlayInviteDesc": {
+    "message": "Get notified when someone invites you to play or shares a BGA table link",
+    "description": "Description for play invitation notification toggle."
+  },
+  "notifPlayInviteTitle": {
+    "message": "Play invitation on BoardGameMatcher",
+    "description": "Title of the browser notification for play invitations."
+  },
+  "notifPlayInviteOne": {
+    "message": "$user$ invited you to play $game$",
+    "description": "Notification body for one incoming play invitation.",
+    "placeholders": {
+      "user": {
+        "content": "$1",
+        "example": "Camille"
+      },
+      "game": {
+        "content": "$2",
+        "example": "Wingspan"
+      }
+    }
+  },
+  "notifPlayInviteTableShared": {
+    "message": "A BGA table link is ready for $game$",
+    "description": "Notification body when a BGA table link is shared on an accepted play invitation.",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Wingspan"
+      }
+    }
+  },
+  "notifPlayInviteMany": {
+    "message": "$count$ new play invitation updates",
+    "description": "Notification body when multiple play invitation updates arrive.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "popupPlayersInviteCatch": {
+    "message": "Propose a game on BGM — accepting opens a direct chat and lets you share a BGA table.",
+    "description": "Pedagogical 1-line subtitle in the inline play invitation composer."
+  },
+  "popupPlayersInviteGameLabel": {
+    "message": "Game (optional — DM if empty)",
+    "description": "Label for optional game input in the play invitation composer."
+  },
+  "popupPlayersInviteGamePlaceholder": {
+    "message": "Search a board game…",
+    "description": "Placeholder for game search input in play invitation composer."
+  },
+  "popupPlayersInvitePaceLabel": {
+    "message": "Play pace",
+    "description": "Label for play pace select in play invitation composer."
+  },
+  "popupPlayersInviteAliasLabel": {
+    "message": "Your $platform$ username",
+    "description": "Label for platform alias input when server returns 422 platform_alias_required.",
+    "placeholders": {
+      "platform": {
+        "content": "$1",
+        "example": "Board Game Arena"
+      }
+    }
+  },
+  "popupPlayersInviteAliasPlaceholder": {
+    "message": "e.g. meeple_julien",
+    "description": "Placeholder for platform username input."
+  },
+  "popupPlayersInviteAliasRequired": {
+    "message": "Add your $platform$ username to send this invitation.",
+    "description": "Inline prompt when 422 platform_alias_required is returned.",
+    "placeholders": {
+      "platform": {
+        "content": "$1",
+        "example": "Board Game Arena"
+      }
+    }
+  },
+  "popupPlayersInviteMessagePlaceholder": {
+    "message": "Optional note (e.g. Free tonight?)…",
+    "description": "Placeholder for optional message in play invitation composer."
+  },
+  "popupPlayersInviteSubmit": {
+    "message": "Send invitation",
+    "description": "Submit button text for sending a play invitation."
+  },
+  "popupPlayersInviteFallbackDm": {
+    "message": "Send DM instead",
+    "description": "Submit button text when no game is selected and falling back to DM."
+  },
+  "popupPlayersInviteSent": {
+    "message": "Play invitation sent to $name$ for $game$",
+    "description": "Toast confirmation after sending a play invitation.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Lucas"
+      },
+      "game": {
+        "content": "$2",
+        "example": "Ark Nova"
+      }
+    }
+  },
+  "popupPlayersInviteSendError": {
+    "message": "Could not send invitation. Try again.",
+    "description": "Error message when sending a play invitation fails."
+  },
+  "popupBgaShareTitle": {
+    "message": "BGA Table",
+    "description": "Banner header title on BGA /table* when game name is unknown."
+  },
+  "popupBgaShareTitleGame": {
+    "message": "BGA Table · $game$",
+    "description": "Banner header title on BGA /table* with detected game name.",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Wingspan"
+      }
+    }
+  },
+  "popupBgaShareCatch": {
+    "message": "Share this table with your BGM partners so they can join in 1 click — without leaving BGA.",
+    "description": "Pedagogical 1-line subtitle in the BGA table share banner."
+  },
+  "popupBgaShareDetected": {
+    "message": "Detected",
+    "description": "Status badge when a bga.li/t/* link was detected in the BGA DOM."
+  },
+  "popupBgaShareManualHint": {
+    "message": "On BGA: click + Available → Free place → Invitation link, then paste it here.",
+    "description": "Guidance hint when BGA invite link is not yet revealed in the DOM."
+  },
+  "popupBgaShareInputPlaceholder": {
+    "message": "Paste https://bga.li/t/… or table URL",
+    "description": "Placeholder for manual BGA table URL input."
+  },
+  "popupBgaShareNoPartnersTitle": {
+    "message": "No accepted invitation or recent DM yet",
+    "description": "Empty state title when user has no accepted invitations or recent DMs."
+  },
+  "popupBgaShareNoPartnersSub": {
+    "message": "Invite a compatible player in the Social tab first.",
+    "description": "Empty state subtitle for BGA table share banner."
+  },
+  "popupBgaSharePickPlayer": {
+    "message": "Pick a player →",
+    "description": "CTA button to open Social tab from BGA table share empty state."
+  },
+  "popupBgaShareInviteMeta": {
+    "message": "$game$ · accepted",
+    "description": "Metadata subtitle on an accepted play invitation partner row.",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Wingspan"
+      }
+    }
+  },
+  "popupBgaShareDmMeta": {
+    "message": "Recent DM",
+    "description": "Metadata subtitle on a recent DM partner row."
+  },
+  "popupBgaShareAction": {
+    "message": "Share with $name$",
+    "description": "1-click button to share table link with an invitation partner.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Camille"
+      }
+    }
+  },
+  "popupBgaShareDmAction": {
+    "message": "Send DM",
+    "description": "1-click button to send table link via DM."
+  },
+  "popupBgaShareSentTitle": {
+    "message": "✓ Table link shared with $name$",
+    "description": "Confirmation title after sharing a BGA table link.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Camille"
+      }
+    }
+  },
+  "popupBgaShareSentInviteSub": {
+    "message": "Updated on /play and sent in your direct conversation.",
+    "description": "Confirmation subtitle after sharing via PlayInvitation."
+  },
+  "popupBgaShareSentDmSub": {
+    "message": "Sent to your direct conversation on BGM.",
+    "description": "Confirmation subtitle after sharing via DM."
+  },
+  "popupBgaShareViewPlay": {
+    "message": "View on /play ↗",
+    "description": "Link button to open /play after sharing a table."
+  },
+  "popupBgaShareOpenDm": {
+    "message": "Open DM ↗",
+    "description": "Link button to open DM after sharing a table."
+  },
+  "popupBgaShareSuccessToast": {
+    "message": "BGA table shared with $name$",
+    "description": "Toast shown after sharing BGA table link.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Camille"
+      }
+    }
+  },
+  "popupBgaShareError": {
+    "message": "Could not share table link. Please try again.",
+    "description": "Error shown if sharing BGA table link fails."
+  },
+  "popupBgaShareDmBody": {
+    "message": "I opened a BGA table for $game$: $url$",
+    "description": "Contextualized DM message body sent when sharing a BGA table without an active PlayInvitation.",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Wingspan"
+      },
+      "url": {
+        "content": "$2",
+        "example": "https://bga.li/t/12345"
+      }
+    }
+  },
+  "popupAccountTasteCardTitle": {
+    "message": "Share my Taste Card",
+    "description": "Title of the Taste Card row in the Account drawer."
+  },
+  "popupAccountTasteCardSub": {
+    "message": "Open your shareable board game profile card",
+    "description": "Subtitle of the Taste Card row when ratings count is 0."
+  },
+  "popupAccountTasteCardSubCount": {
+    "message": "Open your 1200×630 shareable card ($count$ rated)",
+    "description": "Subtitle of the Taste Card row with ratings count.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "24"
+      }
+    }
+  },
+  "popupAccountCopyLink": {
+    "message": "Copy link",
+    "description": "Button to copy canonical profile URL in Account drawer."
+  },
+  "popupAccountTasteCardOpen": {
+    "message": "Open ↗",
+    "description": "Button to open Taste Card modal on BGM web."
+  },
+  "popupAccountLinkCopied": {
+    "message": "Copied ✓",
+    "description": "Temporary label on Copy link button after copying."
+  },
+  "popupAccountLinkCopiedToast": {
+    "message": "Profile link copied",
+    "description": "Toast after copying canonical profile URL."
+  },
+  "popupTasteCardPostRateSub": {
+    "message": "Your Taste Card is ready ($count$ ratings).",
+    "description": "Subtle post-rating reminder text when user has >= 3 ratings.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
+  "popupTasteCardPostRateCta": {
+    "message": "Taste Card ↗",
+    "description": "Subtle post-rating reminder CTA button."
   }
 }
