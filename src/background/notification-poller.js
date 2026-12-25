@@ -5,6 +5,53 @@
 const MAX_PENDING_NOTIFICATION_URLS = 50;
 const PENDING_NOTIFICATION_URLS_KEY = 'pendingNotificationUrls';
 
+function resolveMatchHelpers() {
+  if (
+    typeof globalThis.normalizeMatchScorePercent === 'function' &&
+    typeof globalThis.getMatchConfidence === 'function'
+  ) {
+    return {
+      normalizeMatchScorePercent: globalThis.normalizeMatchScorePercent,
+      getMatchConfidence: globalThis.getMatchConfidence,
+    };
+  }
+  if (typeof module !== 'undefined' && typeof module.require === 'function') {
+    const mod = module.require('../lib/normalize.js');
+    if (typeof mod?.normalizeMatchScorePercent === 'function') {
+      return {
+        normalizeMatchScorePercent: mod.normalizeMatchScorePercent,
+        getMatchConfidence: mod.getMatchConfidence,
+      };
+    }
+  }
+  return {
+    normalizeMatchScorePercent: (rawScore) => {
+      if (rawScore === null || rawScore === undefined || rawScore === '') return null;
+      const num = Number(rawScore);
+      if (!Number.isFinite(num) || num < 0) return null;
+      if (num > 0 && num < 1) return Math.round(num * 100);
+      return Math.min(100, Math.round(num));
+    },
+    getMatchConfidence: (match) => match?.confidence ?? match?.taste_similarity?.confidence ?? null,
+  };
+}
+
+function isNotifiableMatch(match) {
+  if (!match || match.cold_start === true) return false;
+  const { normalizeMatchScorePercent, getMatchConfidence } = resolveMatchHelpers();
+  const score = normalizeMatchScorePercent(match.score);
+  if (score === null) return false;
+  if (score >= 70) return true;
+  return score >= 55 && getMatchConfidence(match) === 'high';
+}
+
+function formatMatchScoreForNotif(match) {
+  const { normalizeMatchScorePercent, getMatchConfidence } = resolveMatchHelpers();
+  const score = normalizeMatchScorePercent(match?.score);
+  if (score === null) return '';
+  return getMatchConfidence(match) === 'moderate' ? `~${score}` : String(score);
+}
+
 const POLL_FEEDS = [
   {
     id: 'news',
@@ -67,14 +114,18 @@ const POLL_FEEDS = [
     maxSeenIds: 100,
     endpoint: '/api/matches/new',
     mode: 'id-diff',
-    extractItems: (data) => (Array.isArray(data?.matches) ? data.matches : []),
+    extractItems: (data) => {
+      if (data?.is_cold_start === true) return [];
+      const list = Array.isArray(data?.matches) ? data.matches : [];
+      return list.filter(isNotifiableMatch);
+    },
     getItemId: (item) => item.user_id,
     buildNotificationId: (_newItems, now) => `bgm-match-${now()}`,
     buildNotification: (newItems, i18nApi) => {
       const top = newItems[0];
       const message =
         newItems.length === 1
-          ? i18nApi.getMessage('notifMatchOne', [top.username, String(top.score)])
+          ? i18nApi.getMessage('notifMatchOne', [top.username, formatMatchScoreForNotif(top)])
           : i18nApi.getMessage('notifMatchMany', [top.username, String(newItems.length - 1)]);
       return {
         type: 'basic',

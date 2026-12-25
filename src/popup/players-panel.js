@@ -1,5 +1,5 @@
-// Direction A (Editorial Clean) workflow for Panel 3 — Players (Activité, Affinités, Messages)
-// with inline quick-reply, mark-all-read, follow-back, and affinity invites (BGM-1579).
+// Direction A (Editorial Clean) workflow for Panel 3 — Social (Activity, Matches, Messages)
+// with inline quick-reply, mark-all-read, follow-back, and match invites (BGM-1579, BGM-1643).
 // Loaded via <script src="players-panel.js"> in popup.html and CommonJS require() in Jest.
 (function (root) {
   function resolveHelpers() {
@@ -8,6 +8,51 @@
       return module.require('./popup-state.js').BgmPopupHelpers;
     }
     return null;
+  }
+
+  function resolveNormalizeHelpers() {
+    if (
+      typeof root.normalizeMatchScorePercent === 'function' &&
+      typeof root.getMatchConfidence === 'function'
+    ) {
+      return {
+        normalizeMatchScorePercent: root.normalizeMatchScorePercent,
+        getMatchConfidence: root.getMatchConfidence,
+      };
+    }
+    if (typeof module !== 'undefined' && typeof module.require === 'function') {
+      const mod = module.require('../lib/normalize.js');
+      if (typeof mod?.normalizeMatchScorePercent === 'function') {
+        return {
+          normalizeMatchScorePercent: mod.normalizeMatchScorePercent,
+          getMatchConfidence: mod.getMatchConfidence,
+        };
+      }
+    }
+    return {
+      normalizeMatchScorePercent: (rawScore) => {
+        if (rawScore === null || rawScore === undefined || rawScore === '') return null;
+        const num = Number(rawScore);
+        if (!Number.isFinite(num) || num < 0) return null;
+        if (num > 0 && num < 1) return Math.round(num * 100);
+        return Math.min(100, Math.round(num));
+      },
+      getMatchConfidence: (match) =>
+        match?.confidence ?? match?.taste_similarity?.confidence ?? null,
+    };
+  }
+
+  function resolveNormalizeBgg() {
+    if (typeof root.normalizeBgg === 'function') return root.normalizeBgg;
+    if (typeof module !== 'undefined' && typeof module.require === 'function') {
+      const mod = module.require('../lib/rating.js');
+      if (typeof mod?.normalizeBgg === 'function') return mod.normalizeBgg;
+    }
+    return (r) => {
+      const n = Number(r);
+      if (!Number.isFinite(n) || n <= 0) return null;
+      return n > 5 ? Math.round((n / 2) * 2) / 2 : n;
+    };
   }
 
   /**
@@ -108,10 +153,176 @@
   }
 
   function normalizeScorePercent(rawScore) {
-    const num = Number(rawScore);
-    if (!Number.isFinite(num) || num <= 0) return null;
-    if (num <= 1) return Math.round(num * 100);
-    return Math.min(100, Math.round(num));
+    return resolveNormalizeHelpers().normalizeMatchScorePercent(rawScore);
+  }
+
+  function formatFiveStarValue(rawVal) {
+    if (rawVal === null || rawVal === undefined || rawVal === '') return '';
+    const num = Number(rawVal);
+    if (!Number.isFinite(num) || num <= 0) return String(rawVal);
+    const norm = resolveNormalizeBgg()(num);
+    if (norm === null || !Number.isFinite(norm)) return String(rawVal);
+    return Number.isInteger(norm) ? String(norm) : norm.toFixed(1).replace(/\.0$/, '');
+  }
+
+  const PLAYER_SLOT_I18N = {
+    mon_morning: ['playerSlotMonMorning', 'Monday mornings'],
+    mon_afternoon: ['playerSlotMonAfternoon', 'Monday afternoons'],
+    mon_evening: ['playerSlotMonEvening', 'Monday evenings'],
+    mon_night: ['playerSlotMonNight', 'Monday nights'],
+    tue_morning: ['playerSlotTueMorning', 'Tuesday mornings'],
+    tue_afternoon: ['playerSlotTueAfternoon', 'Tuesday afternoons'],
+    tue_evening: ['playerSlotTueEvening', 'Tuesday evenings'],
+    tue_night: ['playerSlotTueNight', 'Tuesday nights'],
+    wed_morning: ['playerSlotWedMorning', 'Wednesday mornings'],
+    wed_afternoon: ['playerSlotWedAfternoon', 'Wednesday afternoons'],
+    wed_evening: ['playerSlotWedEvening', 'Wednesday evenings'],
+    wed_night: ['playerSlotWedNight', 'Wednesday nights'],
+    thu_morning: ['playerSlotThuMorning', 'Thursday mornings'],
+    thu_afternoon: ['playerSlotThuAfternoon', 'Thursday afternoons'],
+    thu_evening: ['playerSlotThuEvening', 'Thursday evenings'],
+    thu_night: ['playerSlotThuNight', 'Thursday nights'],
+    fri_morning: ['playerSlotFriMorning', 'Friday mornings'],
+    fri_afternoon: ['playerSlotFriAfternoon', 'Friday afternoons'],
+    fri_evening: ['playerSlotFriEvening', 'Friday evenings'],
+    fri_night: ['playerSlotFriNight', 'Friday nights'],
+    sat_morning: ['playerSlotSatMorning', 'Saturday mornings'],
+    sat_afternoon: ['playerSlotSatAfternoon', 'Saturday afternoons'],
+    sat_evening: ['playerSlotSatEvening', 'Saturday evenings'],
+    sat_night: ['playerSlotSatNight', 'Saturday nights'],
+    sun_morning: ['playerSlotSunMorning', 'Sunday mornings'],
+    sun_afternoon: ['playerSlotSunAfternoon', 'Sunday afternoons'],
+    sun_evening: ['playerSlotSunEvening', 'Sunday evenings'],
+    sun_night: ['playerSlotSunNight', 'Sunday nights'],
+  };
+
+  const PLAYER_TAG_I18N = {
+    play_pace_turn_based: ['playerExplPaceTurnBased', 'Turn-based'],
+    play_pace_realtime: ['playerExplPaceRealtime', 'Real-time'],
+    many_shared_boardgames: ['playerExplTagManyShared', 'Many shared games'],
+    several_shared_boardgames: ['playerExplTagSeveralShared', 'Several shared games'],
+    similar_taste: ['playerExplTagSimilarTaste', 'Similar taste'],
+    shared_platforms_tag: ['playerExplTagSharedPlatforms', 'Shared platforms'],
+    shared_languages_tag: ['playerExplTagSharedLanguages', 'Shared languages'],
+    same_timezone: ['playerExplTagSameTimezone', 'Same timezone'],
+    similar_preferences: ['playerExplTagSimilarPrefs', 'Similar preferences'],
+    some_overlap: ['playerExplTagSomeOverlap', 'Some overlap'],
+    suggested_for_you: ['playerExplTagSuggested', 'Suggested for you'],
+    friend_of_friend: ['playerExplTagFriendOfFriend', 'Friend of a friend'],
+    popular_player: ['playerExplTagPopularPlayer', 'Popular on BoardGameMatcher'],
+  };
+
+  const COLD_START_REASON_CODES = {
+    'Friend of a friend': 'friend_of_friend',
+    'Popular on BoardGameMatcher': 'popular_player',
+    'Suggested for you': 'suggested_for_you',
+  };
+
+  function formatPlayerExplanationItem(item, t) {
+    if (!item || typeof item.code !== 'string') return '';
+    const p = item.params || {};
+    const code = item.code;
+
+    if (code === 'shared_rated_boardgame') {
+      const rating = formatFiveStarValue(p.rating);
+      const boardgame = p.boardgame || '';
+      return t(
+        'playerExplSharedRatedBoardgame',
+        [rating, boardgame],
+        `${rating}★ on ${boardgame} like you`
+      );
+    }
+    if (code === 'shared_interest') {
+      const boardgame = p.boardgame || '';
+      return t('playerExplSharedInterest', [boardgame], `Both want ${boardgame}`);
+    }
+    if (code === 'shared_play_session') {
+      const boardgame = p.boardgame || '';
+      return t('playerExplSharedPlaySession', [boardgame], `Both played ${boardgame}`);
+    }
+    if (code === 'mutual_friends') {
+      const count = Number(p.count || 0);
+      if (count <= 0) return '';
+      if (count === 1) return t('playerExplMutualFriendOne', [], '1 mutual friend');
+      return t('playerExplMutualFriendsMany', [String(count)], `${count} mutual friends`);
+    }
+    if (code === 'shared_availability') {
+      const rawSlot = String(p.slot || '');
+      const slotEntry = PLAYER_SLOT_I18N[rawSlot];
+      const slotLabel = slotEntry ? t(slotEntry[0], [], slotEntry[1]) : rawSlot;
+      return t('playerExplSharedAvailability', [slotLabel], `Plays ${slotLabel}`);
+    }
+    if (code === 'shared_platforms') {
+      return Array.isArray(p.platforms) ? p.platforms.filter(Boolean).join(', ') : '';
+    }
+    if (code === 'shared_languages') {
+      return Array.isArray(p.languages) ? p.languages.filter(Boolean).join(', ') : '';
+    }
+    if (PLAYER_TAG_I18N[code]) {
+      const [key, fallback] = PLAYER_TAG_I18N[code];
+      return t(key, [], fallback);
+    }
+    if (code === 'cold_start_reason') {
+      const reason = String(p.reason || '');
+      const mapped = COLD_START_REASON_CODES[reason];
+      if (mapped && PLAYER_TAG_I18N[mapped]) {
+        const [key, fallback] = PLAYER_TAG_I18N[mapped];
+        return t(key, [], fallback);
+      }
+      return reason;
+    }
+    return '';
+  }
+
+  function resolveMatchScoreDisplay(match, t) {
+    if (!match || match.cold_start === true) return null;
+    const pct = normalizeScorePercent(match.score);
+    if (pct === null || pct < 55) return null;
+    const sharedRatedCount = match.taste_similarity?.shared_rated_count ?? null;
+    if (sharedRatedCount != null && Number(sharedRatedCount) < 3) return null;
+
+    const conf = resolveNormalizeHelpers().getMatchConfidence(match);
+    // In v2 payloads where confidence is explicitly null (n < 3), never show %
+    if (
+      match.confidence === null &&
+      (!match.taste_similarity || match.taste_similarity.confidence === null)
+    ) {
+      return null;
+    }
+    const isModerate = conf === 'moderate';
+    const label = isModerate ? `~${pct}%` : `${pct}%`;
+
+    const countNum = sharedRatedCount != null ? Number(sharedRatedCount) : null;
+    let title;
+    if (isModerate) {
+      title =
+        countNum && countNum > 0
+          ? t(
+              'popupPlayersConfidenceModerateTip',
+              [String(countNum)],
+              `Estimate from ${countNum} shared rated games — sharpens from 8`
+            )
+          : t(
+              'popupPlayersConfidenceModerateGenericTip',
+              [],
+              'Estimate from 3–7 shared rated games — sharpens from 8'
+            );
+    } else {
+      title =
+        countNum && countNum > 0
+          ? t(
+              'popupPlayersConfidenceHighTip',
+              [String(countNum)],
+              `Calculated from ${countNum} shared rated games`
+            )
+          : t(
+              'popupPlayersConfidenceHighGenericTip',
+              [],
+              'Calculated from your shared rated games'
+            );
+    }
+
+    return { label, title, isModerate };
   }
 
   function createPlayersPanelWorkflow({
@@ -135,6 +346,7 @@
     let unreadCount = 0;
     let notifications = [];
     let matches = [];
+    let matchesColdStart = false;
     let loading = false;
     const followedSet = new Set();
     const sentHistoryByUser = new Map(); // username -> [{ body, time, own: true }]
@@ -525,7 +737,48 @@
       });
     }
 
-    function renderAffinitiesView(container) {
+    function renderMatchesView(container) {
+      const catchEl = doc.createElement('p');
+      catchEl.className = 'ed-pane-sub pl-matches-catch';
+      catchEl.textContent = t(
+        'popupPlayersMatchesCatch',
+        [],
+        'Ranked by shared platforms & pace — taste % appears from 3+ shared rated games.'
+      );
+      catchEl.title = t(
+        'popupPlayersMatchesCatchTip',
+        [],
+        'Only explicit shared ratings drive the %, while platforms, languages, play pace, and shared interests determine order. Rate more games or complete your profile to refine matches.'
+      );
+      container.appendChild(catchEl);
+
+      if (matchesColdStart && matches.length > 0) {
+        const csBanner = doc.createElement('div');
+        csBanner.className = 'ed-nudge ed-fallback-banner pl-coldstart-banner';
+        const csCopy = doc.createElement('div');
+        csCopy.className = 'ed-nudge-copy';
+        const csTitle = doc.createElement('div');
+        csTitle.className = 'ed-nudge-title';
+        csTitle.textContent = t('popupPlayersColdStartTitle', [], 'Cold start · practical matches');
+        const csSub = doc.createElement('div');
+        csSub.className = 'ed-nudge-sub';
+        csSub.textContent = t(
+          'popupPlayersColdStartSub',
+          [],
+          'Rate 5+ games to unlock taste % — ranked for now by shared platforms, languages, play pace, and interests.'
+        );
+        csCopy.appendChild(csTitle);
+        csCopy.appendChild(csSub);
+        const csBtn = doc.createElement('button');
+        csBtn.type = 'button';
+        csBtn.className = 'ed-cta-btn';
+        csBtn.textContent = t('popupRateMoreGamesCta', [], 'Rate games ↗');
+        csBtn.addEventListener('click', () => openUrl('/discover'));
+        csBanner.appendChild(csCopy);
+        csBanner.appendChild(csBtn);
+        container.appendChild(csBanner);
+      }
+
       const user = state?.getUser?.();
       const missingLangs =
         !Array.isArray(user?.languages_spoken) || user.languages_spoken.length === 0;
@@ -587,7 +840,7 @@
       matches.forEach((m) => {
         const username = m.username || '';
         const displayName = m.display_name || username;
-        const pct = normalizeScorePercent(m.score);
+        const scoreDisplay = resolveMatchScoreDisplay(m, t);
 
         const row = doc.createElement('div');
         row.className = 'pl-row';
@@ -608,10 +861,11 @@
         nameLink.addEventListener('click', () => openUrl(`/u/${encodeURIComponent(username)}`));
         top.appendChild(nameLink);
 
-        if (pct !== null) {
+        if (scoreDisplay) {
           const scoreEl = doc.createElement('span');
-          scoreEl.className = 'pl-score';
-          scoreEl.textContent = `${pct}%`;
+          scoreEl.className = scoreDisplay.isModerate ? 'pl-score pl-score--moderate' : 'pl-score';
+          scoreEl.textContent = scoreDisplay.label;
+          scoreEl.title = scoreDisplay.title;
           top.appendChild(scoreEl);
         }
         body.appendChild(top);
@@ -622,18 +876,34 @@
             : m.top_shared_game && typeof m.top_shared_game.name === 'string'
               ? m.top_shared_game.name
               : '';
-        const firstExplanation =
-          Array.isArray(m.explanations) && typeof m.explanations[0] === 'string'
-            ? m.explanations[0]
-            : '';
+        const hasStructuredItems =
+          Array.isArray(m.explanation_items) && m.explanation_items.length > 0;
+        const resolvedExplanations = hasStructuredItems
+          ? m.explanation_items.map((item) => formatPlayerExplanationItem(item, t)).filter(Boolean)
+          : Array.isArray(m.explanations)
+            ? m.explanations.filter((s) => typeof s === 'string' && s)
+            : [];
+        const shownExplanations = resolvedExplanations.slice(0, 2);
+        const hasAvailabilityItem =
+          hasStructuredItems &&
+          m.explanation_items.some((item) => item?.code === 'shared_availability');
 
         const metaParts = [];
         const explanationMentionsGame =
           Boolean(topGameName) &&
-          firstExplanation.toLowerCase().includes(topGameName.toLowerCase());
+          shownExplanations.some((txt) => txt.toLowerCase().includes(topGameName.toLowerCase()));
         if (topGameName && !explanationMentionsGame) {
-          metaParts.push(topGameName);
-        } else if (!topGameName && !firstExplanation && m.shared_game_count > 0) {
+          const myR =
+            m.top_shared_game && typeof m.top_shared_game === 'object'
+              ? formatFiveStarValue(m.top_shared_game.my_rating)
+              : '';
+          const theirR =
+            m.top_shared_game && typeof m.top_shared_game === 'object'
+              ? formatFiveStarValue(m.top_shared_game.their_rating)
+              : '';
+          const topLabel = myR && theirR ? `${topGameName} (${myR}★ / ${theirR}★)` : topGameName;
+          metaParts.push(topLabel);
+        } else if (!topGameName && shownExplanations.length === 0 && m.shared_game_count > 0) {
           metaParts.push(
             t(
               'popupPlayersSharedGames',
@@ -642,10 +912,14 @@
             )
           );
         }
-        if (firstExplanation) {
-          metaParts.push(firstExplanation);
+        for (const expText of shownExplanations) {
+          metaParts.push(expText);
         }
-        if (Array.isArray(m.availability_slots) && m.availability_slots.length > 0) {
+        if (
+          !hasAvailabilityItem &&
+          Array.isArray(m.availability_slots) &&
+          m.availability_slots.length > 0
+        ) {
           metaParts.push(m.availability_slots.slice(0, 2).join(', '));
         }
 
@@ -716,7 +990,7 @@
         es.textContent = t(
           'popupPlayersNoMessagesSub',
           [],
-          'Open your inbox on BGM or invite a player from Affinities.'
+          'Open your inbox on BGM or invite a player from Matches.'
         );
         empty.appendChild(et);
         empty.appendChild(es);
@@ -920,7 +1194,7 @@
       }
 
       if (activeSubTab === 'affinities') {
-        renderAffinitiesView(body);
+        renderMatchesView(body);
       } else if (activeSubTab === 'messages') {
         renderMessagesView(body);
       } else {
@@ -995,14 +1269,17 @@
       // Keep Players -> Activity focused on social/player events (platform arrivals belong in Discover)
       notifications = notifications.filter(isSocialNotification);
 
-      // 3. Matches / Affinities
+      // 3. Matches
       matches = [];
+      matchesColdStart = false;
       if (matchesRes && matchesRes.ok) {
         try {
           const data = await matchesRes.json();
           matches = Array.isArray(data?.matches) ? data.matches : [];
+          matchesColdStart = Boolean(data?.is_cold_start);
         } catch (_e) {
           matches = [];
+          matchesColdStart = false;
         }
       }
 
@@ -1023,6 +1300,7 @@
         unreadCount = 0;
         notifications = [];
         matches = [];
+        matchesColdStart = false;
         activeThread = null;
         updateNavBadges();
       }
@@ -1070,6 +1348,7 @@
       createPlayersPanelWorkflow,
       parseNotificationsHtml,
       normalizeScorePercent,
+      formatPlayerExplanationItem,
     };
   }
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -11,17 +11,21 @@ const {
   createPlayersPanelWorkflow,
   parseNotificationsHtml,
   normalizeScorePercent,
+  formatPlayerExplanationItem,
 } = require('../src/popup/players-panel.js');
 
 const popupHtml = fs.readFileSync(path.resolve(__dirname, '../src/popup/popup.html'), 'utf8');
 const enMessages = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, '../_locales/en/messages.json'), 'utf8')
 );
+const frMessages = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, '../_locales/fr/messages.json'), 'utf8')
+);
 
-function makeI18n() {
+function makeI18n(bundle = enMessages) {
   return {
     getMessage(key, substitutions) {
-      const entry = enMessages[key];
+      const entry = bundle[key];
       if (!entry || typeof entry.message !== 'string') return '';
       const args = Array.isArray(substitutions)
         ? substitutions
@@ -35,7 +39,7 @@ function makeI18n() {
             const idx = parseInt(n, 10) - 1;
             return idx >= 0 && idx < args.length ? args[idx] : '';
           });
-          out = out.split(`$${name}$`).join(resolved);
+          out = out.replace(new RegExp(`\\$${name}\\$`, 'gi'), () => resolved);
         }
       }
       return out.replace(/\$(\d+)/g, (_, n) => {
@@ -67,6 +71,8 @@ function createHarness({
   user = { id: 1, username: 'julien', languages_spoken: [], timezone: null },
   sendStatus = 200,
   matches = null,
+  isColdStart = false,
+  i18nBundle = enMessages,
 } = {}) {
   document.documentElement.innerHTML = popupHtml;
 
@@ -101,6 +107,7 @@ function createHarness({
           ok: true,
           status: 200,
           json: async () => ({
+            is_cold_start: isColdStart,
             matches: matches || [
               {
                 username: 'lucas',
@@ -124,7 +131,11 @@ function createHarness({
         return { ok: true, status: 200, text: async () => '<button>Following</button>' };
       }
       if (url.includes('/api/messages/') && url.endsWith('/send')) {
-        return { ok: sendStatus >= 200 && sendStatus < 300, status: sendStatus, text: async () => '' };
+        return {
+          ok: sendStatus >= 200 && sendStatus < 300,
+          status: sendStatus,
+          text: async () => '',
+        };
       }
       return { ok: false, status: 404, json: async () => ({}) };
     },
@@ -132,7 +143,7 @@ function createHarness({
 
   const state = createPopupState({ user });
   const chromeApi = {
-    i18n: makeI18n(),
+    i18n: makeI18n(i18nBundle),
     tabs: { create: (opts) => createdTabs.push(opts) },
     storage: { local: { get: async () => ({}), set: async () => {} } },
   };
@@ -168,6 +179,7 @@ describe('players-panel workflow (src/popup/players-panel.js, BGM-1579)', () => 
 
     expect(normalizeScorePercent(0.87)).toBe(87);
     expect(normalizeScorePercent(92)).toBe(92);
+    expect(normalizeScorePercent(1)).toBe(1);
     expect(normalizeScorePercent(null)).toBeNull();
   });
 
@@ -297,5 +309,180 @@ describe('players-panel workflow (src/popup/players-panel.js, BGM-1579)', () => 
     row.querySelector('.pl-invite-btn').click();
     expect(document.getElementById('players-thread-input').value).toContain('Azul');
     expect(document.getElementById('players-thread-input').value).not.toContain('[object Object]');
+  });
+
+  test('renders confidence (~% moderate vs high tooltip), hides % below 55, localizes explanation_items, and shows pedagogical catchphrase', async () => {
+    const h = createHarness({
+      i18nBundle: frMessages,
+      user: { id: 1, username: 'julien', languages_spoken: ['fr'], timezone: 'Europe/Paris' },
+      matches: [
+        {
+          username: 'alice',
+          display_name: 'Alice',
+          score: 78,
+          confidence: 'moderate',
+          taste_similarity: { score: 78, shared_rated_count: 4, confidence: 'moderate' },
+          shared_game_count: 4,
+          top_shared_game: { name: 'Wingspan', my_rating: 4.5, their_rating: 4.5 },
+          explanation_items: [
+            {
+              code: 'shared_rated_boardgame',
+              params: { boardgame: 'Wingspan', rating: '4.5', my_rating: 4.5, their_rating: 4.5 },
+            },
+            { code: 'shared_availability', params: { slot: 'fri_evening' } },
+          ],
+          explanations: ['4.5★ on Wingspan like you', 'Plays Friday evenings'],
+        },
+        {
+          username: 'bob',
+          display_name: 'Bob',
+          score: 84,
+          confidence: 'high',
+          taste_similarity: { score: 84, shared_rated_count: 10, confidence: 'high' },
+          shared_game_count: 10,
+          explanation_items: [
+            { code: 'shared_interest', params: { boardgame: 'Terraforming Mars' } },
+            { code: 'mutual_friends', params: { count: 2 } },
+          ],
+        },
+        {
+          username: 'charlie',
+          display_name: 'Charlie',
+          score: 48,
+          confidence: 'moderate',
+          taste_similarity: { score: 48, shared_rated_count: 4, confidence: 'moderate' },
+          shared_game_count: 4,
+          explanation_items: [{ code: 'play_pace_turn_based', params: {} }],
+        },
+      ],
+    });
+    h.workflow.init();
+    await new Promise((r) => setTimeout(r, 0));
+
+    document.getElementById('players-tab-affinities').click();
+
+    // Pedagogical catchphrase present in Matches subtab
+    const catchEl = document.querySelector('.pl-matches-catch');
+    expect(catchEl).not.toBeNull();
+    expect(catchEl.textContent).toContain('3');
+
+    // Moderate confidence -> ~78% + French tooltip
+    const aliceRow = document.querySelector('[data-match-username="alice"]');
+    const aliceScore = aliceRow.querySelector('.pl-score');
+    expect(aliceScore.textContent).toBe('~78%');
+    expect(aliceScore.title).toContain('4');
+    expect(aliceScore.title).toContain('8');
+    expect(aliceRow.textContent).toContain('4.5★ sur Wingspan comme vous');
+    expect(aliceRow.textContent).toContain('vendredi soir');
+
+    // High confidence -> 84% + French tooltip + localized explanation_items
+    const bobRow = document.querySelector('[data-match-username="bob"]');
+    const bobScore = bobRow.querySelector('.pl-score');
+    expect(bobScore.textContent).toBe('84%');
+    expect(bobScore.title).toContain('10');
+    expect(bobRow.textContent).toContain('Terraforming Mars');
+    expect(bobRow.textContent).toContain('2 amis en commun');
+
+    // Below 55% -> score hidden, practical explanation still shown in French
+    const charlieRow = document.querySelector('[data-match-username="charlie"]');
+    expect(charlieRow.querySelector('.pl-score')).toBeNull();
+    expect(charlieRow.textContent).toContain('Tour par tour');
+  });
+
+  test('formatPlayerExplanationItem translates structured player explanation codes and slots in French', () => {
+    const frI18n = makeI18n(frMessages);
+    const tFr = (key, subs, fallback) => frI18n.getMessage(key, subs) || fallback;
+
+    expect(
+      formatPlayerExplanationItem(
+        { code: 'shared_play_session', params: { boardgame: 'Root' } },
+        tFr
+      )
+    ).toBe('Vous avez tous les deux joué à Root');
+    expect(formatPlayerExplanationItem({ code: 'mutual_friends', params: { count: 1 } }, tFr)).toBe(
+      '1 ami en commun'
+    );
+    expect(
+      formatPlayerExplanationItem(
+        { code: 'shared_platforms', params: { platforms: ['BGA', 'Yucata'] } },
+        tFr
+      )
+    ).toBe('BGA, Yucata');
+    expect(
+      formatPlayerExplanationItem(
+        { code: 'shared_languages', params: { languages: ['FR', 'EN'] } },
+        tFr
+      )
+    ).toBe('FR, EN');
+    expect(formatPlayerExplanationItem({ code: 'play_pace_realtime', params: {} }, tFr)).toBe(
+      'Temps réel'
+    );
+    expect(formatPlayerExplanationItem({ code: 'similar_taste', params: {} }, tFr)).toBe(
+      'Goûts similaires'
+    );
+    expect(
+      formatPlayerExplanationItem(
+        { code: 'cold_start_reason', params: { reason: 'Friend of a friend' } },
+        tFr
+      )
+    ).toBe("Ami d'un ami");
+    expect(
+      formatPlayerExplanationItem(
+        { code: 'shared_availability', params: { slot: 'sun_morning' } },
+        tFr
+      )
+    ).toBe('Joue le dimanche matin');
+  });
+
+  test('hides % when shared_rated_count < 3 or cold_start is true or score is 1, shows cold-start banner, and formats top_shared_game ratings fallback', async () => {
+    const h = createHarness({
+      i18nBundle: frMessages,
+      isColdStart: true,
+      user: { id: 1, username: 'julien', languages_spoken: ['fr'], timezone: 'Europe/Paris' },
+      matches: [
+        {
+          username: 'few_shared',
+          display_name: 'Few Shared',
+          score: 75,
+          confidence: null,
+          taste_similarity: { score: 75, shared_rated_count: 2, confidence: null },
+          shared_game_count: 2,
+          top_shared_game: { name: 'Azul', my_rating: 4.5, their_rating: 4 },
+        },
+        {
+          username: 'cold_item',
+          display_name: 'Cold Item',
+          score: 82,
+          confidence: 'high',
+          cold_start: true,
+          explanations: ['Plateformes communes'],
+        },
+        {
+          username: 'one_pct',
+          display_name: 'One Pct',
+          score: 1,
+          confidence: 'moderate',
+          taste_similarity: { score: 1, shared_rated_count: 3, confidence: 'moderate' },
+        },
+      ],
+    });
+    h.workflow.init();
+    await new Promise((r) => setTimeout(r, 0));
+
+    document.getElementById('players-tab-affinities').click();
+
+    const banner = document.querySelector('.pl-coldstart-banner');
+    expect(banner).not.toBeNull();
+    expect(banner.textContent).toContain('Démarrage à froid');
+
+    const fewRow = document.querySelector('[data-match-username="few_shared"]');
+    expect(fewRow.querySelector('.pl-score')).toBeNull();
+    expect(fewRow.textContent).toContain('Azul (4.5★ / 4★)');
+
+    const coldRow = document.querySelector('[data-match-username="cold_item"]');
+    expect(coldRow.querySelector('.pl-score')).toBeNull();
+
+    const oneRow = document.querySelector('[data-match-username="one_pct"]');
+    expect(oneRow.querySelector('.pl-score')).toBeNull();
   });
 });
