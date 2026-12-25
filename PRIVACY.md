@@ -1,6 +1,6 @@
 # Privacy Policy — BoardGameMatcher Companion
 
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-25_
 
 The BoardGameMatcher Companion browser extension ("the extension") is a companion for [boardgamematcher.com](https://boardgamematcher.com) ("BGM"). This document describes what data the extension reads, what it transmits, what it stores locally, and why each browser permission is requested.
 
@@ -14,7 +14,7 @@ Content scripts run only on explicitly declared supported board game shops and p
 
 | Site | What the extension reads | When |
 | --- | --- | --- |
-| Supported board game shops (68 retail domains) | Product titles, prices, links, image URLs, and product metadata (player counts, designer/author, EAN/GTIN barcodes, JSON-LD) from the page DOM (or `__NEXT_DATA__` / Redux state for Next.js shops such as Veepee and Privalia) | On supported catalog/product pages to display BGM wishlist badges, catalog ratings, or product cards/overlays, and when you click **Extract** in the popup |
+| Supported board game shops (70 retail domains) | Product titles, prices, links, image URLs, and product metadata (player counts, designer/author, EAN/GTIN barcodes, JSON-LD) from the page DOM (or `__NEXT_DATA__` / Redux state for Next.js shops such as Veepee and Privalia) | On supported catalog/product pages to display BGM wishlist badges, catalog ratings, or product cards/overlays, and when you click **Extract** in the popup |
 | Board Game Arena (`boardgamearena.com`, `en.boardgamearena.com`) | Your play history (table IDs, games, dates, player counts, outcomes), public tournament metadata on `/group*` pages, game info on `/gamepanel*`, and the `TournoiEnLigneidt` session token cookie required as `X-Request-Token` by BGA's tournament API | Play history only when you click **Import BGA Plays**; tournament sync on BGA `/group*` pages; game info on `/gamepanel*` |
 | BoardGameGeek (`boardgamegeek.com`, `www.boardgamegeek.com`) | Your logged plays from BGG, and the page title on `/boardgame/*` detail pages (to pre-fill popup quick search) | Plays only when you click **Import BGG Plays**; `/boardgame/*` title when you open the popup |
 | Yucata.de (`www.yucata.de`) | Your play history from the Game History page | Only when you click **Import Yucata Plays** |
@@ -74,7 +74,7 @@ Stored in your browser's `chrome.storage.local` and `chrome.storage.session`, ne
 | `notifications` | Display optional browser notifications for new BGM messages, friend requests, player matches, and announcements (all configurable in Settings) |
 | `storage` | Persist local preferences, cached site profiles, custom patterns, and notification/sync state in `chrome.storage.local` and `chrome.storage.session` |
 | `scripting` | Inject extraction/pagination scripts and fallback play-import scrapers on user action (`executeScript`), read game titles on BGG `/boardgame/*` pages, and inject Base64 cover CSS (`insertCSS`) into in-page BGM cards so covers render cleanly despite strict shop CSP headers |
-| `host_permissions` (96 patterns) | Allow the service worker and content scripts to call BGM APIs and fetch cover images (`boardgamematcher.com`, `images.boardgamematcher.com`), read play/tournament APIs on supported play platforms (`boardgamearena.com`, `en.boardgamearena.com`, `tabletopia.com`, `ludopedia.com.br`, `www.ludopedia.com.br`), and inject CSP-safe Base64 cover CSS via `chrome.scripting.insertCSS` on the 49 retail domains with catalog badges or product overlays (16 Amazon TLDs `amazon.{at,be,ca,co.jp,co.uk,com,com.au,com.br,com.mx,de,es,fr,it,nl,pl,se}`, `board-game.co.uk`, `boardgamebliss.com`, `chaoscards.co.uk`, `dungeondice.it`, `espritjeu.com`, `gamenerdz.com`, `gamersdream.shop`, `knapix.com`, `kutami.de`, `le-passe-temps.com`, `lepion.com`, `ludifolie.com`, `ludiprix.fr`, `ludisphere.fr`, `ludum.fr`, `miniaturemarket.com`, `parkage.com`, `philibertnet.com`, `planszomania.pl`, `play-in.com`, `*.privalia.com`, `rebel.pl`, `spiele-offensive.de`, `spieletaxi.de`, `*.veepee.{at,be,de,es,fr,it,lu,nl}`, and `zatu.com`) |
+| `host_permissions` (100 patterns) | Allow the service worker and content scripts to call BGM APIs and fetch cover images (`boardgamematcher.com`, `images.boardgamematcher.com`), read play/tournament APIs on supported play platforms (`boardgamearena.com`, `en.boardgamearena.com`, `tabletopia.com`, `ludopedia.com.br`, `www.ludopedia.com.br`), and inject CSP-safe Base64 cover CSS via `chrome.scripting.insertCSS` on the 51 retail domains with catalog badges or product overlays (18 Amazon TLDs `amazon.{at,be,ca,co.jp,co.uk,com,com.au,com.br,com.mx,de,es,fr,in,it,nl,pl,se,sg}`, `board-game.co.uk`, `boardgamebliss.com`, `chaoscards.co.uk`, `dungeondice.it`, `espritjeu.com`, `gamenerdz.com`, `gamersdream.shop`, `knapix.com`, `kutami.de`, `le-passe-temps.com`, `lepion.com`, `ludifolie.com`, `ludiprix.fr`, `ludisphere.fr`, `ludum.fr`, `miniaturemarket.com`, `parkage.com`, `philibertnet.com`, `planszomania.pl`, `play-in.com`, `*.privalia.com`, `rebel.pl`, `spiele-offensive.de`, `spieletaxi.de`, `*.veepee.{at,be,de,es,fr,it,lu,nl}`, and `zatu.com`) |
 
 ## Contact
 
