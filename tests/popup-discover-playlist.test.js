@@ -8,9 +8,46 @@ const path = require('path');
 const { createBgmClient } = require('../src/lib/bgm-client.js');
 const { createPopupState } = require('../src/popup/popup-state.js');
 const { normalizeFiveStar, createStarRatingWidget } = require('../src/popup/star-rating.js');
-const { createDiscoverPlaylistWorkflow } = require('../src/popup/discover-playlist.js');
+const {
+  createDiscoverPlaylistWorkflow,
+  formatRecommendationExplanation,
+} = require('../src/popup/discover-playlist.js');
 
 const popupHtml = fs.readFileSync(path.resolve(__dirname, '../src/popup/popup.html'), 'utf8');
+const enMessages = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, '../_locales/en/messages.json'), 'utf8')
+);
+const frMessages = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, '../_locales/fr/messages.json'), 'utf8')
+);
+
+function makeI18n(bundle = enMessages) {
+  return {
+    getMessage(key, substitutions) {
+      const entry = bundle[key];
+      if (!entry || typeof entry.message !== 'string') return '';
+      const args = Array.isArray(substitutions)
+        ? substitutions
+        : substitutions != null
+          ? [substitutions]
+          : [];
+      let out = entry.message;
+      if (entry.placeholders) {
+        for (const [name, def] of Object.entries(entry.placeholders)) {
+          const resolved = (def.content || '').replace(/\$(\d+)/g, (_, n) => {
+            const idx = parseInt(n, 10) - 1;
+            return idx >= 0 && idx < args.length ? args[idx] : '';
+          });
+          out = out.replace(new RegExp(`\\$${name}\\$`, 'gi'), () => resolved);
+        }
+      }
+      return out.replace(/\$(\d+)/g, (_, n) => {
+        const idx = parseInt(n, 10) - 1;
+        return idx >= 0 && idx < args.length ? args[idx] : '';
+      });
+    },
+  };
+}
 
 describe('BgmStarRating (0.5★–5.0★ Letterboxd widget)', () => {
   test('normalizes legacy 0–10 and 0–5 ratings to 0.5-step 5-star scale', () => {
@@ -43,7 +80,7 @@ describe('BgmStarRating (0.5★–5.0★ Letterboxd widget)', () => {
 });
 
 describe('Direction A Discover, Playlist, Settings & Account workflow (BGM-1578)', () => {
-  function setup({ fetchImpl, localStore = {} } = {}) {
+  function setup({ fetchImpl, localStore = {}, i18nBundle = enMessages } = {}) {
     document.documentElement.innerHTML = popupHtml;
     const state = createPopupState();
     const openedUrls = [];
@@ -136,6 +173,7 @@ describe('Direction A Discover, Playlist, Settings & Account workflow (BGM-1578)
     });
 
     const chromeApi = {
+      i18n: makeI18n(i18nBundle),
       tabs: { create: ({ url }) => openedUrls.push(url) },
       storage: {
         local: {
@@ -185,7 +223,9 @@ describe('Direction A Discover, Playlist, Settings & Account workflow (BGM-1578)
     await new Promise((r) => setTimeout(r, 20));
     expect(requests.some((r) => r.url.includes('/api/collections/g1/wanttoplay'))).toBe(true);
     expect(document.getElementById('playlist-list').textContent).toContain('Wingspan');
-    expect(document.querySelector('#discover-list .ed-btn-pl--added')?.getAttribute('aria-pressed')).toBe('true');
+    expect(
+      document.querySelector('#discover-list .ed-btn-pl--added')?.getAttribute('aria-pressed')
+    ).toBe('true');
   });
 
   test('loads recommendations into dedicated #reco-list tab when opened', async () => {
@@ -240,5 +280,262 @@ describe('Direction A Discover, Playlist, Settings & Account workflow (BGM-1578)
     document.getElementById('account-back-btn').click();
     expect(document.getElementById('view-account').style.display).toBe('none');
     expect(document.getElementById('tab-panes').style.display).toBe('');
+  });
+
+  test('For me renders qualitative match_tier badges with tooltips, zero %, and localizes structured explanations', async () => {
+    const { state, wf } = setup({
+      i18nBundle: frMessages,
+      fetchImpl: async (url) => {
+        if (url.includes('/api/me/recommendations')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              ratings_count: 12,
+              fallback_mode: 'personalized',
+              items: [
+                {
+                  boardgame_id: 'g-strong',
+                  name: 'Dune: Imperium',
+                  slug: 'dune-imperium',
+                  display_rating: 4.4,
+                  match_tier: 'strong',
+                  is_fallback: false,
+                  explanation: {
+                    code: 'liked_mechanics',
+                    params: {
+                      anchor: 'Ark Nova',
+                      m1: 'Hand Management',
+                      m2: 'Worker Placement',
+                    },
+                  },
+                  explanation_text:
+                    'Because you liked Ark Nova · Hand Management & Worker Placement',
+                },
+                {
+                  boardgame_id: 'g-good',
+                  name: 'Cascadia',
+                  slug: 'cascadia',
+                  display_rating: 4.1,
+                  match_tier: 'good',
+                  is_fallback: false,
+                  explanation: {
+                    code: 'interest_category',
+                    params: { anchor: 'Azul', category: 'Abstract' },
+                  },
+                },
+                {
+                  boardgame_id: 'g-none',
+                  name: 'Heat',
+                  slug: 'heat',
+                  display_rating: 4.2,
+                  match_tier: null,
+                  is_fallback: false,
+                  explanation_text: 'Legacy plain explanation',
+                },
+              ],
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({ items: [] }) };
+      },
+    });
+
+    state.setUser({ id: 'u1', username: 'julien', display_name: 'Julien' });
+    wf.openRecommendationsTab();
+    await new Promise((r) => setTimeout(r, 20));
+
+    const recoList = document.getElementById('reco-list');
+    const rows = recoList.querySelectorAll('.ed-row');
+    expect(rows).toHaveLength(3);
+
+    // Zero numeric % anywhere in For me
+    expect(recoList.textContent).not.toMatch(/\d+\s*%/);
+
+    // Row 0: Strong match in French + tooltip + localized explanation
+    const strongBadge = rows[0].querySelector('.ed-tier-badge--strong');
+    expect(strongBadge).not.toBeNull();
+    expect(strongBadge.textContent).toBe('Forte affinité');
+    expect(strongBadge.title).toContain('4,0★');
+    expect(rows[0].querySelector('.ed-meta').textContent).toBe(
+      'Parce que vous avez aimé Ark Nova · Hand Management & Worker Placement'
+    );
+
+    // Row 1: Good match in French + tooltip + localized explanation
+    const goodBadge = rows[1].querySelector('.ed-tier-badge--good');
+    expect(goodBadge).not.toBeNull();
+    expect(goodBadge.textContent).toBe('Bon match');
+    expect(goodBadge.title.length).toBeGreaterThan(10);
+    expect(rows[1].querySelector('.ed-meta').textContent).toBe(
+      "D'après votre intérêt pour Azul · Abstract"
+    );
+
+    // Row 2: null match_tier -> no badge, falls back to explanation_text
+    expect(rows[2].querySelector('.ed-tier-badge')).toBeNull();
+    expect(rows[2].querySelector('.ed-meta').textContent).toBe('Legacy plain explanation');
+  });
+
+  test('For me renders explicit fallback banner and fallback badges when fallback_mode is platform_top_fallback', async () => {
+    const { state, wf } = setup({
+      fetchImpl: async (url) => {
+        if (url.includes('/api/me/recommendations')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              ratings_count: 0,
+              fallback_mode: 'platform_top_fallback',
+              items: [
+                {
+                  boardgame_id: 'g-fb',
+                  name: 'Catan',
+                  slug: 'catan',
+                  display_rating: 3.6,
+                  match_tier: null,
+                  is_fallback: true,
+                  explanation: { code: 'platform_top_fallback', params: {} },
+                },
+              ],
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({ items: [] }) };
+      },
+    });
+
+    state.setUser({ id: 'u1', username: 'julien', display_name: 'Julien' });
+    wf.openRecommendationsTab();
+    await new Promise((r) => setTimeout(r, 20));
+
+    const recoList = document.getElementById('reco-list');
+    const banner = recoList.querySelector('.ed-fallback-banner');
+    expect(banner).not.toBeNull();
+    expect(banner.textContent).toContain('Top on your platforms');
+    expect(banner.textContent).toContain('Rate 3+ games');
+
+    const fbBadge = recoList.querySelector('.ed-tier-badge--fallback');
+    expect(fbBadge).not.toBeNull();
+    expect(fbBadge.textContent).toBe('Top on your platforms');
+    expect(fbBadge.title).toContain('Popular on your selected platforms');
+    expect(recoList.querySelector('.ed-meta').textContent).toBe('Top rated on your platforms');
+  });
+
+  test('For me Not interested button dismisses recommendation via POST and restores on error', async () => {
+    let dismissOk = true;
+    const { state, wf, requests } = setup({
+      fetchImpl: async (url, init) => {
+        if (url.includes('/api/me/recommendations/') && url.endsWith('/dismiss')) {
+          return dismissOk
+            ? { ok: true, status: 200, json: async () => ({ dismissed: true }) }
+            : { ok: false, status: 500, json: async () => ({ error: 'boom' }) };
+        }
+        if (url.includes('/api/me/recommendations')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              ratings_count: 8,
+              fallback_mode: 'personalized',
+              items: [
+                {
+                  boardgame_id: 'uuid-1',
+                  name: 'Brass: Birmingham',
+                  slug: 'brass-birmingham',
+                  display_rating: 4.5,
+                  match_tier: 'strong',
+                  is_fallback: false,
+                  explanation_text: 'Strong fit',
+                },
+                {
+                  boardgame_id: 'uuid-2',
+                  name: '7 Wonders Duel',
+                  slug: '7-wonders-duel',
+                  display_rating: 4.2,
+                  match_tier: 'good',
+                  is_fallback: false,
+                  explanation_text: 'Good fit',
+                },
+              ],
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({ items: [] }) };
+      },
+    });
+
+    state.setUser({ id: 'u1', username: 'julien', display_name: 'Julien' });
+    wf.openRecommendationsTab();
+    await new Promise((r) => setTimeout(r, 20));
+
+    const firstDismiss = document.querySelector('[data-dismiss-game-id="uuid-1"]');
+    expect(firstDismiss).not.toBeNull();
+    firstDismiss.click();
+    await new Promise((r) => setTimeout(r, 20));
+
+    expect(
+      requests.some(
+        (r) => r.method === 'POST' && r.url.endsWith('/api/me/recommendations/uuid-1/dismiss')
+      )
+    ).toBe(true);
+    expect(document.getElementById('reco-list').textContent).not.toContain('Brass: Birmingham');
+    expect(document.getElementById('reco-list').textContent).toContain('7 Wonders Duel');
+
+    // Failure restores item
+    dismissOk = false;
+    document.querySelector('[data-dismiss-game-id="uuid-2"]').click();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(document.getElementById('reco-list').textContent).toContain('7 Wonders Duel');
+  });
+
+  test('formatRecommendationExplanation translates all 13 structured explanation codes across locales', () => {
+    const frI18n = makeI18n(frMessages);
+    const tFr = (key, subs, fallback) => frI18n.getMessage(key, subs) || fallback;
+
+    const samples = [
+      [{ code: 'platform_top_fallback', params: {} }, 'Les mieux notés sur vos plateformes'],
+      [
+        { code: 'imported_play_platform', params: { anchor: 'Azul', platform: 'BGA' } },
+        "D'après vos parties de Azul sur BGA",
+      ],
+      [{ code: 'imported_play', params: { anchor: 'Azul' } }, "D'après vos parties de Azul"],
+      [
+        { code: 'interest_mechanics', params: { anchor: 'Dune', m1: 'Deck', m2: 'Area' } },
+        "D'après votre intérêt pour Dune · Deck & Area",
+      ],
+      [
+        { code: 'interest_mechanic_depth', params: { anchor: 'Dune', m1: 'Deck' } },
+        "D'après votre intérêt pour Dune · Deck & complexité similaire",
+      ],
+      [
+        { code: 'interest_mechanic_playtime', params: { anchor: 'Dune', m1: 'Deck' } },
+        "D'après votre intérêt pour Dune · Deck & durée similaire",
+      ],
+      [
+        { code: 'interest_category', params: { anchor: 'Dune', category: 'Sci-Fi' } },
+        "D'après votre intérêt pour Dune · Sci-Fi",
+      ],
+      [{ code: 'interest_similar', params: { anchor: 'Dune' } }, "D'après votre intérêt pour Dune"],
+      [
+        { code: 'liked_mechanics', params: { anchor: 'Root', m1: 'Area', m2: 'Hand' } },
+        'Parce que vous avez aimé Root · Area & Hand',
+      ],
+      [
+        { code: 'liked_mechanic_depth', params: { anchor: 'Root', m1: 'Area' } },
+        'Parce que vous avez aimé Root · Area & complexité similaire',
+      ],
+      [
+        { code: 'liked_mechanic_playtime', params: { anchor: 'Root', m1: 'Area' } },
+        'Parce que vous avez aimé Root · Area & durée similaire',
+      ],
+      [
+        { code: 'liked_category', params: { anchor: 'Root', category: 'Wargame' } },
+        'Parce que vous avez aimé Root · Wargame',
+      ],
+      [{ code: 'liked_similar_style', params: { anchor: 'Root' } }, 'Style similaire à Root'],
+    ];
+
+    for (const [explanation, expected] of samples) {
+      expect(formatRecommendationExplanation({ explanation }, tFr)).toBe(expected);
+    }
   });
 });

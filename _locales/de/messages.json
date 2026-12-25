@@ -1815,10 +1815,10 @@
     "message": "Nach Plattform filtern oder nach Bewertung sortieren und Favoriten mit 1 Klick merken."
   },
   "popupRecoCatch": {
-    "message": "Spielempfehlungen basierend auf deinen Bewertungen und Plattformen."
+    "message": "Spiele passend zu deinen Bewertungen & Partien — bewerten oder ausblenden."
   },
   "popupRecoCatchTip": {
-    "message": "Dein Geschmacksprofil vergleicht deine Bewertungen mit der BGM-Community — je mehr du bewertest, desto treffsicherer."
+    "message": "Qualitative Stufen (Sehr kompatibel / Gute Übereinstimmung) basieren auf deinen Bewertungen und Partien — blende uninteressante Spiele aus."
   },
   "popupToPlayCatch": {
     "message": "Deine Merkliste zum Spielen mit Direktlinks zu deinen Plattformen."
@@ -1837,5 +1837,364 @@
   },
   "popupImportCatchTip": {
     "message": "Einheitlicher Verlauf auf BGM: Statistiken, Gewinnrate, H-Index, Abzeichen und bessere Empfehlungen — läuft still im Hintergrund."
+  },
+  "popupRecoTierStrong": {
+    "message": "Sehr kompatibel"
+  },
+  "popupRecoTierStrongTip": {
+    "message": "Starke Überschneidung bei Mechaniken, Komplexität und Spielerzahl mit Spielen, die du mit 4,0★ oder mehr bewertet hast."
+  },
+  "popupRecoTierGood": {
+    "message": "Gute Übereinstimmung"
+  },
+  "popupRecoTierGoodTip": {
+    "message": "Gute Übereinstimmung basierend auf gemeinsamen Mechaniken, Komplexität und deinen Geschmackssignalen."
+  },
+  "popupRecoTierFallback": {
+    "message": "Top auf deinen Plattformen"
+  },
+  "popupRecoTierFallbackTip": {
+    "message": "Beliebt auf deinen gewählten Plattformen, während wir mehr Geschmacksignale sammeln."
+  },
+  "popupRecoFallbackBannerSub": {
+    "message": "Bewerte mindestens 3 Spiele oder importiere Partien, um personalisierte Erklärungen freizuschalten."
+  },
+  "popupRecoNotInterested": {
+    "message": "Nicht interessiert"
+  },
+  "recoExplPlatformTopFallback": {
+    "message": "Bestbewertet auf deinen Plattformen"
+  },
+  "recoExplImportedPlayPlatform": {
+    "message": "Basierend auf deinen Partien von $anchor$ auf $platform$",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      },
+      "anchor": {
+        "content": "$2"
+      }
+    }
+  },
+  "recoExplImportedPlay": {
+    "message": "Basierend auf deinen Partien von $anchor$",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      }
+    }
+  },
+  "recoExplInterestMechanics": {
+    "message": "Basierend auf deinem Interesse an $anchor$ · $m1$ & $m2$",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      },
+      "m1": {
+        "content": "$2"
+      },
+      "m2": {
+        "content": "$3"
+      }
+    }
+  },
+  "recoExplInterestMechanicDepth": {
+    "message": "Basierend auf deinem Interesse an $anchor$ · $m1$ & ähnlicher Komplexität",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      },
+      "m1": {
+        "content": "$2"
+      }
+    }
+  },
+  "recoExplInterestMechanicPlaytime": {
+    "message": "Basierend auf deinem Interesse an $anchor$ · $m1$ & ähnlicher Spieldauer",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      },
+      "m1": {
+        "content": "$2"
+      }
+    }
+  },
+  "recoExplInterestCategory": {
+    "message": "Basierend auf deinem Interesse an $anchor$ · $category$",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      },
+      "category": {
+        "content": "$2"
+      }
+    }
+  },
+  "recoExplInterestSimilar": {
+    "message": "Basierend auf deinem Interesse an $anchor$",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      }
+    }
+  },
+  "recoExplLikedMechanics": {
+    "message": "Weil dir $anchor$ gefallen hat · $m1$ & $m2$",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      },
+      "m1": {
+        "content": "$2"
+      },
+      "m2": {
+        "content": "$3"
+      }
+    }
+  },
+  "recoExplLikedMechanicDepth": {
+    "message": "Weil dir $anchor$ gefallen hat · $m1$ & ähnliche Komplexität",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      },
+      "m1": {
+        "content": "$2"
+      }
+    }
+  },
+  "recoExplLikedMechanicPlaytime": {
+    "message": "Weil dir $anchor$ gefallen hat · $m1$ & ähnliche Spieldauer",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      },
+      "m1": {
+        "content": "$2"
+      }
+    }
+  },
+  "recoExplLikedCategory": {
+    "message": "Weil dir $anchor$ gefallen hat · $category$",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      },
+      "category": {
+        "content": "$2"
+      }
+    }
+  },
+  "recoExplLikedSimilarStyle": {
+    "message": "Ähnlicher Stil wie $anchor$",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupPlayersMatchesCatch": {
+    "message": "Sortiert nach Plattformen & Tempo — Geschmacks-% ab 3 gemeinsam bewerteten Spielen."
+  },
+  "popupPlayersMatchesCatchTip": {
+    "message": "Nur gemeinsame Bewertungen bestimmen die %, während Plattformen, Sprachen, Spieltempo und Interessen die Reihenfolge steuern."
+  },
+  "popupPlayersConfidenceModerateTip": {
+    "message": "Schätzung aus $count$ gemeinsam bewerteten Spielen — wird ab 8 präziser",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupPlayersConfidenceModerateGenericTip": {
+    "message": "Schätzung aus 3–7 gemeinsam bewerteten Spielen — wird ab 8 präziser"
+  },
+  "popupPlayersConfidenceHighTip": {
+    "message": "Berechnet aus $count$ gemeinsam bewerteten Spielen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupPlayersConfidenceHighGenericTip": {
+    "message": "Berechnet aus deinen gemeinsam bewerteten Spielen"
+  },
+  "playerExplSharedRatedBoardgame": {
+    "message": "$rating$★ für $boardgame$ wie du",
+    "placeholders": {
+      "rating": {
+        "content": "$1"
+      },
+      "boardgame": {
+        "content": "$2"
+      }
+    }
+  },
+  "playerExplSharedInterest": {
+    "message": "Ihr wollt beide $boardgame$",
+    "placeholders": {
+      "boardgame": {
+        "content": "$1"
+      }
+    }
+  },
+  "playerExplSharedPlaySession": {
+    "message": "Ihr habt beide $boardgame$ gespielt",
+    "placeholders": {
+      "boardgame": {
+        "content": "$1"
+      }
+    }
+  },
+  "playerExplMutualFriendOne": {
+    "message": "1 gemeinsamer Freund"
+  },
+  "playerExplMutualFriendsMany": {
+    "message": "$count$ gemeinsame Freunde",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "playerExplSharedAvailability": {
+    "message": "Spielt $slot$",
+    "placeholders": {
+      "slot": {
+        "content": "$1"
+      }
+    }
+  },
+  "playerExplPaceTurnBased": {
+    "message": "Rundenbasiert"
+  },
+  "playerExplPaceRealtime": {
+    "message": "Echtzeit"
+  },
+  "playerExplTagManyShared": {
+    "message": "Viele gemeinsame Spiele"
+  },
+  "playerExplTagSeveralShared": {
+    "message": "Mehrere gemeinsame Spiele"
+  },
+  "playerExplTagSimilarTaste": {
+    "message": "Ähnlicher Geschmack"
+  },
+  "playerExplTagSharedPlatforms": {
+    "message": "Gemeinsame Plattformen"
+  },
+  "playerExplTagSharedLanguages": {
+    "message": "Gemeinsame Sprachen"
+  },
+  "playerExplTagSameTimezone": {
+    "message": "Gleiche Zeitzone"
+  },
+  "playerExplTagSimilarPrefs": {
+    "message": "Ähnliche Vorlieben"
+  },
+  "playerExplTagSomeOverlap": {
+    "message": "Einige Gemeinsamkeiten"
+  },
+  "playerExplTagSuggested": {
+    "message": "Für dich vorgeschlagen"
+  },
+  "playerExplTagFriendOfFriend": {
+    "message": "Freund eines Freundes"
+  },
+  "playerExplTagPopularPlayer": {
+    "message": "Beliebt auf BoardGameMatcher"
+  },
+  "playerSlotMonMorning": {
+    "message": "montags morgens"
+  },
+  "playerSlotMonAfternoon": {
+    "message": "montags nachmittags"
+  },
+  "playerSlotMonEvening": {
+    "message": "montags abends"
+  },
+  "playerSlotMonNight": {
+    "message": "montags nachts"
+  },
+  "playerSlotTueMorning": {
+    "message": "dienstags morgens"
+  },
+  "playerSlotTueAfternoon": {
+    "message": "dienstags nachmittags"
+  },
+  "playerSlotTueEvening": {
+    "message": "dienstags abends"
+  },
+  "playerSlotTueNight": {
+    "message": "dienstags nachts"
+  },
+  "playerSlotWedMorning": {
+    "message": "mittwochs morgens"
+  },
+  "playerSlotWedAfternoon": {
+    "message": "mittwochs nachmittags"
+  },
+  "playerSlotWedEvening": {
+    "message": "mittwochs abends"
+  },
+  "playerSlotWedNight": {
+    "message": "mittwochs nachts"
+  },
+  "playerSlotThuMorning": {
+    "message": "donnerstags morgens"
+  },
+  "playerSlotThuAfternoon": {
+    "message": "donnerstags nachmittags"
+  },
+  "playerSlotThuEvening": {
+    "message": "donnerstags abends"
+  },
+  "playerSlotThuNight": {
+    "message": "donnerstags nachts"
+  },
+  "playerSlotFriMorning": {
+    "message": "freitags morgens"
+  },
+  "playerSlotFriAfternoon": {
+    "message": "freitags nachmittags"
+  },
+  "playerSlotFriEvening": {
+    "message": "freitags abends"
+  },
+  "playerSlotFriNight": {
+    "message": "freitags nachts"
+  },
+  "playerSlotSatMorning": {
+    "message": "samstags morgens"
+  },
+  "playerSlotSatAfternoon": {
+    "message": "samstags nachmittags"
+  },
+  "playerSlotSatEvening": {
+    "message": "samstags abends"
+  },
+  "playerSlotSatNight": {
+    "message": "samstags nachts"
+  },
+  "playerSlotSunMorning": {
+    "message": "sonntags morgens"
+  },
+  "playerSlotSunAfternoon": {
+    "message": "sonntags nachmittags"
+  },
+  "playerSlotSunEvening": {
+    "message": "sonntags abends"
+  },
+  "playerSlotSunNight": {
+    "message": "sonntags nachts"
+  },
+  "popupPlayersColdStartTitle": {
+    "message": "Kaltstart · praktische Matches"
+  },
+  "popupPlayersColdStartSub": {
+    "message": "Bewerte 5+ Spiele für die Geschmacks-% — vorerst sortiert nach Plattformen, Sprachen, Tempo & Interessen."
   }
 }

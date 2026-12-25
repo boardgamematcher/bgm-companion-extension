@@ -38,6 +38,101 @@
     };
   }
 
+  const RECO_EXPLANATION_BUILDERS = {
+    platform_top_fallback: {
+      key: 'recoExplPlatformTopFallback',
+      build: () => [[], 'Top rated on your platforms'],
+    },
+    imported_play_platform: {
+      key: 'recoExplImportedPlayPlatform',
+      build: (p) => [
+        [p.platform || '', p.anchor || ''],
+        `Based on your ${p.platform || ''} plays of ${p.anchor || ''}`,
+      ],
+    },
+    imported_play: {
+      key: 'recoExplImportedPlay',
+      build: (p) => [[p.anchor || ''], `Based on your plays of ${p.anchor || ''}`],
+    },
+    interest_mechanics: {
+      key: 'recoExplInterestMechanics',
+      build: (p) => [
+        [p.anchor || '', p.m1 || '', p.m2 || ''],
+        `Based on your interest in ${p.anchor || ''} · ${p.m1 || ''} & ${p.m2 || ''}`,
+      ],
+    },
+    interest_mechanic_depth: {
+      key: 'recoExplInterestMechanicDepth',
+      build: (p) => [
+        [p.anchor || '', p.m1 || ''],
+        `Based on your interest in ${p.anchor || ''} · ${p.m1 || ''} & similar depth`,
+      ],
+    },
+    interest_mechanic_playtime: {
+      key: 'recoExplInterestMechanicPlaytime',
+      build: (p) => [
+        [p.anchor || '', p.m1 || ''],
+        `Based on your interest in ${p.anchor || ''} · ${p.m1 || ''} & similar playtime`,
+      ],
+    },
+    interest_category: {
+      key: 'recoExplInterestCategory',
+      build: (p) => [
+        [p.anchor || '', p.category || ''],
+        `Based on your interest in ${p.anchor || ''} · ${p.category || ''}`,
+      ],
+    },
+    interest_similar: {
+      key: 'recoExplInterestSimilar',
+      build: (p) => [[p.anchor || ''], `Based on your interest in ${p.anchor || ''}`],
+    },
+    liked_mechanics: {
+      key: 'recoExplLikedMechanics',
+      build: (p) => [
+        [p.anchor || '', p.m1 || '', p.m2 || ''],
+        `Because you liked ${p.anchor || ''} · ${p.m1 || ''} & ${p.m2 || ''}`,
+      ],
+    },
+    liked_mechanic_depth: {
+      key: 'recoExplLikedMechanicDepth',
+      build: (p) => [
+        [p.anchor || '', p.m1 || ''],
+        `Because you liked ${p.anchor || ''} · ${p.m1 || ''} & similar depth`,
+      ],
+    },
+    liked_mechanic_playtime: {
+      key: 'recoExplLikedMechanicPlaytime',
+      build: (p) => [
+        [p.anchor || '', p.m1 || ''],
+        `Because you liked ${p.anchor || ''} · ${p.m1 || ''} & similar playtime`,
+      ],
+    },
+    liked_category: {
+      key: 'recoExplLikedCategory',
+      build: (p) => [
+        [p.anchor || '', p.category || ''],
+        `Because you liked ${p.anchor || ''} · ${p.category || ''}`,
+      ],
+    },
+    liked_similar_style: {
+      key: 'recoExplLikedSimilarStyle',
+      build: (p) => [[p.anchor || ''], `Similar style to ${p.anchor || ''}`],
+    },
+  };
+
+  function formatRecommendationExplanation(item, t) {
+    const structured = item?.explanation;
+    if (structured && typeof structured.code === 'string') {
+      const entry = RECO_EXPLANATION_BUILDERS[structured.code];
+      if (entry) {
+        const [subs, fallback] = entry.build(structured.params || {});
+        const localized = t(entry.key, subs, fallback);
+        if (localized) return localized;
+      }
+    }
+    return item?.explanation_text || '';
+  }
+
   function formatPlatformShort(slug, name) {
     if (slug === 'board-game-arena') return 'BGA';
     if (slug === 'yucata') return 'Yucata';
@@ -75,6 +170,7 @@
     let recoLoading = false;
     let recoLoaded = false;
     let recoRatingsCount = 0;
+    let recoFallbackMode = 'personalized';
     let playlistItems = [];
     let playlistSearchQuery = '';
     let playlistSearchResults = [];
@@ -202,6 +298,66 @@
         renderRecommendations();
         renderPlaylist();
       }
+    }
+
+    async function handleDismissRecommendation(item) {
+      if (!bgmClient || !item?.boardgame_id) return;
+      const gid = String(item.boardgame_id);
+      const idx = recoItems.findIndex((r) => String(r.boardgame_id) === gid);
+      if (idx === -1) return;
+      const [removed] = recoItems.splice(idx, 1);
+      renderRecommendations();
+      try {
+        const res = await bgmClient.request(
+          `/api/me/recommendations/${encodeURIComponent(gid)}/dismiss`,
+          { method: 'POST' }
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      } catch {
+        recoItems.splice(Math.min(idx, recoItems.length), 0, removed);
+        renderRecommendations();
+        showToast(t('popupPlayersActionError', null, 'Could not complete action'), 'error');
+      }
+    }
+
+    const TIER_BADGE_SPECS = {
+      fallback: {
+        cls: 'ed-tier-badge--fallback',
+        labelKey: 'popupRecoTierFallback',
+        labelFallback: 'Top on your platforms',
+        tipKey: 'popupRecoTierFallbackTip',
+        tipFallback: 'Popular on your selected platforms while we gather more taste signals.',
+      },
+      strong: {
+        cls: 'ed-tier-badge--strong',
+        labelKey: 'popupRecoTierStrong',
+        labelFallback: 'Strong match',
+        tipKey: 'popupRecoTierStrongTip',
+        tipFallback:
+          'Strong overlap in mechanics, complexity, and player count with games you rated 4.0★ or higher.',
+      },
+      good: {
+        cls: 'ed-tier-badge--good',
+        labelKey: 'popupRecoTierGood',
+        labelFallback: 'Good match',
+        tipKey: 'popupRecoTierGoodTip',
+        tipFallback: 'Solid match based on shared mechanics, complexity, and your taste signals.',
+      },
+    };
+
+    function buildMatchTierBadge(item) {
+      const tierKey = item?.is_fallback
+        ? 'fallback'
+        : item?.match_tier === 'strong' || item?.match_tier === 'good'
+          ? item.match_tier
+          : null;
+      if (!tierKey) return null;
+      const spec = TIER_BADGE_SPECS[tierKey];
+      const badge = doc.createElement('span');
+      badge.className = `ed-tier-badge ${spec.cls}`;
+      badge.textContent = t(spec.labelKey, null, spec.labelFallback);
+      badge.title = t(spec.tipKey, null, spec.tipFallback);
+      return badge;
     }
 
     function buildEditorialGameRow(item, opts = {}) {
@@ -332,14 +488,44 @@
           e.stopPropagation();
           handleTogglePlaylist(item, !inList);
         });
-        mid.appendChild(btn);
+        if (mode === 'recommended') {
+          const rightWrap = doc.createElement('div');
+          rightWrap.className = 'ed-right-actions';
+          rightWrap.appendChild(btn);
+          const dismissBtn = doc.createElement('button');
+          dismissBtn.type = 'button';
+          dismissBtn.className = 'ed-ghost-icon ed-dismiss-btn';
+          dismissBtn.textContent = '✕';
+          dismissBtn.dataset.dismissGameId = String(item.boardgame_id || '');
+          const notInterestedLabel = t('popupRecoNotInterested', null, 'Not interested');
+          dismissBtn.title = notInterestedLabel;
+          dismissBtn.setAttribute('aria-label', notInterestedLabel);
+          dismissBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            handleDismissRecommendation(item);
+          });
+          rightWrap.appendChild(dismissBtn);
+          mid.appendChild(rightWrap);
+        } else {
+          mid.appendChild(btn);
+        }
       }
       body.appendChild(mid);
+
+      if (mode === 'recommended') {
+        const tierBadge = buildMatchTierBadge(item);
+        if (tierBadge) {
+          const tierWrap = doc.createElement('div');
+          tierWrap.className = 'ed-tier-row';
+          tierWrap.appendChild(tierBadge);
+          body.appendChild(tierWrap);
+        }
+      }
 
       // Line 3: Subtle meta / explanation
       const metaText =
         mode === 'recommended'
-          ? item.explanation_text || ''
+          ? formatRecommendationExplanation(item, t)
           : mode === 'discover'
             ? [
                 formatPlatformShort(item.platform_slug, item.platform_name),
@@ -552,24 +738,33 @@
 
       listEl.innerHTML = '';
 
+      const isFallbackMode = recoFallbackMode === 'platform_top_fallback';
       const card = doc.createElement('div');
-      card.className = 'ed-nudge';
+      card.className = isFallbackMode ? 'ed-nudge ed-fallback-banner' : 'ed-nudge';
       const copy = doc.createElement('div');
       copy.className = 'ed-nudge-copy';
       const title = doc.createElement('div');
       title.className = 'ed-nudge-title';
-      title.textContent = t(
-        'popupTasteProfileCount',
-        [String(recoRatingsCount)],
-        `${recoRatingsCount} rated games`
-      );
+      title.textContent = isFallbackMode
+        ? t('popupRecoTierFallback', null, 'Top on your platforms')
+        : t(
+            'popupTasteProfileCount',
+            [String(recoRatingsCount)],
+            `${recoRatingsCount} rated games`
+          );
       const sub = doc.createElement('div');
       sub.className = 'ed-nudge-sub';
-      sub.textContent = t(
-        'popupTasteProfileHint',
-        null,
-        'Rate more games to sharpen recommendations and player matches.'
-      );
+      sub.textContent = isFallbackMode
+        ? t(
+            'popupRecoFallbackBannerSub',
+            null,
+            'Rate 3+ games or import plays to unlock taste-based explanations.'
+          )
+        : t(
+            'popupTasteProfileHint',
+            null,
+            'Rate more games to sharpen recommendations and player matches.'
+          );
       copy.appendChild(title);
       copy.appendChild(sub);
       const cta = doc.createElement('button');
@@ -795,6 +990,7 @@
         const data = await res.json();
         recoItems = Array.isArray(data.items) ? data.items : [];
         recoRatingsCount = Number(data.ratings_count || 0);
+        recoFallbackMode = data.fallback_mode || 'personalized';
         recoLoaded = true;
       } catch {
         // ignore
@@ -1061,6 +1257,10 @@
 
   root.createDiscoverPlaylistWorkflow = createDiscoverPlaylistWorkflow;
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { createDiscoverPlaylistWorkflow, formatPlatformShort };
+    module.exports = {
+      createDiscoverPlaylistWorkflow,
+      formatPlatformShort,
+      formatRecommendationExplanation,
+    };
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this);

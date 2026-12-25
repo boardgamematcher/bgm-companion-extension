@@ -341,4 +341,83 @@ describe('NotificationPoller', () => {
     expect(keys[0]).toBe('bgm-news-item-6');
     expect(keys[49]).toBe(`bgm-news-item-${MAX_PENDING_NOTIFICATION_URLS + 5}`);
   });
+
+  test('gates newMatches notifications on score >= 70 or (score >= 55 && confidence === high) and ignores cold start / null score', async () => {
+    let payload = {
+      is_cold_start: false,
+      matches: [{ user_id: 1, username: 'seed_user', score: 85, confidence: 'high' }],
+    };
+
+    const h = createHarness({
+      handlers: {
+        '/api/matches/new': () => ({ body: payload }),
+      },
+    });
+
+    // Seed baseline
+    await h.poller.pollFeed('newMatches');
+    expect(h.createdNotifications).toHaveLength(0);
+
+    // Non-qualifying candidates: null score, cold_start item, score < 55 with high confidence,
+    // score 69 with moderate confidence, score 65 without confidence
+    payload = {
+      is_cold_start: false,
+      matches: [
+        { user_id: 1, username: 'seed_user', score: 85, confidence: 'high' },
+        { user_id: 2, username: 'no_score', score: null, confidence: null },
+        { user_id: 3, username: 'cold_item', score: 88, confidence: 'high', cold_start: true },
+        { user_id: 4, username: 'too_low_high', score: 54, confidence: 'high' },
+        { user_id: 5, username: 'border_mod', score: 69, confidence: 'moderate' },
+        { user_id: 6, username: 'border_unknown', score: 65 },
+      ],
+    };
+    const res1 = await h.poller.pollFeed('newMatches');
+    expect(res1.status).toBe('unchanged');
+    expect(h.createdNotifications).toHaveLength(0);
+
+    // Viewer-level is_cold_start suppresses even high-score items
+    payload = {
+      is_cold_start: true,
+      matches: [{ user_id: 7, username: 'blocked_by_viewer_cold', score: 92, confidence: 'high' }],
+    };
+    await h.poller.pollFeed('newMatches');
+    expect(h.createdNotifications).toHaveLength(0);
+
+    // Qualifying: border_mod rises to high confidence (55 <= 69) AND new user with score 70 moderate
+    payload = {
+      is_cold_start: false,
+      matches: [
+        { user_id: 1, username: 'seed_user', score: 85, confidence: 'high' },
+        { user_id: 5, username: 'border_mod', score: 62, confidence: 'high' },
+        { user_id: 8, username: 'exact_70_mod', score: 70, confidence: 'moderate' },
+      ],
+    };
+    await h.poller.pollFeed('newMatches');
+    expect(h.createdNotifications).toHaveLength(1);
+    expect(h.createdNotifications[0].opts.message).toBe('notifMatchMany:border_mod|1');
+
+    // Exact 55 with high confidence triggers notification
+    payload = {
+      is_cold_start: false,
+      matches: [
+        { user_id: 1, username: 'seed_user', score: 85, confidence: 'high' },
+        { user_id: 9, username: 'exact_55_high', score: 55, confidence: 'high' },
+      ],
+    };
+    await h.poller.pollFeed('newMatches');
+    expect(h.createdNotifications).toHaveLength(2);
+    expect(h.createdNotifications[1].opts.message).toBe('notifMatchOne:exact_55_high|55');
+
+    // Single moderate >= 70 formats with ~ prefix
+    payload = {
+      is_cold_start: false,
+      matches: [
+        { user_id: 1, username: 'seed_user', score: 85, confidence: 'high' },
+        { user_id: 10, username: 'mod_75', score: 75, confidence: 'moderate' },
+      ],
+    };
+    await h.poller.pollFeed('newMatches');
+    expect(h.createdNotifications).toHaveLength(3);
+    expect(h.createdNotifications[2].opts.message).toBe('notifMatchOne:mod_75|~75');
+  });
 });

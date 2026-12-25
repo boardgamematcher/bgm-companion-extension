@@ -1571,7 +1571,7 @@
     "message": "Voir ↗"
   },
   "popupPlayersProfileNudgeTitle": {
-    "message": "Affinez vos affinités joueurs"
+    "message": "Affinez vos matchs joueurs"
   },
   "popupPlayersProfileNudgeSub": {
     "message": "Ajoutez vos langues parlées et votre fuseau horaire sur BGM."
@@ -1611,7 +1611,7 @@
     }
   },
   "popupPlayersAllMatchesLink": {
-    "message": "Voir toutes les affinités sur BGM ↗"
+    "message": "Voir tous les matchs sur BGM ↗"
   },
   "popupPlayersNoMessagesTitle": {
     "message": "Aucun message non lu"
@@ -1815,10 +1815,10 @@
     "message": "Filtrez par plateforme (BGA, Tabletopia, Yucata, Steam…) ou triez par note pour repérer les meilleures sorties et les ajouter à À jouer en 1 clic."
   },
   "popupRecoCatch": {
-    "message": "Jeux recommandés selon vos notes et vos plateformes."
+    "message": "Jeux adaptés à vos notes et parties — notez ou masquez pour affiner."
   },
   "popupRecoCatchTip": {
-    "message": "Votre profil de goûts compare vos notes avec la communauté BGM pour dénicher des pépites — plus vous notez, plus c’est précis."
+    "message": "Les paliers qualitatifs (Forte affinité / Bon match) sont calculés à partir de vos notes et parties — masquez un jeu qui ne vous tente pas pour affiner vos prochaines recos."
   },
   "popupToPlayCatch": {
     "message": "Vos jeux à lancer bientôt, avec accès direct sur vos plateformes."
@@ -1837,5 +1837,364 @@
   },
   "popupImportCatchTip": {
     "message": "Retrouvez tout votre historique unifié sur BGM : statistiques détaillées, taux de victoire, H-index, badges et recommandations affinées — la synchro tourne en arrière-plan."
+  },
+  "popupRecoTierStrong": {
+    "message": "Forte affinité"
+  },
+  "popupRecoTierStrongTip": {
+    "message": "Forte proximité de mécaniques, complexité et nombre de joueurs avec vos jeux notés 4,0★ ou plus."
+  },
+  "popupRecoTierGood": {
+    "message": "Bon match"
+  },
+  "popupRecoTierGoodTip": {
+    "message": "Bon match basé sur les mécaniques partagées, la complexité et vos signaux de goût."
+  },
+  "popupRecoTierFallback": {
+    "message": "Populaire sur vos plateformes"
+  },
+  "popupRecoTierFallbackTip": {
+    "message": "Populaire sur vos plateformes pendant que nous affinons vos goûts."
+  },
+  "popupRecoFallbackBannerSub": {
+    "message": "Notez au moins 3 jeux ou importez vos parties pour débloquer des explications personnalisées."
+  },
+  "popupRecoNotInterested": {
+    "message": "Pas intéressé"
+  },
+  "recoExplPlatformTopFallback": {
+    "message": "Les mieux notés sur vos plateformes"
+  },
+  "recoExplImportedPlayPlatform": {
+    "message": "D'après vos parties de $anchor$ sur $platform$",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      },
+      "anchor": {
+        "content": "$2"
+      }
+    }
+  },
+  "recoExplImportedPlay": {
+    "message": "D'après vos parties de $anchor$",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      }
+    }
+  },
+  "recoExplInterestMechanics": {
+    "message": "D'après votre intérêt pour $anchor$ · $m1$ & $m2$",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      },
+      "m1": {
+        "content": "$2"
+      },
+      "m2": {
+        "content": "$3"
+      }
+    }
+  },
+  "recoExplInterestMechanicDepth": {
+    "message": "D'après votre intérêt pour $anchor$ · $m1$ & complexité similaire",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      },
+      "m1": {
+        "content": "$2"
+      }
+    }
+  },
+  "recoExplInterestMechanicPlaytime": {
+    "message": "D'après votre intérêt pour $anchor$ · $m1$ & durée similaire",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      },
+      "m1": {
+        "content": "$2"
+      }
+    }
+  },
+  "recoExplInterestCategory": {
+    "message": "D'après votre intérêt pour $anchor$ · $category$",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      },
+      "category": {
+        "content": "$2"
+      }
+    }
+  },
+  "recoExplInterestSimilar": {
+    "message": "D'après votre intérêt pour $anchor$",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      }
+    }
+  },
+  "recoExplLikedMechanics": {
+    "message": "Parce que vous avez aimé $anchor$ · $m1$ & $m2$",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      },
+      "m1": {
+        "content": "$2"
+      },
+      "m2": {
+        "content": "$3"
+      }
+    }
+  },
+  "recoExplLikedMechanicDepth": {
+    "message": "Parce que vous avez aimé $anchor$ · $m1$ & complexité similaire",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      },
+      "m1": {
+        "content": "$2"
+      }
+    }
+  },
+  "recoExplLikedMechanicPlaytime": {
+    "message": "Parce que vous avez aimé $anchor$ · $m1$ & durée similaire",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      },
+      "m1": {
+        "content": "$2"
+      }
+    }
+  },
+  "recoExplLikedCategory": {
+    "message": "Parce que vous avez aimé $anchor$ · $category$",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      },
+      "category": {
+        "content": "$2"
+      }
+    }
+  },
+  "recoExplLikedSimilarStyle": {
+    "message": "Style similaire à $anchor$",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupPlayersMatchesCatch": {
+    "message": "Classés par plateformes et rythme — le % de goût apparaît dès 3 jeux notés en commun."
+  },
+  "popupPlayersMatchesCatchTip": {
+    "message": "Seules vos notes communes calculent le %, tandis que plateformes, langues, rythme et envies ordonnent la liste. Notez plus de jeux ou complétez votre profil pour affiner."
+  },
+  "popupPlayersConfidenceModerateTip": {
+    "message": "Estimation sur $count$ jeux notés en commun — s’affine à partir de 8",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupPlayersConfidenceModerateGenericTip": {
+    "message": "Estimation sur 3 à 7 jeux notés en commun — s’affine à partir de 8"
+  },
+  "popupPlayersConfidenceHighTip": {
+    "message": "Calculé sur $count$ jeux notés en commun",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupPlayersConfidenceHighGenericTip": {
+    "message": "Calculé sur vos jeux notés en commun"
+  },
+  "playerExplSharedRatedBoardgame": {
+    "message": "$rating$★ sur $boardgame$ comme vous",
+    "placeholders": {
+      "rating": {
+        "content": "$1"
+      },
+      "boardgame": {
+        "content": "$2"
+      }
+    }
+  },
+  "playerExplSharedInterest": {
+    "message": "Vous voulez tous les deux $boardgame$",
+    "placeholders": {
+      "boardgame": {
+        "content": "$1"
+      }
+    }
+  },
+  "playerExplSharedPlaySession": {
+    "message": "Vous avez tous les deux joué à $boardgame$",
+    "placeholders": {
+      "boardgame": {
+        "content": "$1"
+      }
+    }
+  },
+  "playerExplMutualFriendOne": {
+    "message": "1 ami en commun"
+  },
+  "playerExplMutualFriendsMany": {
+    "message": "$count$ amis en commun",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "playerExplSharedAvailability": {
+    "message": "Joue $slot$",
+    "placeholders": {
+      "slot": {
+        "content": "$1"
+      }
+    }
+  },
+  "playerExplPaceTurnBased": {
+    "message": "Tour par tour"
+  },
+  "playerExplPaceRealtime": {
+    "message": "Temps réel"
+  },
+  "playerExplTagManyShared": {
+    "message": "Beaucoup de jeux en commun"
+  },
+  "playerExplTagSeveralShared": {
+    "message": "Plusieurs jeux en commun"
+  },
+  "playerExplTagSimilarTaste": {
+    "message": "Goûts similaires"
+  },
+  "playerExplTagSharedPlatforms": {
+    "message": "Plateformes communes"
+  },
+  "playerExplTagSharedLanguages": {
+    "message": "Langues communes"
+  },
+  "playerExplTagSameTimezone": {
+    "message": "Même fuseau horaire"
+  },
+  "playerExplTagSimilarPrefs": {
+    "message": "Préférences similaires"
+  },
+  "playerExplTagSomeOverlap": {
+    "message": "Quelques points communs"
+  },
+  "playerExplTagSuggested": {
+    "message": "Suggéré pour vous"
+  },
+  "playerExplTagFriendOfFriend": {
+    "message": "Ami d'un ami"
+  },
+  "playerExplTagPopularPlayer": {
+    "message": "Populaire sur BoardGameMatcher"
+  },
+  "playerSlotMonMorning": {
+    "message": "le lundi matin"
+  },
+  "playerSlotMonAfternoon": {
+    "message": "le lundi après-midi"
+  },
+  "playerSlotMonEvening": {
+    "message": "le lundi soir"
+  },
+  "playerSlotMonNight": {
+    "message": "le lundi nuit"
+  },
+  "playerSlotTueMorning": {
+    "message": "le mardi matin"
+  },
+  "playerSlotTueAfternoon": {
+    "message": "le mardi après-midi"
+  },
+  "playerSlotTueEvening": {
+    "message": "le mardi soir"
+  },
+  "playerSlotTueNight": {
+    "message": "le mardi nuit"
+  },
+  "playerSlotWedMorning": {
+    "message": "le mercredi matin"
+  },
+  "playerSlotWedAfternoon": {
+    "message": "le mercredi après-midi"
+  },
+  "playerSlotWedEvening": {
+    "message": "le mercredi soir"
+  },
+  "playerSlotWedNight": {
+    "message": "le mercredi nuit"
+  },
+  "playerSlotThuMorning": {
+    "message": "le jeudi matin"
+  },
+  "playerSlotThuAfternoon": {
+    "message": "le jeudi après-midi"
+  },
+  "playerSlotThuEvening": {
+    "message": "le jeudi soir"
+  },
+  "playerSlotThuNight": {
+    "message": "le jeudi nuit"
+  },
+  "playerSlotFriMorning": {
+    "message": "le vendredi matin"
+  },
+  "playerSlotFriAfternoon": {
+    "message": "le vendredi après-midi"
+  },
+  "playerSlotFriEvening": {
+    "message": "le vendredi soir"
+  },
+  "playerSlotFriNight": {
+    "message": "le vendredi nuit"
+  },
+  "playerSlotSatMorning": {
+    "message": "le samedi matin"
+  },
+  "playerSlotSatAfternoon": {
+    "message": "le samedi après-midi"
+  },
+  "playerSlotSatEvening": {
+    "message": "le samedi soir"
+  },
+  "playerSlotSatNight": {
+    "message": "le samedi nuit"
+  },
+  "playerSlotSunMorning": {
+    "message": "le dimanche matin"
+  },
+  "playerSlotSunAfternoon": {
+    "message": "le dimanche après-midi"
+  },
+  "playerSlotSunEvening": {
+    "message": "le dimanche soir"
+  },
+  "playerSlotSunNight": {
+    "message": "le dimanche nuit"
+  },
+  "popupPlayersColdStartTitle": {
+    "message": "Démarrage à froid · matchs pratiques"
+  },
+  "popupPlayersColdStartSub": {
+    "message": "Notez 5+ jeux pour débloquer le % de goût — classés pour l’instant par plateformes, langues, rythme et envies."
   }
 }
