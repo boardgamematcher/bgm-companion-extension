@@ -30,7 +30,27 @@ jobs:
           npm run docs:sites
           npm run sync:check
 
+      - name: Verify SYNC_PAT token and PR scope
+        id: verify-sync-pat
+        env:
+          SYNC_PAT: ${{ secrets.SYNC_PAT }}
+        run: |
+          if [ -z "$SYNC_PAT" ]; then
+            echo "::error::Missing repository secret SYNC_PAT (fine-grained PAT with Contents + Pull requests: Read and write)."
+            exit 1
+          fi
+          HTTP_CODE=$(curl -sS -o /tmp/sync-pat-check.json -w "%{http_code}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${SYNC_PAT}" \
+            "https://api.github.com/repos/${{ github.repository }}/pulls?state=open&per_page=1")
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            MSG=$(node -e 'const fs=require("fs");try{console.log(JSON.parse(fs.readFileSync("/tmp/sync-pat-check.json","utf8")).message||"")}catch{}')
+            echo "::error::SYNC_PAT check failed (HTTP $HTTP_CODE${MSG:+: $MSG}). Ensure SYNC_PAT is not expired and has Contents (Read and write) + Pull requests (Read and write) on ${{ github.repository }}."
+            exit 1
+          fi
+
       - name: Open PR if changed
+        id: create-pr
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ secrets.SYNC_PAT }}
@@ -40,3 +60,17 @@ jobs:
           branch: chore/sync-built-in-profiles
           delete-branch: true
           author: 'github-actions[bot] <github-actions[bot]@users.noreply.github.com>'
+
+      - name: Report SYNC_PAT remediation on failure
+        if: failure() && (steps.verify-sync-pat.outcome == 'failure' || steps.create-pr.outcome == 'failure')
+        run: |
+          {
+            echo "### SYNC_PAT permission or expiry issue"
+            echo ""
+            echo "This workflow requires a valid fine-grained PAT in \`SYNC_PAT\` (so created PRs trigger the \`Test\` workflow)."
+            echo "- **Repository access:** \`Only select repositories\` -> \`${{ github.repository }}\`"
+            echo "- **Repository permissions:** \`Contents: Read and write\` + \`Pull requests: Read and write\`"
+            echo "- **Manage tokens:** https://github.com/settings/personal-access-tokens"
+            echo "- **Update repo secret:** https://github.com/${{ github.repository }}/settings/secrets/actions/SYNC_PAT"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::SYNC_PAT needs valid fine-grained permissions (Contents: Read and write, Pull requests: Read and write) on ${{ github.repository }}. See job summary for direct links."
