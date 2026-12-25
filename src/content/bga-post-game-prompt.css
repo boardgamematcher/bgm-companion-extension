@@ -1,0 +1,337 @@
+/* BGM post-game BGA rating prompt — Direction A Shadow DOM (BGM-1675) */
+
+:host(#bgm-post-game-prompt) {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2147483647;
+  width: 316px;
+  max-width: calc(100vw - 24px);
+  display: block;
+  transition:
+    opacity 0.2s var(--bgm-ease),
+    transform 0.2s var(--bgm-ease);
+}
+
+:host(#bgm-post-game-prompt.bgm-hidden) {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+}
+
+:host(#bgm-post-game-prompt) .bgm-shadow-root {
+  width: 100%;
+  background: var(--bgm-bg-base);
+  border: 1px solid var(--bgm-border-hover);
+  border-top: 3px solid var(--bgm-amber);
+  border-radius: var(--bgm-radius-lg);
+  box-shadow: var(--bgm-shadow-lg);
+  font-family: var(--bgm-font-body);
+  font-size: 13px;
+  color: var(--bgm-text-primary);
+  overflow: hidden;
+}
+
+.bgm-pg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  background: var(--bgm-amber-glow);
+  border-bottom: 1px solid var(--bgm-border);
+}
+
+.bgm-pg-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bgm-pg-logo {
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--bgm-radius-sm);
+  background: var(--bgm-amber);
+  color: var(--bgm-amber-on-btn);
+  font-weight: 800;
+  font-size: 9px;
+  letter-spacing: 0.4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bgm-pg-brand-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--bgm-text-secondary);
+  white-space: nowrap;
+}
+
+.bgm-pg-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--bgm-amber);
+  background: var(--bgm-amber-glow);
+  border: 1px solid color-mix(in srgb, var(--bgm-amber) 35%, transparent);
+  padding: 1px 6px;
+  border-radius: var(--bgm-radius-pill);
+  white-space: nowrap;
+}
+
+.bgm-pg-close {
+  background: none;
+  border: none;
+  color: var(--bgm-text-muted);
+  cursor: pointer;
+  padding: 2px 4px;
+  font-size: 15px;
+  line-height: 1;
+  border-radius: var(--bgm-radius-sm);
+  transition: color var(--bgm-duration-fast) var(--bgm-ease);
+}
+
+.bgm-pg-close:hover {
+  color: var(--bgm-text-primary);
+}
+
+.bgm-pg-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+}
+
+.bgm-pg-cover {
+  width: 48px;
+  height: 58px;
+  border-radius: var(--bgm-radius-md);
+  background-color: var(--bgm-bg-elevated);
+  background-image: var(--bgm-cover-bg);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  border: 1px solid var(--bgm-border-hover);
+  flex-shrink: 0;
+}
+
+.bgm-pg-cover--ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bgm-text-muted);
+}
+
+.bgm-pg-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.bgm-pg-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.bgm-pg-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bgm-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+}
+
+.bgm-pg-scale {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--bgm-amber);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.bgm-pg-catchphrase {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--bgm-text-secondary);
+  margin: 0;
+}
+
+.bgm-pg-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+.bgm-pg-star-btn {
+  background: none;
+  border: none;
+  padding: 0 1px;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  color: color-mix(in srgb, var(--bgm-text-muted) 35%, transparent);
+  transition: color var(--bgm-duration-fast) var(--bgm-ease);
+}
+
+.bgm-pg-star-btn.bgm-pg-star-on {
+  color: var(--bgm-green);
+}
+
+.bgm-pg-star-btn.bgm-pg-star-half {
+  background: linear-gradient(
+    to right,
+    var(--bgm-green) 50%,
+    color-mix(in srgb, var(--bgm-text-muted) 35%, transparent) 50%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+.bgm-pg-star-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.bgm-pg-foot {
+  padding: 8px 12px;
+  background: var(--bgm-bg-elevated);
+  border-top: 1px solid var(--bgm-border);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.bgm-pg-log-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--bgm-text-secondary);
+  cursor: pointer;
+}
+
+.bgm-pg-log-checkbox {
+  accent-color: var(--bgm-amber);
+  cursor: pointer;
+  margin: 0;
+}
+
+.bgm-pg-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10.5px;
+}
+
+.bgm-pg-optout {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--bgm-text-muted);
+  cursor: pointer;
+  text-decoration: underline;
+  font-size: 10.5px;
+  font-family: inherit;
+}
+
+.bgm-pg-optout:hover {
+  color: var(--bgm-text-primary);
+}
+
+.bgm-pg-later {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--bgm-text-secondary);
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 10.5px;
+  font-family: inherit;
+}
+
+.bgm-pg-later:hover {
+  color: var(--bgm-text-primary);
+}
+
+.bgm-pg-error {
+  font-size: 11px;
+  color: var(--bgm-red);
+  margin: 2px 0 0;
+}
+
+/* Confirmed state */
+.bgm-pg-done {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.bgm-pg-done-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bgm-pg-done-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--bgm-green);
+  margin: 0;
+}
+
+.bgm-pg-done-sub {
+  font-size: 11px;
+  color: var(--bgm-text-secondary);
+  margin: 2px 0 0;
+}
+
+.bgm-pg-done-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--bgm-border);
+  font-size: 11px;
+}
+
+.bgm-pg-taste-link {
+  color: var(--bgm-amber);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.bgm-pg-taste-link:hover {
+  text-decoration: underline;
+}
+
+.bgm-pg-done-close {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--bgm-text-muted);
+  font-size: 10.5px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.bgm-pg-done-close:hover {
+  color: var(--bgm-text-primary);
+}

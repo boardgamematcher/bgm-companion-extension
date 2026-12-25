@@ -334,6 +334,19 @@
     },
     {
       "matches": [
+        "*://boardgamearena.com/table*",
+        "*://en.boardgamearena.com/table*"
+      ],
+      "js": [
+        "src/lib/bgm-client.js",
+        "src/lib/post-game-guardrails.js",
+        "src/content/bgm-badge.js",
+        "src/content/bga-post-game-prompt.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
         "https://boardgamegeek.com/*",
         "https://www.boardgamegeek.com/*"
       ],

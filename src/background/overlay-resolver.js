@@ -196,7 +196,7 @@ function createOverlayResolver({
     ) {
       const selector =
         coverSelector ||
-        `#bgm-overlay,#bgm-cat-tooltip[data-game-id="${game.id}"],#bgm-ct-product-card[data-game-id="${game.id}"]`;
+        `#bgm-overlay,#bgm-post-game-prompt,#bgm-cat-tooltip[data-game-id="${game.id}"],#bgm-ct-product-card[data-game-id="${game.id}"]`;
       const css = coverSelector
         ? `${coverSelector}{background-image:url("${imageDataUrl}") !important}`
         : `${selector}{--bgm-cover-bg:url("${imageDataUrl}") !important}`;

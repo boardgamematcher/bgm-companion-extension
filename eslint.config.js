@@ -25,6 +25,7 @@ export default [
         BgmClient: 'readonly',
         BgmGameCard: 'readonly',
         BgmBadge: 'readonly',
+        BgmPostGameGuardrails: 'readonly',
         createBgmClient: 'readonly',
         createPlayImportController: 'readonly',
         YucataMapper: 'writable',
