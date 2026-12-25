@@ -1,4 +1,4 @@
-/* global createPopupState, detectSiteContext, resolveInitialPopupTab, createShopExtractionWorkflow, createGameQuickSearchWorkflow, createDashboardMoreWorkflow, createDiscoverPlaylistWorkflow, createPlayersPanelWorkflow, createImportPanelWorkflow */
+/* global createPopupState, detectSiteContext, resolveInitialPopupTab, createShopExtractionWorkflow, createGameQuickSearchWorkflow, createDashboardMoreWorkflow, createDiscoverPlaylistWorkflow, createPlayersPanelWorkflow, createImportPanelWorkflow, createBgaTableShareWorkflow */
 // BGM Companion — Thin popup bootstrap & workflow wiring (BGM-1487, BGM-1578).
 
 function createTabSwitcher(doc = document) {
@@ -74,6 +74,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         })
       : null;
 
+  const bgaTableShare =
+    typeof createBgaTableShareWorkflow === 'function'
+      ? createBgaTableShareWorkflow({
+          state: popupState,
+          bgmClient: BgmClient,
+          doc: document,
+          chromeApi: chrome,
+          switchTab,
+          showToast,
+        })
+      : null;
+
   const shopExtraction = createShopExtractionWorkflow({
     state: popupState,
     bgmClient: BgmClient,
@@ -95,6 +107,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   discoverPlaylist?.init();
   playersPanel?.init();
   importPanel?.init();
+  bgaTableShare?.init();
   shopExtraction.init();
   gameQuickSearch.init();
 
@@ -134,6 +147,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       (e) => {
         e.stopImmediatePropagation();
         discoverPlaylist.setOverlayView('settings');
+        bgaTableShare?.render();
       },
       true
     );
@@ -142,9 +156,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       (e) => {
         e.stopImmediatePropagation();
         discoverPlaylist.setOverlayView('account');
+        bgaTableShare?.render();
       },
       true
     );
+    document.getElementById('settings-back-btn')?.addEventListener('click', () => {
+      bgaTableShare?.render();
+    });
+    document.getElementById('account-back-btn')?.addEventListener('click', () => {
+      bgaTableShare?.render();
+    });
   }
 
   if (typeof createPlayImportController === 'function') {

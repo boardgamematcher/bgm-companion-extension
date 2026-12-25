@@ -248,6 +248,42 @@
       syncRating(arrivalsItems);
       syncRating(recoItems);
       syncRating(playlistItems);
+      if (score > 0) {
+        const user = state?.getUser?.();
+        const totalRatings = Math.max(Number(user?.ratings_count || 0), recoRatingsCount) + 1;
+        if (user?.username && totalRatings >= 3) {
+          showPostRateTasteCardHint(user.username, totalRatings);
+        }
+      }
+    }
+
+    function showPostRateTasteCardHint(username, ratingsCount) {
+      if (!doc || !bgmClient || !username) return;
+      const activePane = doc.querySelector('.tab-pane.active');
+      if (!activePane) return;
+      let bar = doc.getElementById('taste-card-post-rate-bar');
+      if (!bar) {
+        bar = doc.createElement('div');
+        bar.id = 'taste-card-post-rate-bar';
+        bar.className = 'ed-tc-reminder';
+      }
+      bar.textContent = '';
+      const copy = doc.createElement('span');
+      copy.textContent = t(
+        'popupTasteCardPostRateSub',
+        [String(ratingsCount)],
+        `Your Taste Card is ready (${ratingsCount} ratings).`
+      );
+      const linkBtn = doc.createElement('button');
+      linkBtn.type = 'button';
+      linkBtn.className = 'ed-text-action pl-inline-btn';
+      linkBtn.textContent = t('popupTasteCardPostRateCta', [], 'Taste Card ↗');
+      linkBtn.addEventListener('click', () => {
+        openUrl(bgmClient.tasteCardUrl(username, 'post-rate-taste-card'));
+      });
+      bar.appendChild(copy);
+      bar.appendChild(linkBtn);
+      activePane.appendChild(bar);
     }
 
     async function handleTogglePlaylist(item, add) {
@@ -1073,6 +1109,25 @@
         const p = Number(user.plays_count || 0);
         metaEl.textContent = `@${user.username || ''} · ${r} ${t('popupRatedShort', null, 'rated')} · ${p} ${t('popupPlaysShort', null, 'plays')}`;
       }
+      const tcSubEl = doc.getElementById('account-taste-card-sub');
+      if (tcSubEl) {
+        const r = Number(user.ratings_count || 0);
+        if (r > 0) {
+          tcSubEl.removeAttribute('data-i18n');
+          tcSubEl.textContent = t(
+            'popupAccountTasteCardSubCount',
+            [String(r)],
+            `Open your 1200×630 shareable card (${r} rated)`
+          );
+        } else {
+          tcSubEl.setAttribute('data-i18n', 'popupAccountTasteCardSub');
+          tcSubEl.textContent = t(
+            'popupAccountTasteCardSub',
+            null,
+            'Open your shareable board game profile card'
+          );
+        }
+      }
       if (pfEl) {
         const list = Array.isArray(user.platforms) ? user.platforms : [];
         const sortedLabels = list
@@ -1200,6 +1255,31 @@
       });
       doc.getElementById('account-rate-btn')?.addEventListener('click', () => {
         if (bgmClient) openUrl(bgmClient.bgmUrl('/discover', 'account-rate'));
+      });
+      doc.getElementById('account-taste-card-btn')?.addEventListener('click', () => {
+        const u = state?.getUser?.()?.username;
+        if (bgmClient && u) openUrl(bgmClient.tasteCardUrl(u, 'account-taste-card'));
+      });
+      doc.getElementById('account-copy-profile-btn')?.addEventListener('click', async (e) => {
+        const u = state?.getUser?.()?.username;
+        if (!bgmClient || !u) return;
+        const canonicalUrl = bgmClient.userProfileUrl(u);
+        const btn = e.currentTarget;
+        try {
+          if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(canonicalUrl);
+          }
+          if (btn) {
+            const orig = btn.textContent;
+            btn.textContent = t('popupAccountLinkCopied', null, 'Copied ✓');
+            setTimeout(() => {
+              btn.textContent = orig;
+            }, 2000);
+          }
+          showToast(t('popupAccountLinkCopiedToast', null, 'Profile link copied'), 'success');
+        } catch {
+          showToast(t('popupActionError', null, 'Could not copy link'), 'error');
+        }
       });
       doc.getElementById('account-edit-prefs')?.addEventListener('click', (e) => {
         e.preventDefault();

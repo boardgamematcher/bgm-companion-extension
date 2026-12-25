@@ -106,11 +106,12 @@ function createHarness({
 }
 
 describe('NotificationPoller', () => {
-  test('POLL_FEEDS declares all 4 feeds and registerAlarms/handleAlarm dispatch cleanly', async () => {
+  test('POLL_FEEDS declares all 5 feeds and registerAlarms/handleAlarm dispatch cleanly', async () => {
     expect(POLL_FEEDS.map((f) => f.id)).toEqual([
       'news',
       'friendRequests',
       'newMatches',
+      'playInvitations',
       'unreadMessages',
     ]);
 
@@ -128,6 +129,7 @@ describe('NotificationPoller', () => {
       { name: 'bgm-news-poll', periodInMinutes: 60 },
       { name: 'bgm-friend-req-poll', periodInMinutes: 5 },
       { name: 'bgm-match-poll', periodInMinutes: 60 },
+      { name: 'bgm-play-invite-poll', periodInMinutes: 5 },
       { name: 'bgm-messages-poll', periodInMinutes: 1 },
     ]);
 
@@ -419,5 +421,82 @@ describe('NotificationPoller', () => {
     await h.poller.pollFeed('newMatches');
     expect(h.createdNotifications).toHaveLength(3);
     expect(h.createdNotifications[2].opts.message).toBe('notifMatchOne:mod_75|~75');
+  });
+
+  test('playInvitations feed seeds baseline, notifies incoming & shared table links, respects toggles, and opens /play', async () => {
+    let payload = {
+      incoming: [{ id: 'inv-1', sender_display_name: 'Camille', boardgame_name: 'Azul' }],
+      outgoing: [],
+      accepted: [{ id: 'inv-2', sender_display_name: 'Lucas', boardgame_name: 'Wingspan', table_url: null, table_shared_at: null }],
+    };
+
+    const h = createHarness({
+      handlers: {
+        '/api/play-invitations': () => ({ body: payload }),
+      },
+    });
+
+    // 1. First run: baseline seeding (0 notifications)
+    const seedRes = await h.poller.pollFeed('playInvitations');
+    expect(seedRes.status).toBe('seeded');
+    expect(h.createdNotifications).toHaveLength(0);
+    expect(h.local.store.notifiedPlayInviteIds).toEqual(['inv:inv-1']);
+
+    // 2. New incoming invitation arrives
+    payload = {
+      ...payload,
+      incoming: [
+        ...payload.incoming,
+        { id: 'inv-3', sender_display_name: 'Alice', boardgame_name: "Can't Stop" },
+      ],
+    };
+    const res1 = await h.poller.pollFeed('playInvitations');
+    expect(res1.status).toBe('notified');
+    expect(h.createdNotifications).toHaveLength(1);
+    expect(h.createdNotifications[0].opts.title).toBe('notifPlayInviteTitle');
+    expect(h.createdNotifications[0].opts.message).toBe("notifPlayInviteOne:Alice|Can't Stop");
+
+    // Click routes to /play
+    const click1 = await h.poller.handleNotificationClick(h.createdNotifications[0].id);
+    expect(click1).toEqual({ opened: true, url: 'https://boardgamematcher.com/play' });
+
+    // 3. Table link shared on accepted invitation
+    h.advanceTime(1000);
+    payload = {
+      ...payload,
+      accepted: [
+        {
+          id: 'inv-2',
+          sender_display_name: 'Lucas',
+          boardgame_name: 'Wingspan',
+          table_url: 'https://bga.li/t/48291042',
+          table_shared_at: '2026-12-25T21:00:00Z',
+        },
+      ],
+    };
+    const res2 = await h.poller.pollFeed('playInvitations');
+    expect(res2.status).toBe('notified');
+    expect(h.createdNotifications).toHaveLength(2);
+    expect(h.createdNotifications[1].opts.message).toBe('notifPlayInviteTableShared:Wingspan');
+
+    // 4. Toggle off skips network
+    h.local.store.playInviteNotifEnabled = false;
+    const callsBefore = h.apiCalls.length;
+    const resOff = await h.poller.pollFeed('playInvitations');
+    expect(resOff.status).toBe('disabled');
+    expect(h.apiCalls.length).toBe(callsBefore);
+
+    // 5. Master switch chromeNotificationsEnabled=false also disables polling
+    h.local.store.playInviteNotifEnabled = true;
+    h.local.store.chromeNotificationsEnabled = false;
+    const resMasterOff = await h.poller.pollFeed('playInvitations');
+    expect(resMasterOff.status).toBe('disabled');
+    expect(h.apiCalls.length).toBe(callsBefore);
+
+    // 6. Dead bgm-session- fallback removed; bgm-play-invite- fallback opens /play
+    const deadClick = await h.poller.handleNotificationClick('bgm-session-abc_1');
+    expect(deadClick).toEqual({ opened: false, url: null });
+    const fallbackClick = await h.poller.handleNotificationClick('bgm-play-invite-99999');
+    expect(fallbackClick).toEqual({ opened: true, url: 'https://boardgamematcher.com/play' });
   });
 });

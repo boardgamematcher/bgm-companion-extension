@@ -2274,5 +2274,245 @@
   "postGameSaveError": {
     "message": "No se pudo guardar la valoración. Inténtalo de nuevo.",
     "description": "Inline error when saving the post-game rating fails."
+  },
+  "optionsNotifPlayInviteLabel": {
+    "message": "Invitaciones a jugar"
+  },
+  "optionsNotifPlayInviteDesc": {
+    "message": "Recibe un aviso cuando alguien te invite a jugar o comparta un enlace de mesa en BGA"
+  },
+  "notifPlayInviteTitle": {
+    "message": "Invitación a jugar en BoardGameMatcher"
+  },
+  "notifPlayInviteOne": {
+    "message": "$user$ te invitó a jugar a $game$",
+    "placeholders": {
+      "user": {
+        "content": "$1",
+        "example": "Camille"
+      },
+      "game": {
+        "content": "$2",
+        "example": "Wingspan"
+      }
+    }
+  },
+  "notifPlayInviteTableShared": {
+    "message": "Un enlace de mesa BGA está listo para $game$",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Wingspan"
+      }
+    }
+  },
+  "notifPlayInviteMany": {
+    "message": "$count$ nuevas novedades en tus invitaciones a jugar",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "popupPlayersInviteCatch": {
+    "message": "Propón una partida en BGM — al aceptarla se abre el chat directo y podrás compartir una mesa BGA."
+  },
+  "popupPlayersInviteGameLabel": {
+    "message": "Juego (opcional — mensaje directo si está vacío)"
+  },
+  "popupPlayersInviteGamePlaceholder": {
+    "message": "Buscar un juego de mesa…"
+  },
+  "popupPlayersInvitePaceLabel": {
+    "message": "Ritmo de juego"
+  },
+  "popupPlayersInviteAliasLabel": {
+    "message": "Tu usuario de $platform$",
+    "placeholders": {
+      "platform": {
+        "content": "$1",
+        "example": "Board Game Arena"
+      }
+    }
+  },
+  "popupPlayersInviteAliasPlaceholder": {
+    "message": "p. ej. meeple_julien"
+  },
+  "popupPlayersInviteAliasRequired": {
+    "message": "Añade tu usuario de $platform$ para enviar esta invitación.",
+    "placeholders": {
+      "platform": {
+        "content": "$1",
+        "example": "Board Game Arena"
+      }
+    }
+  },
+  "popupPlayersInviteMessagePlaceholder": {
+    "message": "Nota opcional (p. ej. ¿Libre esta noche?)…"
+  },
+  "popupPlayersInviteSubmit": {
+    "message": "Enviar invitación"
+  },
+  "popupPlayersInviteFallbackDm": {
+    "message": "Enviar mensaje directo"
+  },
+  "popupPlayersInviteSent": {
+    "message": "Invitación enviada a $name$ para $game$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Lucas"
+      },
+      "game": {
+        "content": "$2",
+        "example": "Ark Nova"
+      }
+    }
+  },
+  "popupPlayersInviteSendError": {
+    "message": "No se pudo enviar la invitación. Inténtalo de nuevo."
+  },
+  "popupBgaShareTitle": {
+    "message": "Mesa BGA"
+  },
+  "popupBgaShareTitleGame": {
+    "message": "Mesa BGA · $game$",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Wingspan"
+      }
+    }
+  },
+  "popupBgaShareCatch": {
+    "message": "Comparte esta mesa con tus compañeros de BGM para que se unan en 1 clic — sin salir de BGA."
+  },
+  "popupBgaShareDetected": {
+    "message": "Detectado"
+  },
+  "popupBgaShareManualHint": {
+    "message": "En BGA: haz clic en + Disponible → Plaza libre → Enlace de invitación y pégalo aquí."
+  },
+  "popupBgaShareInputPlaceholder": {
+    "message": "Pega https://bga.li/t/… o la URL de la mesa"
+  },
+  "popupBgaShareNoPartnersTitle": {
+    "message": "Aún no hay invitaciones aceptadas ni mensajes recientes"
+  },
+  "popupBgaShareNoPartnersSub": {
+    "message": "Primero invita a un jugador compatible en la pestaña Social."
+  },
+  "popupBgaSharePickPlayer": {
+    "message": "Elegir un jugador →"
+  },
+  "popupBgaShareInviteMeta": {
+    "message": "$game$ · aceptada",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Wingspan"
+      }
+    }
+  },
+  "popupBgaShareDmMeta": {
+    "message": "DM reciente"
+  },
+  "popupBgaShareAction": {
+    "message": "Compartir con $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Camille"
+      }
+    }
+  },
+  "popupBgaShareDmAction": {
+    "message": "Enviar DM"
+  },
+  "popupBgaShareSentTitle": {
+    "message": "✓ Enlace de mesa compartido con $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Camille"
+      }
+    }
+  },
+  "popupBgaShareSentInviteSub": {
+    "message": "Actualizado en /play y enviado en tu conversación directa."
+  },
+  "popupBgaShareSentDmSub": {
+    "message": "Enviado a tu conversación directa en BGM."
+  },
+  "popupBgaShareViewPlay": {
+    "message": "Ver en /play ↗"
+  },
+  "popupBgaShareOpenDm": {
+    "message": "Abrir DM ↗"
+  },
+  "popupBgaShareSuccessToast": {
+    "message": "Mesa BGA compartida con $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Camille"
+      }
+    }
+  },
+  "popupBgaShareError": {
+    "message": "No se pudo compartir el enlace de mesa. Inténtalo de nuevo."
+  },
+  "popupBgaShareDmBody": {
+    "message": "He abierto una mesa BGA para $game$: $url$",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Wingspan"
+      },
+      "url": {
+        "content": "$2",
+        "example": "https://bga.li/t/12345"
+      }
+    }
+  },
+  "popupAccountTasteCardTitle": {
+    "message": "Compartir mi Taste Card"
+  },
+  "popupAccountTasteCardSub": {
+    "message": "Abre tu tarjeta de perfil lúdico para compartir"
+  },
+  "popupAccountTasteCardSubCount": {
+    "message": "Abre tu tarjeta 1200×630 para compartir ($count$ notas)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "24"
+      }
+    }
+  },
+  "popupAccountCopyLink": {
+    "message": "Copiar enlace"
+  },
+  "popupAccountTasteCardOpen": {
+    "message": "Abrir ↗"
+  },
+  "popupAccountLinkCopied": {
+    "message": "Copiado ✓"
+  },
+  "popupAccountLinkCopiedToast": {
+    "message": "Enlace del perfil copiado"
+  },
+  "popupTasteCardPostRateSub": {
+    "message": "Tu Taste Card está lista ($count$ notas).",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
+  "popupTasteCardPostRateCta": {
+    "message": "Taste Card ↗"
   }
 }

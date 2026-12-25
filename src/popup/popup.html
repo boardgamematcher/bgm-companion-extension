@@ -287,6 +287,53 @@
                 Rate games ↗
               </button>
             </div>
+            <div id="account-taste-card-row" class="ed-setting-row ed-tc-row">
+              <div class="ed-tc-copy">
+                <div class="ed-setting-title ed-tc-title">
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <circle cx="9" cy="10" r="2" />
+                    <path d="M15 8h3M15 12h3M7 16h10" />
+                  </svg>
+                  <span data-i18n="popupAccountTasteCardTitle">Share my Taste Card</span>
+                </div>
+                <div
+                  id="account-taste-card-sub"
+                  class="ed-setting-sub"
+                  data-i18n="popupAccountTasteCardSub"
+                >
+                  Open your shareable board game profile card
+                </div>
+              </div>
+              <div class="ed-tc-actions">
+                <button
+                  type="button"
+                  id="account-copy-profile-btn"
+                  class="ed-btn-pl ed-btn-pl--add ed-tc-copy-btn"
+                  data-i18n="popupAccountCopyLink"
+                >
+                  Copy link
+                </button>
+                <button
+                  type="button"
+                  id="account-taste-card-btn"
+                  class="ed-cta-btn"
+                  data-i18n="popupAccountTasteCardOpen"
+                >
+                  Open ↗
+                </button>
+              </div>
+            </div>
             <div class="ed-sec-head">
               <span data-i18n="popupAccountPrefsLabel">Your BGM preferences</span>
               <a
@@ -330,6 +377,13 @@
             </button>
           </div>
         </section>
+
+        <!-- ── Contextual BGA Table Share Banner (Prototype 1, BGM-1674) ── -->
+        <section
+          id="bga-table-share-banner"
+          class="bga-share-banner"
+          style="display: none"
+        ></section>
 
         <!-- ── Tab panes ── -->
         <div id="tab-panes">
@@ -1703,6 +1757,7 @@
     <script src="game-quick-search.js"></script>
     <script src="dashboard-more.js"></script>
     <script src="play-import.js"></script>
+    <script src="bga-table-share.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

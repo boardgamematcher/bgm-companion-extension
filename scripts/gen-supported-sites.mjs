@@ -215,6 +215,11 @@ const POLL_META = {
     notification: '"X new match(es)"',
     clickDest: '`/play`',
   },
+  playInvitations: {
+    label: 'Play invitations',
+    notification: '"X invited you to play …" / "BGA table ready for …"',
+    clickDest: '`/play`',
+  },
   unreadMessages: {
     label: 'Unread messages',
     notification: '"X unread message(s)"',

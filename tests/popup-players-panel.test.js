@@ -485,4 +485,136 @@ describe('players-panel workflow (src/popup/players-panel.js, BGM-1579)', () => 
     const oneRow = document.querySelector('[data-match-username="one_pct"]');
     expect(oneRow.querySelector('.pl-score')).toBeNull();
   });
+
+  test('wires Invite on matches with user_id to POST /api/play-invitations, handles 422 platform_alias_required, and falls back to DM if game cleared', async () => {
+    let inviteAttempt = 0;
+    const requests = [];
+    document.documentElement.innerHTML = popupHtml;
+
+    const bgmClient = createBgmClient({
+      defaultBaseUrl: 'https://boardgamematcher.com',
+      fetchImpl: async (url, opts = {}) => {
+        requests.push({ url, method: opts.method || 'GET', body: opts.body });
+        if (url.endsWith('/api/csrf')) {
+          return { ok: true, status: 200, json: async () => ({ csrftoken: 'tok' }) };
+        }
+        if (url.endsWith('/api/messages/unread-summary')) {
+          return { ok: true, status: 200, json: async () => ({ count: 0, senders: [] }) };
+        }
+        if (url.endsWith('/api/notifications')) {
+          return { ok: true, status: 200, json: async () => ({ notifications: [] }) };
+        }
+        if (url.endsWith('/api/matches/new')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              matches: [
+                {
+                  user_id: '00000000-0000-0000-0000-000000000002',
+                  username: 'camille',
+                  display_name: 'Camille',
+                  score: 88,
+                  confidence: 'high',
+                  top_shared_game: { name: "Can't Stop", my_rating: 4.5, their_rating: 4 },
+                },
+              ],
+            }),
+          };
+        }
+        if (url.includes('/api/search/games?q=')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              games: [{ id: '11111111-1111-1111-1111-111111111111', name: "Can't Stop" }],
+            }),
+          };
+        }
+        if (url.endsWith('/api/play-invitations') && opts.method === 'POST') {
+          inviteAttempt += 1;
+          if (inviteAttempt === 1) {
+            return {
+              ok: false,
+              status: 422,
+              json: async () => ({
+                error: 'platform_alias_required',
+                platform_name: 'Board Game Arena',
+                platform_slug: 'board-game-arena',
+              }),
+            };
+          }
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({ invitation: { id: 'inv-99' } }),
+          };
+        }
+        if (url.endsWith('/api/messages/camille/send')) {
+          return { ok: true, status: 200, text: async () => '' };
+        }
+        return { ok: false, status: 404, json: async () => ({}) };
+      },
+    });
+
+    const toasts = [];
+    const state = createPopupState({
+      user: { id: '00000000-0000-0000-0000-000000000001', username: 'julien' },
+    });
+    const wf = createPlayersPanelWorkflow({
+      state,
+      bgmClient,
+      doc: document,
+      chromeApi: {
+        i18n: makeI18n(enMessages),
+        tabs: { create: () => {} },
+        storage: { local: { get: async () => ({}), set: async () => {} } },
+      },
+      showToast: (text, type) => toasts.push({ text, type }),
+    });
+    wf.init();
+    await new Promise((r) => setTimeout(r, 20));
+
+    document.getElementById('players-tab-affinities').click();
+    document.querySelector('[data-match-username="camille"] .pl-invite-btn').click();
+    await new Promise((r) => setTimeout(r, 20));
+
+    // Game auto-resolved from top_shared_game
+    expect(document.querySelector('.pl-invite-selected')?.textContent).toContain("Can't Stop");
+
+    // First submit returns 422 platform_alias_required -> inline alias input shown
+    document.getElementById('players-invite-form').dispatchEvent(new Event('submit'));
+    await new Promise((r) => setTimeout(r, 20));
+    const aliasInput = document.getElementById('players-invite-alias-input');
+    expect(aliasInput).not.toBeNull();
+    expect(document.querySelector('.pl-thread-error').textContent).toContain('Board Game Arena');
+
+    // Fill alias and resubmit -> 201 Created
+    aliasInput.value = 'julien_bga';
+    aliasInput.dispatchEvent(new Event('input'));
+    document.getElementById('players-invite-form').dispatchEvent(new Event('submit'));
+    await new Promise((r) => setTimeout(r, 20));
+
+    const postInvites = requests.filter(
+      (r) => r.method === 'POST' && r.url.endsWith('/api/play-invitations')
+    );
+    expect(postInvites).toHaveLength(2);
+    expect(JSON.parse(postInvites[1].body)).toMatchObject({
+      recipient_id: '00000000-0000-0000-0000-000000000002',
+      boardgame_id: '11111111-1111-1111-1111-111111111111',
+      platform_alias: 'julien_bga',
+    });
+    expect(toasts.some((t) => t.type === 'success' && t.text.includes('Camille'))).toBe(true);
+
+    // Reopen invite, clear game -> falls back to DM
+    document.querySelector('[data-match-username="camille"] .pl-invite-btn').click();
+    await new Promise((r) => setTimeout(r, 20));
+    document.getElementById('players-invite-clear-game').click();
+    expect(document.getElementById('players-invite-submit').textContent).toContain('DM');
+    document.getElementById('players-invite-form').dispatchEvent(new Event('submit'));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(
+      requests.some((r) => r.method === 'POST' && r.url.endsWith('/api/messages/camille/send'))
+    ).toBe(true);
+  });
 });
