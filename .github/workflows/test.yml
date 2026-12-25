@@ -38,8 +38,8 @@ jobs:
       - name: profiles and profile-engine SHA-256 parity check
         run: npm run sync:check
 
-      - name: Chrome Web Store pre-flight checks
-        run: npm run cws:check
+      - name: Chrome Web Store, Edge & Firefox pre-flight checks
+        run: npm run stores:check
 
   e2e:
     name: e2e (playwright)

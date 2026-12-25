@@ -1,16 +1,18 @@
 /* global createProfileRepository, createNotificationPoller, createOverlayResolver, createImportRunner */
-// Background service worker — thin MV3 event-wiring adapter.
-importScripts(
-  '../lib/profile-engine.js',
-  '../lib/bgm-client.js',
-  '../lib/normalize.js',
-  '../lib/gtin-observer.js',
-  '../lib/shop-title-matcher.js',
-  './profile-repository.js',
-  './notification-poller.js',
-  './overlay-resolver.js',
-  './import-runner.js'
-);
+// Background service worker (Chrome/Edge MV3) and event-page entrypoint (Firefox MV3).
+if (typeof importScripts === 'function') {
+  importScripts(
+    '../lib/profile-engine.js',
+    '../lib/bgm-client.js',
+    '../lib/normalize.js',
+    '../lib/gtin-observer.js',
+    '../lib/shop-title-matcher.js',
+    './profile-repository.js',
+    './notification-poller.js',
+    './overlay-resolver.js',
+    './import-runner.js'
+  );
+}
 
 BgmClient.getBaseUrl().catch(() => {});
 
@@ -278,19 +280,41 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
-  if (message.action === 'findKnownGames' && Array.isArray(message.titles)) {
+  if (
+    message.action === 'findKnownGames' &&
+    (Array.isArray(message.items) || Array.isArray(message.titles))
+  ) {
     (async () => {
-      const titles = message.titles.filter((t) => typeof t === 'string');
+      let shopDomain = null;
+      const rawSenderUrl = sender?.tab?.url || sender?.url;
+      if (typeof rawSenderUrl === 'string' && rawSenderUrl) {
+        try {
+          shopDomain = new URL(rawSenderUrl).hostname;
+        } catch {
+          shopDomain = null;
+        }
+      }
+      const rawItems = Array.isArray(message.items)
+        ? message.items.filter((it) => typeof it?.title === 'string')
+        : message.titles.filter((t) => typeof t === 'string').map((title) => ({ title }));
       const matches = [];
       let next = 0;
       const worker = async () => {
-        while (next < titles.length) {
-          const title = titles[next++];
-          const res = await overlayResolver.searchGameByTitle(title, {
+        while (next < rawItems.length) {
+          const item = rawItems[next++];
+          const res = await overlayResolver.searchGameByTitle(item.title, {
             catalog: message.catalog === true,
+            ...(item.bggId != null ? { bggId: item.bggId } : {}),
+            ...(item.gtin ? { gtin: item.gtin } : {}),
+            ...(shopDomain ? { hostname: shopDomain } : {}),
           });
           if (res.game)
-            matches.push({ title, name: res.game.name, game: res.game, related: res.related });
+            matches.push({
+              title: item.title,
+              name: res.game.name,
+              game: res.game,
+              related: res.related,
+            });
         }
       };
       await Promise.all(Array.from({ length: 4 }, worker));

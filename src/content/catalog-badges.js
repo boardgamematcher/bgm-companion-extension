@@ -154,8 +154,13 @@ async function readDomGames(pattern) {
     deduplicate: false,
   })
     .filter((item) => item.imageElement)
-    .map((item) => ({ img: item.imageElement, name: item.name }));
-  await lookupKnownGames(targets.map((t) => t.name));
+    .map((item) => ({
+      img: item.imageElement,
+      name: item.name,
+      bggId: item.bgg_id ?? null,
+      gtin: item.gtin ?? null,
+    }));
+  await lookupKnownGames(targets);
   return targets
     .filter((t) => knownTitles.get(t.name))
     .map((t) => ({ ...t, game: knownTitles.get(t.name) }));
@@ -163,35 +168,57 @@ async function readDomGames(pattern) {
 
 // Shorter title that found the game, when the retailer's full title did not
 const searchTitles = new Map();
+const titleMetadata = new Map();
 
-// Resolve titles to BGM games (cached in knownTitles: game, or null when
-// BGM doesn't know the title / the match isn't confident).
-async function lookupKnownGames(names) {
+// Resolve titles (or { name, bggId, gtin } targets) to BGM games (cached in knownTitles).
+async function lookupKnownGames(entries) {
   const queries = new Map();
-  for (const name of new Set(names)) {
-    if (knownTitles.has(name)) continue;
+  for (const entry of entries) {
+    const name = typeof entry === 'string' ? entry : entry?.name;
+    if (!name || knownTitles.has(name)) continue;
+    const bggId = typeof entry === 'object' ? (entry.bggId ?? null) : null;
+    const gtin = typeof entry === 'object' ? (entry.gtin ?? null) : null;
+    if (bggId != null || gtin) {
+      titleMetadata.set(name, { bggId, gtin });
+    }
     const query = catalogSearchTitle(name, location.hostname);
-    if (query) queries.set(name, query);
+    if (query) queries.set(name, { query, bggId, gtin });
     else knownTitles.set(name, null);
   }
   if (!queries.size) return;
-  const found = await findMatches([...new Set(queries.values())]);
+  const dedupedItems = new Map();
+  for (const { query, bggId, gtin } of queries.values()) {
+    const key = `${query}|${bggId ?? ''}|${gtin ?? ''}`;
+    if (!dedupedItems.has(key)) {
+      dedupedItems.set(key, {
+        title: query,
+        ...(bggId != null ? { bggId } : {}),
+        ...(gtin ? { gtin } : {}),
+      });
+    }
+  }
+  const found = await findMatches([...dedupedItems.values()]);
   if (!found) return;
-  for (const [name, query] of queries) {
+  for (const [name, { query }] of queries) {
     const game = found.get(query)?.game;
     knownTitles.set(name, game || null);
     if (game && query !== name) searchTitles.set(name, query);
   }
 }
 
-// Title -> { game, related } for a batch of titles, or null when the lookup failed.
-async function findMatches(titles) {
+// Title -> { game, related } for a batch of titles/items, or null when the lookup failed.
+async function findMatches(itemsOrTitles) {
   try {
-    const res = await chrome.runtime.sendMessage({
+    const items = itemsOrTitles.map((it) => (typeof it === 'string' ? { title: it } : it));
+    const hasStructured = items.some((it) => it.bggId != null || it.gtin);
+    const titles = items.map((it) => it.title);
+    const payload = {
       action: 'findKnownGames',
       titles,
       catalog: true,
-    });
+      ...(hasStructured ? { items } : {}),
+    };
+    const res = await chrome.runtime.sendMessage(payload);
     return new Map((res?.matches || []).map((m) => [m.title, m]));
   } catch {
     return null;
@@ -570,10 +597,13 @@ function injectBadges(getTargets, deps = {}) {
     currentGame = gameName;
     setLoading(tooltip);
 
+    const meta = titleMetadata.get(gameName);
     Promise.resolve(
       sendMessage({
         action: 'resolveGameOverlay',
         title: searchTitles.get(gameName) || gameName,
+        ...(meta?.gtin ? { gtin: meta.gtin } : {}),
+        ...(meta?.bggId != null ? { bggId: meta.bggId } : {}),
         catalog: true,
       })
     )
