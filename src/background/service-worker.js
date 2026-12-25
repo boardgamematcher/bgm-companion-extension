@@ -253,6 +253,48 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  if (message.action === 'resolvePostGamePrompt') {
+    (async () => {
+      let meRes;
+      try {
+        meRes = await BgmClient.request('/api/me');
+      } catch {
+        sendResponse({ authenticated: false, error: 'auth_check_failed' });
+        return;
+      }
+      if (!meRes || !meRes.ok) {
+        sendResponse({ authenticated: false });
+        return;
+      }
+      const me = await meRes.json().catch(() => null);
+      if (!me || !me.username) {
+        sendResponse({ authenticated: false });
+        return;
+      }
+      const resolved = await overlayResolver.resolveOverlay({
+        title: message.title,
+        tabId: sender.tab?.id,
+      });
+      if (!resolved || resolved.error || !resolved.game) {
+        sendResponse({
+          authenticated: true,
+          user: { username: me.username, ratings_count: Number(me.ratings_count || 0) },
+          error: resolved?.error || 'no_game',
+        });
+        return;
+      }
+      sendResponse({
+        authenticated: true,
+        user: { username: me.username, ratings_count: Number(me.ratings_count || 0) },
+        game: resolved.game,
+        userRating: resolved.userRating,
+        coverInjected: resolved.coverInjected,
+        imageFetched: resolved.imageFetched,
+      });
+    })().catch(() => sendResponse({ authenticated: false, error: 'resolve_failed' }));
+    return true;
+  }
+
   if (message.action === 'resolveGameOverlay') {
     let shopDomain = null;
     const rawSenderUrl = sender.tab?.url || sender.url;

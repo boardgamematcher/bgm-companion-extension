@@ -263,7 +263,7 @@ describe('OverlayResolver', () => {
     const defaultRes = await resolver.resolveOverlay({ title: 'Wingspan', tabId: 12 });
     expect(defaultRes.coverInjected).toBe(true);
     expect(cssCalls[1].css).toBe(
-      `#bgm-overlay,#bgm-cat-tooltip[data-game-id="55"],#bgm-ct-product-card[data-game-id="55"]{--bgm-cover-bg:url("data:image/png;base64,${btoa('\x89PNG')}") !important}`
+      `#bgm-overlay,#bgm-post-game-prompt,#bgm-cat-tooltip[data-game-id="55"],#bgm-ct-product-card[data-game-id="55"]{--bgm-cover-bg:url("data:image/png;base64,${btoa('\x89PNG')}") !important}`
     );
 
     // Image fetch throws -> non-fatal, no CSS injected

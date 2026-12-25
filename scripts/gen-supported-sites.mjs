@@ -60,6 +60,15 @@ const SITE_META = {
     mechanism:
       "Reads tournament IDs from /group links, fetches each via BGA's getTournament.html API, resolves game name + BGG id from a weekly-cached /gamelist map, diffs vs chrome.storage, POSTs to /api/tournaments",
   },
+  'src/content/bga-post-game-prompt.js': {
+    site: 'Board Game Arena',
+    pageType: 'Finished game table (`/table*`)',
+    exampleUrl: 'https://boardgamearena.com/table?table=54829103',
+    action:
+      'Shows a discreet bottom-right rating card (0.5–5★) with optional diary sync when an unrated game finishes (max 1/day, 7-day dismiss cooldown, per-game opt-out)',
+    mechanism:
+      'Observes end-of-game score blocks, verifies 7 anti-spam guardrails and `/api/me` + `resolvePostGamePrompt`, posts to `/api/ratings/{id}` and optionally `/api/plays/bga/batch` only on explicit click',
+  },
   'src/content/yucata-scraper.js': {
     site: 'Yucata',
     pageType: 'Game History',

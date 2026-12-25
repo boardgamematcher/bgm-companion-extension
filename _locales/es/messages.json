@@ -2196,5 +2196,83 @@
   },
   "popupPlayersColdStartSub": {
     "message": "Valora 5+ juegos para desbloquear el % de gusto — ordenados por ahora por plataformas, idiomas, ritmo e intereses."
+  },
+  "optionsPostGameTitle": {
+    "message": "Board Game Arena",
+    "description": "Section heading for BGA post-game settings."
+  },
+  "optionsPostGameSubtitle": {
+    "message": "Ayudas discretas al finalizar partidas en BGA, con límites estrictos anti-spam.",
+    "description": "Subtitle for BGA post-game settings."
+  },
+  "optionsPostGamePromptLabel": {
+    "message": "Aviso de valoración tras partida",
+    "description": "Toggle label for the BGA post-game rating prompt."
+  },
+  "optionsPostGamePromptDesc": {
+    "message": "Al terminar una partida en BGA de un juego sin valorar, muestra una tarjeta compacta para puntuarlo (máx. 1 al día, pausa de 7 días si se cierra).",
+    "description": "Toggle description for the BGA post-game rating prompt."
+  },
+  "postGameBadge": {
+    "message": "Partida terminada",
+    "description": "Pill badge in the BGA post-game rating card header."
+  },
+  "postGameCatchphrase": {
+    "message": "Acabas de terminar $game$ — valóralo para afinar tus recomendaciones y afinidades.",
+    "description": "One-line pedagogical prompt explaining why rating the finished game helps.",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Ark Nova"
+      }
+    }
+  },
+  "postGameLogPlay": {
+    "message": "Registrar esta partida en mi diario BGM",
+    "description": "Opt-in checkbox label to also sync the finished BGA table when rating."
+  },
+  "postGameDontAskAgain": {
+    "message": "No volver a preguntar por este juego",
+    "description": "Permanent per-game opt-out button."
+  },
+  "postGameLater": {
+    "message": "Más tarde",
+    "description": "Dismiss button triggering 7-day per-game cooldown."
+  },
+  "postGameSavedTitle": {
+    "message": "✓ Nota guardada: $score$ ★",
+    "description": "Confirmation title after rating a game in the post-game card.",
+    "placeholders": {
+      "score": {
+        "content": "$1",
+        "example": "4.5"
+      }
+    }
+  },
+  "postGameSavedWithPlay": {
+    "message": "Partida de BGA registrada en tu diario BGM.",
+    "description": "Confirmation subtitle when the BGA table was also logged."
+  },
+  "postGameSavedOnly": {
+    "message": "Valoración guardada para $game$.",
+    "description": "Confirmation subtitle when only the rating was saved.",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Ark Nova"
+      }
+    }
+  },
+  "postGameShareTasteCard": {
+    "message": "Compartir mi Taste Card ↗",
+    "description": "Link to open the Taste Card share modal on the user BGM profile."
+  },
+  "postGameClose": {
+    "message": "Cerrar",
+    "description": "Close button in the confirmed post-game card."
+  },
+  "postGameSaveError": {
+    "message": "No se pudo guardar la valoración. Inténtalo de nuevo.",
+    "description": "Inline error when saving the post-game rating fails."
   }
 }

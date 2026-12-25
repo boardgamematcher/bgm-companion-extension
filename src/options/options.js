@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadDisplaySettings();
   await loadShopThemeSetting();
   await loadGtinSetting();
+  await loadPostGamePromptSetting();
   await loadLanguageSetting();
   setupTabs();
   setupEventListeners();
@@ -165,6 +166,18 @@ async function loadGtinSetting() {
   });
 }
 
+async function loadPostGamePromptSetting() {
+  const toggle = document.getElementById('post-game-prompt-toggle');
+  if (!toggle) return;
+  const { postGamePromptEnabled = true } = await chrome.storage.local.get('postGamePromptEnabled');
+  toggle.checked = postGamePromptEnabled !== false;
+  chrome.storage.onChanged?.addListener((changes, area) => {
+    if (area === 'local' && changes.postGamePromptEnabled) {
+      toggle.checked = changes.postGamePromptEnabled.newValue !== false;
+    }
+  });
+}
+
 async function loadNotifSettings() {
   const { newsNotifEnabled = true } = await chrome.storage.local.get('newsNotifEnabled');
   document.getElementById('notif-news').checked = newsNotifEnabled;
@@ -206,6 +219,13 @@ function setupEventListeners() {
   if (gtinToggle) {
     gtinToggle.addEventListener('change', (e) => {
       chrome.storage.local.set({ gtinEnrichmentEnabled: e.target.checked });
+    });
+  }
+
+  const postGameToggle = document.getElementById('post-game-prompt-toggle');
+  if (postGameToggle) {
+    postGameToggle.addEventListener('change', (e) => {
+      chrome.storage.local.set({ postGamePromptEnabled: e.target.checked });
     });
   }
 
