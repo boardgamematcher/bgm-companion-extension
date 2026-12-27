@@ -187,13 +187,13 @@
 }
 
 .bgm-pg-star-btn.bgm-pg-star-on {
-  color: var(--bgm-green);
+  color: var(--bgm-amber);
 }
 
 .bgm-pg-star-btn.bgm-pg-star-half {
   background: linear-gradient(
     to right,
-    var(--bgm-green) 50%,
+    var(--bgm-amber) 50%,
     color-mix(in srgb, var(--bgm-text-muted) 35%, transparent) 50%
   );
   -webkit-background-clip: text;

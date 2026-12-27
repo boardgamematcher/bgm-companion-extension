@@ -499,8 +499,9 @@ a:focus-visible,
 }
 
 .review-badge-new {
-  background: rgba(0, 192, 48, 0.12);
-  color: var(--bgm-green);
+  background: var(--bgm-bg-elevated);
+  color: var(--bgm-text-primary);
+  border: 1px solid var(--bgm-border-hover);
 }
 
 .review-badge-duplicate {
@@ -3009,7 +3010,7 @@ a:focus-visible,
   height: 18px;
   border-radius: var(--bgm-radius-pill);
   border: none;
-  background: var(--bgm-green);
+  background: var(--bgm-amber);
   position: relative;
   cursor: pointer;
   flex-shrink: 0;
@@ -3243,14 +3244,14 @@ a:focus-visible,
 .pl-score {
   font-size: 11px;
   font-weight: 800;
-  color: var(--bgm-green);
+  color: var(--bgm-amber);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
   cursor: help;
 }
 
 .pl-score--moderate {
-  color: var(--bgm-amber);
+  color: var(--bgm-text-secondary);
 }
 
 .pl-matches-catch {
@@ -3644,8 +3645,8 @@ a:focus-visible,
 .bga-share-detected {
   padding: 6px 8px;
   border-radius: var(--bgm-radius-md);
-  background: color-mix(in srgb, var(--bgm-green) 13%, transparent);
-  border: 1px solid color-mix(in srgb, var(--bgm-green) 35%, transparent);
+  background: var(--bgm-bg-elevated);
+  border: 1px solid var(--bgm-border-hover);
 }
 
 .bga-share-detected--row {
@@ -3869,8 +3870,8 @@ a:focus-visible,
   gap: 6px;
   padding: 6px 8px;
   border-radius: var(--bgm-radius-md);
-  background: color-mix(in srgb, var(--bgm-green) 13%, transparent);
-  border: 1px solid color-mix(in srgb, var(--bgm-green) 35%, transparent);
+  background: var(--bgm-bg-elevated);
+  border: 1px solid var(--bgm-border-hover);
   font-size: 11.5px;
   font-weight: 700;
   color: var(--bgm-text-primary);

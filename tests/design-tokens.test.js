@@ -87,4 +87,38 @@ describe('Design System canonical tokens & fonts (BGM-1560)', () => {
     // Entire repository passes the design token guard
     expect(runCheck(REPO_ROOT)).toEqual([]);
   });
+
+  test('personal rating stars and non-status popup accents use amber/neutral tokens instead of --bgm-green (BGM-1715)', () => {
+    const starJs = fs.readFileSync(path.join(REPO_ROOT, 'src/popup/star-rating.js'), 'utf8');
+    expect(starJs).toContain('var(--bgm-amber)');
+    expect(starJs).not.toContain('var(--bgm-green)');
+
+    for (const rel of [
+      'src/content/game-overlay.css',
+      'src/content/catalog-badges.css',
+      'src/content/bga-post-game-prompt.css',
+    ]) {
+      const css = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
+      const starBlocks = css.match(/\.bgm-(?:my|pg)-star[\s\S]*?\}/g) || [];
+      expect(starBlocks.length).toBeGreaterThan(0);
+      for (const block of starBlocks) {
+        expect(block).not.toContain('var(--bgm-green)');
+      }
+    }
+
+    const popupCss = fs.readFileSync(path.join(REPO_ROOT, 'src/popup/popup.css'), 'utf8');
+    for (const selector of [
+      '.review-badge-new',
+      '.ed-toggle',
+      '.pl-score',
+      '.bga-share-detected',
+      '.pl-invite-selected',
+    ]) {
+      const escaped = selector.replace('.', '\\.');
+      const match = popupCss.match(new RegExp(`${escaped}\\s*\\{[\\s\\S]*?\\}`));
+      expect(match).not.toBeNull();
+      expect(match[0]).not.toContain('--bgm-green');
+      expect(match[0]).not.toContain('0, 192, 48');
+    }
+  });
 });
