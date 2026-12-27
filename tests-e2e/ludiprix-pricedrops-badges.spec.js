@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures/extension.js';
-import { serveFixture, mockJson } from './helpers/routes.js';
+import { serveFixture, mockJson, mockResolve } from './helpers/routes.js';
 
 const PAGE_URL = 'https://ludiprix.fr/item/pricedrops?order=absolute&best=1';
 const PROFILES_URL = /boardgamematcher\.com\/api\/companion\/profiles\.json/;
@@ -28,12 +28,11 @@ test('Ludiprix price drops: badge on the cover, which sits in the cell before th
     'https://ludiprix.fr/item/pricedrops**',
     'shops/ludiprix-pricedrops.html'
   );
-  await mockJson(context, 'https://boardgamematcher.com/api/games/search**', (request) => {
-    const q = new URL(request.url()).searchParams.get('q') || '';
-    return /stress/i.test(q)
-      ? { games: [{ id: 5, name: 'Stress Botics', slug: 'stress-botics', display_rating: 6.1 }] }
-      : { games: [] };
-  });
+  await mockResolve(context, (item) =>
+    /stress/i.test(item.name || '')
+      ? { id: 5, name: 'Stress Botics', slug: 'stress-botics', display_rating: 6.1 }
+      : null
+  );
   await mockJson(context, 'https://boardgamematcher.com/api/collections/5', {
     collection_types: [],
   });

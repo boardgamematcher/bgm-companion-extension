@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures/extension.js';
-import { mockJson } from './helpers/routes.js';
+import { mockJson, mockResolve } from './helpers/routes.js';
 
 const FINISHED_TABLE_HTML = `<!doctype html>
 <html>
@@ -41,8 +41,12 @@ test('finished BGA table renders post-game prompt, submits rating + play on clic
   await mockJson(context, 'https://boardgamematcher.com/api/csrf', {
     csrftoken: 'test-csrf-token',
   });
-  await mockJson(context, 'https://boardgamematcher.com/api/games/search**', {
-    games: [{ id: 42, bgg_id: 342942, name: 'Ark Nova', slug: 'ark-nova', display_rating: 8.5 }],
+  await mockResolve(context, {
+    id: 42,
+    bgg_id: 342942,
+    name: 'Ark Nova',
+    slug: 'ark-nova',
+    display_rating: 8.5,
   });
   await mockJson(context, 'https://boardgamematcher.com/api/collections/42', {
     collection_types: [],
@@ -112,8 +116,12 @@ test('does not show post-game prompt when game is already rated or table is stil
     username: 'julien',
     ratings_count: 5,
   });
-  await mockJson(context, 'https://boardgamematcher.com/api/games/search**', {
-    games: [{ id: 42, bgg_id: 342942, name: 'Ark Nova', slug: 'ark-nova', display_rating: 8.5 }],
+  await mockResolve(context, {
+    id: 42,
+    bgg_id: 342942,
+    name: 'Ark Nova',
+    slug: 'ark-nova',
+    display_rating: 8.5,
   });
   await mockJson(context, 'https://boardgamematcher.com/api/collections/42', {
     collection_types: [],

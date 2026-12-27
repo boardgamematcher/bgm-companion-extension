@@ -1261,16 +1261,16 @@
     "message": "Anzeige-Einstellungen"
   },
   "optionsGtinTitle": {
-    "message": "Barcode-Katalog"
+    "message": "Katalog-Beitrag"
   },
   "optionsGtinSubtitle": {
     "message": "Hilf mit, die Spielerkennung in Shops auf BoardGameMatcher zu verbessern, ohne deinen Browserverlauf zu teilen."
   },
   "optionsGtinLabel": {
-    "message": "Anonyme Barcode-Zuordnungen teilen"
+    "message": "Anonym zum Katalog beitragen"
   },
   "optionsGtinDesc": {
-    "message": "Wenn eine Shop-Seite ein Spiel mit hoher Sicherheit einem unbekannten EAN/GTIN-Barcode zuordnet, werden nur der Barcode, die Spiel-ID und die Shop-Domain gesendet (niemals Seiten-URLs oder dein Konto)."
+    "message": "Wenn eine Shop-Produktseite ein Spiel mit hoher Sicherheit einem EAN/GTIN-Barcode oder einer Shop-Produkt-ID (z. B. ASIN) zuordnet, werden nur diese ID, die Spiel-ID und die Shop-Domain gesendet (niemals Seiten-URLs oder dein Konto)."
   },
   "popupPlayHistorySub": {
     "message": "Öffne eine Plattform, um Partien nach BGM zu importieren"
@@ -2514,5 +2514,20 @@
   },
   "popupTasteCardPostRateCta": {
     "message": "Taste Card ↗"
+  },
+  "cardWrongGameWhy": {
+    "message": "Auto-Treffer"
+  },
+  "cardWrongGame": {
+    "message": "Falsches Spiel?"
+  },
+  "cardWrongGameTooltip": {
+    "message": "Falsche Shop-Zuordnung anonym melden (ohne URL oder Konto), um das BGM-Matching zu verbessern."
+  },
+  "cardWrongGameSending": {
+    "message": "Wird gesendet…"
+  },
+  "cardWrongGameSent": {
+    "message": "Gemeldet, danke!"
   }
 }

@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures/extension.js';
-import { serveFixture, mockJson } from './helpers/routes.js';
+import { serveFixture, mockJson, mockResolve } from './helpers/routes.js';
 
 const PRODUCT_URL = 'https://www.veepee.fr/gr/product/908040/103806698';
 
@@ -7,18 +7,12 @@ test('Veepee product page: one BGM card between price and cart, no bars on image
   context,
 }) => {
   await serveFixture(context, PRODUCT_URL, 'shops/veepee-product.html');
-  await mockJson(context, 'https://boardgamematcher.com/api/games/search**', {
-    games: [
-      {
-        id: 7,
-        name: 'Investigation Express',
-        matched_name: 'Enquêtes Express',
-        slug: 'investigation-express',
-        display_rating: 3.3,
-        users_rated: 57,
-      },
-      { id: 8, name: 'Enquêtes Express: Panique à Dinopark', slug: 'enquetes-express-panique' },
-    ],
+  await mockResolve(context, {
+    id: 7,
+    name: 'Investigation Express',
+    slug: 'investigation-express',
+    display_rating: 3.3,
+    users_rated: 57,
   });
   await mockJson(context, 'https://boardgamematcher.com/api/collections/7', {
     collection_types: ['wanttoplay'],
@@ -52,7 +46,7 @@ test('Veepee product page: one BGM card between price and cart, no bars on image
 
 test('Veepee product page: no card when BGM does not know the product', async ({ context }) => {
   await serveFixture(context, PRODUCT_URL, 'shops/veepee-product.html');
-  await mockJson(context, 'https://boardgamematcher.com/api/games/search**', { games: [] });
+  await mockResolve(context, null);
 
   const page = await context.newPage();
   await page.goto(PRODUCT_URL);
@@ -89,14 +83,14 @@ test('Veepee product page: non-game product injects no card and makes zero BGM l
     route.fulfill({ status: 200, contentType: 'text/html', body: html })
   );
 
-  let searchCalls = 0;
-  await context.route('https://boardgamematcher.com/api/games/search**', (route) => {
-    searchCalls += 1;
+  let resolveCalls = 0;
+  await context.route('https://boardgamematcher.com/api/companion/resolve', (route) => {
+    resolveCalls += 1;
     return route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
-        games: [{ id: 42, name: 'Escape Run', slug: 'escape-run', display_rating: 3.5 }],
+        items: [{ matched: true, id: 42, name: 'Escape Run', slug: 'escape-run', display_rating: 3.5 }],
       }),
     });
   });
@@ -106,5 +100,5 @@ test('Veepee product page: non-game product injects no card and makes zero BGM l
   await page.waitForTimeout(1500);
 
   await expect(page.locator('#bgm-ct-product-card')).toHaveCount(0);
-  expect(searchCalls).toBe(0);
+  expect(resolveCalls).toBe(0);
 });

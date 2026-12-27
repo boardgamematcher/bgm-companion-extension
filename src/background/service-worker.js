@@ -177,6 +177,21 @@ const POLL_MESSAGE_TO_FEED = {
   pollPlayInvitations: 'playInvitations',
 };
 
+function extractShopDomain(message, sender) {
+  if (typeof message?.shopDomain === 'string' && message.shopDomain.trim()) {
+    return message.shopDomain.trim();
+  }
+  const rawSenderUrl = sender?.tab?.url || sender?.url;
+  if (typeof rawSenderUrl === 'string' && rawSenderUrl) {
+    try {
+      return new URL(rawSenderUrl).hostname;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.action === 'checkSiteSupport') {
     const respond = () => {
@@ -296,22 +311,20 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message.action === 'resolveGameOverlay') {
-    let shopDomain = null;
-    const rawSenderUrl = sender.tab?.url || sender.url;
-    if (typeof rawSenderUrl === 'string' && rawSenderUrl) {
-      try {
-        shopDomain = new URL(rawSenderUrl).hostname;
-      } catch {
-        shopDomain = null;
-      }
-    }
+    const shopDomain = extractShopDomain(message, sender);
     overlayResolver
       .resolveOverlay({
         title: message.title,
         bggId: message.bggId,
         gtin: message.gtin,
-        playerRange: message.playerRange,
+        gtins: message.gtins,
+        externalId: message.externalId,
+        sku: message.sku,
+        publisher: message.publisher,
         designer: message.designer,
+        playerRange: message.playerRange,
+        isExpansion: message.isExpansion,
+        pageType: message.pageType,
         shopDomain,
         catalog: message.catalog === true,
         tabId: sender.tab?.id,
@@ -327,41 +340,41 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     (Array.isArray(message.items) || Array.isArray(message.titles))
   ) {
     (async () => {
-      let shopDomain = null;
-      const rawSenderUrl = sender?.tab?.url || sender?.url;
-      if (typeof rawSenderUrl === 'string' && rawSenderUrl) {
-        try {
-          shopDomain = new URL(rawSenderUrl).hostname;
-        } catch {
-          shopDomain = null;
-        }
-      }
+      const shopDomain = extractShopDomain(message, sender);
       const rawItems = Array.isArray(message.items)
-        ? message.items.filter((it) => typeof it?.title === 'string')
+        ? message.items.filter(
+            (it) =>
+              typeof it?.title === 'string' ||
+              it?.bggId != null ||
+              it?.gtin ||
+              it?.gtins?.length ||
+              it?.externalId ||
+              it?.sku
+          )
         : message.titles.filter((t) => typeof t === 'string').map((title) => ({ title }));
-      const matches = [];
-      let next = 0;
-      const worker = async () => {
-        while (next < rawItems.length) {
-          const item = rawItems[next++];
-          const res = await overlayResolver.searchGameByTitle(item.title, {
-            catalog: message.catalog === true,
-            ...(item.bggId != null ? { bggId: item.bggId } : {}),
-            ...(item.gtin ? { gtin: item.gtin } : {}),
-            ...(shopDomain ? { hostname: shopDomain } : {}),
-          });
-          if (res.game)
-            matches.push({
-              title: item.title,
-              name: res.game.name,
-              game: res.game,
-              related: res.related,
-            });
-        }
-      };
-      await Promise.all(Array.from({ length: 4 }, worker));
+      const matches = await overlayResolver.resolveKnownGames(rawItems, {
+        catalog: message.catalog === true,
+        pageType: message.pageType || (message.catalog === true ? 'catalog' : 'unknown'),
+        ...(shopDomain ? { shopDomain, hostname: shopDomain } : {}),
+      });
       sendResponse({ matches });
     })().catch(() => sendResponse({ matches: [] }));
+    return true;
+  }
+
+  if (message.action === 'reportWrongGame') {
+    const shopDomain = extractShopDomain(message, sender);
+    const cleanDomain = shopDomain ? shopDomain.toLowerCase().replace(/^www\./, '') : '';
+    BgmClient.submitMatchReport({
+      shop_domain: cleanDomain,
+      matched_boardgame_id: String(message.matchedBoardgameId || ''),
+      ...(message.externalId ? { external_id: String(message.externalId) } : {}),
+      ...(message.gtin14 ? { gtin14: String(message.gtin14) } : {}),
+      ...(message.reason ? { reason: String(message.reason) } : {}),
+      ...(message.suggestedTitle ? { suggested_title: String(message.suggestedTitle) } : {}),
+    })
+      .then(sendResponse)
+      .catch(() => sendResponse({ ok: false, status: 0 }));
     return true;
   }
 

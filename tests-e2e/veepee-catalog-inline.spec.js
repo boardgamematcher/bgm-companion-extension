@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures/extension.js';
-import { serveFixture, mockJson } from './helpers/routes.js';
+import { serveFixture, mockJson, mockResolve } from './helpers/routes.js';
 
 const CATALOG_URL = 'https://www.veepee.fr/gr/catalog/908040/25760636';
 
@@ -7,8 +7,12 @@ test('Veepee catalog, inline mode: the rating strip sits under the picture box, 
   context,
 }) => {
   await serveFixture(context, CATALOG_URL, 'shops/veepee-catalog.html');
-  await mockJson(context, 'https://boardgamematcher.com/api/games/search**', {
-    games: [{ id: 9, name: 'Line-it', slug: 'line-it', display_rating: 3.0, users_rated: 800 }],
+  await mockResolve(context, {
+    id: 9,
+    name: 'Line-it',
+    slug: 'line-it',
+    display_rating: 3.0,
+    users_rated: 800,
   });
 
   let [worker] = context.serviceWorkers();
@@ -66,14 +70,14 @@ test('Veepee catalog: non-game sale (shoes/fashion) injects zero badges and make
     route.fulfill({ status: 200, contentType: 'text/html', body: html })
   );
 
-  let searchCalls = 0;
-  await context.route('https://boardgamematcher.com/api/games/search**', (route) => {
-    searchCalls += 1;
+  let resolveCalls = 0;
+  await context.route('https://boardgamematcher.com/api/companion/resolve', (route) => {
+    resolveCalls += 1;
     return route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
-        games: [{ id: 42, name: 'Escape Run', slug: 'escape-run', display_rating: 3.5 }],
+        items: [{ matched: true, id: 42, name: 'Escape Run', slug: 'escape-run', display_rating: 3.5 }],
       }),
     });
   });
@@ -83,7 +87,7 @@ test('Veepee catalog: non-game sale (shoes/fashion) injects zero badges and make
   await page.waitForTimeout(1500);
 
   await expect(page.locator('.bgm-cat-badge, .bgm-cat-inline')).toHaveCount(0);
-  expect(searchCalls).toBe(0);
+  expect(resolveCalls).toBe(0);
 });
 
 test('Veepee catalog: badges translated title via matched_name (6 qui prend ! Anniversaire -> Take 5) and skips Ultra Pro accessory', async ({
@@ -120,35 +124,17 @@ test('Veepee catalog: badges translated title via matched_name (6 qui prend ! An
     route.fulfill({ status: 200, contentType: 'text/html', body: html })
   );
 
-  await context.route('https://boardgamematcher.com/api/games/search**', (route) => {
-    const q = new URL(route.request().url()).searchParams.get('q') || '';
-    const games = q.toLowerCase().includes('prend')
-      ? [
-          {
-            id: 'a032a2c4-3000-4000-8000-000000000030',
-            name: 'Take 5: 30th Anniversary Edition',
-            slug: 'take-5-30th-anniversary-edition',
-            matched_name: '6 Qui Prend: Édition Spéciale 30 ans',
-            display_rating: 3.6,
-            users_rated: 741,
-          },
-        ]
-      : [
-          {
-            id: 'b032a2c4-3000-4000-8000-000000000099',
-            name: 'Chasseur de tête',
-            slug: 'chasseur-de-tete',
-            matched_name: 'Chasseur de tête',
-            display_rating: 3.1,
-            users_rated: 53,
-          },
-        ];
-    return route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ games }),
-    });
-  });
+  await mockResolve(context, (item) =>
+    /prend/i.test(item.name || '')
+      ? {
+          id: 'a032a2c4-3000-4000-8000-000000000030',
+          name: 'Take 5: 30th Anniversary Edition',
+          slug: 'take-5-30th-anniversary-edition',
+          display_rating: 3.6,
+          users_rated: 741,
+        }
+      : null
+  );
 
   let [worker] = context.serviceWorkers();
   if (!worker) worker = await context.waitForEvent('serviceworker');
@@ -171,8 +157,12 @@ test('Veepee catalog, badge mode: hovering badge opens tooltip with inline-mode 
   context,
 }) => {
   await serveFixture(context, CATALOG_URL, 'shops/veepee-catalog.html');
-  await mockJson(context, 'https://boardgamematcher.com/api/games/search**', {
-    games: [{ id: 9, name: 'Line-it', slug: 'line-it', display_rating: 3.0, users_rated: 800 }],
+  await mockResolve(context, {
+    id: 9,
+    name: 'Line-it',
+    slug: 'line-it',
+    display_rating: 3.0,
+    users_rated: 800,
   });
   await mockJson(context, 'https://boardgamematcher.com/api/collections/9', {
     collection_types: [],

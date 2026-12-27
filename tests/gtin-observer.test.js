@@ -323,5 +323,195 @@ describe('GtinObserver (BGM-1514)', () => {
     mode = 'ok';
     await observer.maybeObserve({ ...baseArgs, gtin: '00841333140229' });
     expect(Object.keys(storageLocal.store.gtinObservedCache)).toHaveLength(500);
+
+    // resolvedBy: 'gtin14' is also recognized as already known GTIN
+    expect(
+      await observer.maybeObserve({
+        ...baseArgs,
+        gtin: '03770023051064',
+        resolvedBy: 'gtin14',
+      })
+    ).toEqual({ sent: false, reason: 'already_known_gtin' });
+  });
+
+  test('maybeObserveStoreLink submits verified_gtin14, direct_bgg_link, strict designer/publisher signals on PDP and dedupes 30d', async () => {
+    let clock = 2_000_000;
+    const submitted = [];
+    const storageLocal = makeStorage();
+    const observer = createGtinObserver({
+      bgmClient: {
+        async submitStoreLinkObservation(payload) {
+          submitted.push(payload);
+          return { ok: true, status: 200 };
+        },
+      },
+      storageLocal,
+      now: () => clock,
+    });
+
+    // 1. Amazon /dp/ ASIN resolved by known GTIN -> verified_gtin14
+    const res1 = await observer.maybeObserveStoreLink({
+      shopDomain: 'www.amazon.fr',
+      externalId: 'B07FCLL8JB',
+      pageType: 'product',
+      gtin: '00826956610106',
+      game: { id: 'bg-azul', name: 'Azul' },
+      resolvedBy: 'gtin14',
+      gtinKnown: true,
+      title: 'Azul',
+    });
+    expect(res1).toEqual({ sent: true, status: 200, signal: 'verified_gtin14' });
+    expect(submitted[0]).toEqual({
+      shop_domain: 'amazon.fr',
+      external_id: 'B07FCLL8JB',
+      gtin14: '00826956610106',
+      boardgame_id: 'bg-azul',
+      confidence_signal: 'verified_gtin14',
+    });
+
+    // Deduped within 30 days
+    expect(
+      await observer.maybeObserveStoreLink({
+        shopDomain: 'amazon.fr',
+        externalId: 'B07FCLL8JB',
+        pageType: 'product',
+        gtin: '00826956610106',
+        game: { id: 'bg-azul', name: 'Azul' },
+        resolvedBy: 'gtin14',
+        gtinKnown: true,
+      })
+    ).toEqual({ sent: false, reason: 'deduped' });
+
+    // 2. Strict publisher + exact title + playerRange when designer absent
+    const res2 = await observer.maybeObserveStoreLink({
+      shopDomain: 'philibertnet.com',
+      externalId: '105162',
+      pageType: 'product',
+      game: { id: 'bg-ark', name: 'Ark Nova', min_players: 1, max_players: 4 },
+      resolvedBy: 'title_exact',
+      title: 'Ark Nova',
+      publisher: 'Super Meeple',
+      playerRange: { min: 1, max: 4 },
+    });
+    expect(res2).toEqual({ sent: true, status: 200, signal: 'title_exact_publisher_players' });
+    expect(submitted[1]).toEqual({
+      shop_domain: 'philibertnet.com',
+      external_id: '105162',
+      boardgame_id: 'bg-ark',
+      confidence_signal: 'title_exact_publisher_players',
+      evidence: {
+        title: 'Ark Nova',
+        publisher: 'Super Meeple',
+        min_players: 1,
+        max_players: 4,
+      },
+    });
+
+    // 3. Direct BGG link
+    const res3 = await observer.maybeObserveStoreLink({
+      shopDomain: 'ludiprix.fr',
+      externalId: '9981',
+      bggId: 342942,
+      game: { id: 'bg-ark', name: 'Ark Nova' },
+      resolvedBy: 'bgg_id',
+    });
+    expect(res3).toEqual({ sent: true, status: 200, signal: 'direct_bgg_link' });
+    expect(submitted[2]).toEqual({
+      shop_domain: 'ludiprix.fr',
+      external_id: '9981',
+      bgg_id: 342942,
+      boardgame_id: 'bg-ark',
+      confidence_signal: 'direct_bgg_link',
+    });
+
+    // 4. Rejects catalog pages, missing externalId, URL-like externalId, low confidence, opt-out
+    expect(
+      await observer.maybeObserveStoreLink({
+        shopDomain: 'amazon.fr',
+        externalId: 'B07FCLL8JB',
+        pageType: 'catalog',
+        gtin: '00826956610106',
+        game: { id: 'bg-azul' },
+        resolvedBy: 'gtin14',
+      })
+    ).toEqual({ sent: false, reason: 'not_pdp' });
+
+    expect(
+      await observer.maybeObserveStoreLink({
+        shopDomain: 'amazon.fr',
+        externalId: 'https://amazon.fr/dp/B07FCLL8JB',
+        pageType: 'product',
+        gtin: '00826956610106',
+        game: { id: 'bg-azul' },
+        resolvedBy: 'gtin14',
+      })
+    ).toEqual({ sent: false, reason: 'invalid_external_id' });
+
+    expect(
+      await observer.maybeObserveStoreLink({
+        shopDomain: 'amazon.fr',
+        externalId: 'B000000001',
+        pageType: 'product',
+        game: { id: 'bg-azul', min_players: 2, max_players: 4 },
+        resolvedBy: 'title_variant',
+        title: 'Azul',
+        publisher: 'Plan B',
+        playerRange: { min: 2, max: 4 },
+      })
+    ).toEqual({ sent: false, reason: 'low_confidence' });
+
+    const optedOut = createGtinObserver({
+      bgmClient: {
+        async submitStoreLinkObservation(payload) {
+          submitted.push(payload);
+          return { ok: true, status: 200 };
+        },
+      },
+      storageLocal: makeStorage({ gtinEnrichmentEnabled: false }),
+    });
+    expect(
+      await optedOut.maybeObserveStoreLink({
+        shopDomain: 'amazon.fr',
+        externalId: 'B07FCLL8JB',
+        bggId: 342942,
+        game: { id: 'bg-azul' },
+        resolvedBy: 'bgg_id',
+      })
+    ).toEqual({ sent: false, reason: 'opted_out' });
+
+    expect(submitted).toHaveLength(3);
+  });
+
+  test('maybeObserveStoreLink retries remaining gtins on 422 and omits unverified bgg_id when resolved by gtin14', async () => {
+    const attempts = [];
+    const observer = createGtinObserver({
+      bgmClient: {
+        async submitStoreLinkObservation(payload) {
+          attempts.push(payload);
+          if (payload.gtin14 === '09782378961237') {
+            return { ok: false, status: 422 };
+          }
+          return { ok: true, status: 200 };
+        },
+      },
+      storageLocal: makeStorage(),
+    });
+
+    const res = await observer.maybeObserveStoreLink({
+      shopDomain: 'amazon.fr',
+      externalId: 'B07FCLL8JB',
+      pageType: 'product',
+      gtins: ['09782378961237', '00826956610106'],
+      bggId: 999999, // stale/unverified bgg_id on shop page
+      game: { id: 'bg-azul', name: 'Azul' },
+      resolvedBy: 'gtin14',
+      gtinKnown: true,
+    });
+
+    expect(res).toEqual({ sent: true, status: 200, signal: 'verified_gtin14' });
+    expect(attempts).toHaveLength(2);
+    expect(attempts[0].gtin14).toBe('09782378961237');
+    expect(attempts[1].gtin14).toBe('00826956610106');
+    expect(attempts[1].bgg_id).toBeUndefined();
   });
 });

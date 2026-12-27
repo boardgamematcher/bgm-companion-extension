@@ -23,14 +23,36 @@ const byId = new Map(
 );
 const resolver = context.createOverlayResolver({
   bgmClient: {
-    async request(path) {
-      if (!Object.hasOwn(cache, path)) throw Error('Missing capture ' + path);
-      return { ok: true, json: async () => cache[path] };
-    },
-    async previewExtraction([game]) {
-      const result = byId.get(String(game.bgg_id));
-      if (!result?.bgm_name) throw Error('Missing preview ' + game.bgg_id);
-      return { games: [result] };
+    async resolveShopItems(items) {
+      return {
+        items: items.map((it) => {
+          if (it.bgg_id != null) {
+            const result = byId.get(String(it.bgg_id));
+            if (!result?.bgm_name) throw Error('Missing preview ' + it.bgg_id);
+            const path = '/api/games/search?q=' + encodeURIComponent(result.bgm_name);
+            if (!Object.hasOwn(cache, path)) throw Error('Missing capture ' + path);
+            const games = cache[path]?.games || [];
+            const game = games.find((g) => g.slug === result.slug);
+            return game
+              ? { matched: true, id: game.id || game.slug, ...game, resolved_by: 'bgg_id' }
+              : { matched: false, resolved_by: 'miss' };
+          }
+          const candidates = context.buildCatalogTitleCandidates(it.name);
+          for (const candidate of candidates) {
+            const path = '/api/games/search?q=' + encodeURIComponent(candidate);
+            if (!Object.hasOwn(cache, path)) throw Error('Missing capture ' + path);
+            const games = cache[path]?.games || [];
+            for (const name of candidates) {
+              const hit = context.findCatalogCandidate(games, name, it.player_range || null);
+              if (hit === context.AMBIGUOUS_TITLE) return { matched: false, resolved_by: 'miss' };
+              if (hit) {
+                return { matched: true, id: hit.id || hit.slug, ...hit, resolved_by: 'title_exact' };
+              }
+            }
+          }
+          return { matched: false, resolved_by: 'miss' };
+        }),
+      };
     },
   },
 });

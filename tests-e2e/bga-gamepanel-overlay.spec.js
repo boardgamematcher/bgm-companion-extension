@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures/extension.js';
-import { serveFixture, mockJson } from './helpers/routes.js';
+import { serveFixture, mockJson, mockResolve } from './helpers/routes.js';
 
 // ── Happy path ────────────────────────────────────────────────────────────────
 
@@ -10,9 +10,7 @@ test('BGA game panel renders the BGM overlay', async ({ context }) => {
     'shops/bga-gamepanel.html'
   );
 
-  await mockJson(context, 'https://boardgamematcher.com/api/games/search**', {
-    games: [{ id: 42, name: 'Café', slug: 'cafe', display_rating: 7.5 }],
-  });
+  await mockResolve(context, { id: 42, name: 'Café', slug: 'cafe', display_rating: 7.5 });
   await mockJson(context, 'https://boardgamematcher.com/api/collections/42', {
     collection_types: ['wanttoplay'],
   });
@@ -40,9 +38,7 @@ test('en.boardgamearena.com gamepanel renders the BGM overlay', async ({ context
     'shops/bga-gamepanel.html'
   );
 
-  await mockJson(context, 'https://boardgamematcher.com/api/games/search**', {
-    games: [{ id: 42, name: 'Café', slug: 'cafe', display_rating: 7.5 }],
-  });
+  await mockResolve(context, { id: 42, name: 'Café', slug: 'cafe', display_rating: 7.5 });
   await mockJson(context, 'https://boardgamematcher.com/api/collections/42', {
     collection_types: [],
   });
@@ -69,8 +65,11 @@ test('extracts title from document.title when game_name element and og:title are
     'shops/bga-gamepanel-no-og.html'
   );
 
-  await mockJson(context, 'https://boardgamematcher.com/api/games/search**', {
-    games: [{ id: 99, name: 'Terraforming Mars', slug: 'terraforming-mars', display_rating: 8.1 }],
+  await mockResolve(context, {
+    id: 99,
+    name: 'Terraforming Mars',
+    slug: 'terraforming-mars',
+    display_rating: 8.1,
   });
   await mockJson(context, 'https://boardgamematcher.com/api/collections/99', {
     collection_types: [],
@@ -107,7 +106,7 @@ test('overlay shows error state when game is not found in BGM', async ({ context
     'shops/bga-gamepanel.html'
   );
 
-  await mockJson(context, 'https://boardgamematcher.com/api/games/search**', { games: [] });
+  await mockResolve(context, null);
 
   const page = await context.newPage();
   await page.goto('https://boardgamearena.com/gamepanel?game=unknowngame');
@@ -127,9 +126,7 @@ test('dismiss button hides the overlay', async ({ context }) => {
     'shops/bga-gamepanel.html'
   );
 
-  await mockJson(context, 'https://boardgamematcher.com/api/games/search**', {
-    games: [{ id: 42, name: 'Café', slug: 'cafe', display_rating: 7.5 }],
-  });
+  await mockResolve(context, { id: 42, name: 'Café', slug: 'cafe', display_rating: 7.5 });
   await mockJson(context, 'https://boardgamematcher.com/api/collections/42', {
     collection_types: [],
   });

@@ -2,6 +2,7 @@
 // Loaded in service-worker (importScripts) and Jest (CommonJS).
 
 const GTIN_OBSERVED_CACHE_KEY = 'gtinObservedCache';
+const STORE_LINK_OBSERVED_CACHE_KEY = 'storeLinkObservedCache';
 const GTIN_ENRICHMENT_SETTING_KEY = 'gtinEnrichmentEnabled';
 const GTIN_OBSERVED_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const GTIN_OBSERVED_MAX_ENTRIES = 500;
@@ -53,6 +54,65 @@ function designersMatchGame(shopDesigner, game) {
   return parts.length > 0 && parts.every((p) => known.has(p));
 }
 
+function publishersMatchGame(shopPublisher, game) {
+  const catalogList = Array.isArray(game?.publishers)
+    ? game.publishers
+    : typeof game?.publisher === 'string' && game.publisher.trim()
+      ? [game.publisher]
+      : null;
+  if (!catalogList || catalogList.length === 0) return true;
+  const target = normalizePersonName(shopPublisher);
+  if (!target) return false;
+  for (const pub of catalogList) {
+    const known = normalizePersonName(pub);
+    if (!known) continue;
+    if (
+      target === known ||
+      (target.length >= 4 &&
+        known.length >= 4 &&
+        (target.includes(known) || known.includes(target)))
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function normalizeExternalId(raw) {
+  if (typeof raw === 'number' && Number.isSafeInteger(raw) && raw > 0) {
+    return String(raw);
+  }
+  if (typeof raw !== 'string') return null;
+  const cleaned = raw.trim();
+  if (
+    !cleaned ||
+    cleaned.length > 128 ||
+    cleaned.includes('://') ||
+    cleaned.includes('/') ||
+    /\s/.test(cleaned)
+  ) {
+    return null;
+  }
+  return cleaned;
+}
+
+function normalizeGtin14String(raw) {
+  return typeof raw === 'string' && /^\d{14}$/.test(raw.trim()) ? raw.trim() : null;
+}
+
+function hasStrictPlayerRange(opts, game) {
+  const range = opts.playerRange;
+  return Boolean(
+    range &&
+    Number.isSafeInteger(range.min) &&
+    Number.isSafeInteger(range.max) &&
+    range.min >= 1 &&
+    range.max >= range.min &&
+    game.min_players === range.min &&
+    game.max_players === range.max
+  );
+}
+
 function createGtinObserver({ bgmClient, storageLocal, now = Date.now } = {}) {
   const client = bgmClient || globalThis.BgmClient;
   const storage = storageLocal || globalThis.chrome?.storage?.local;
@@ -68,11 +128,11 @@ function createGtinObserver({ bgmClient, storageLocal, now = Date.now } = {}) {
     }
   }
 
-  async function readObservedCache() {
+  async function readObservedCache(cacheKey = GTIN_OBSERVED_CACHE_KEY) {
     if (!storage || typeof storage.get !== 'function') return {};
     try {
-      const res = await storage.get(GTIN_OBSERVED_CACHE_KEY);
-      const raw = res?.[GTIN_OBSERVED_CACHE_KEY];
+      const res = await storage.get(cacheKey);
+      const raw = res?.[cacheKey];
       if (!raw || typeof raw !== 'object') return {};
       const cutoff = now() - GTIN_OBSERVED_TTL_MS;
       const pruned = {};
@@ -87,29 +147,48 @@ function createGtinObserver({ bgmClient, storageLocal, now = Date.now } = {}) {
     }
   }
 
-  async function markObserved(dedupeKey) {
+  async function markObserved(dedupeKey, cacheKey = GTIN_OBSERVED_CACHE_KEY) {
     if (!storage || typeof storage.set !== 'function') return;
     try {
-      const cache = await readObservedCache();
+      const cache = await readObservedCache(cacheKey);
       cache[dedupeKey] = now();
       const entries = Object.entries(cache);
       if (entries.length > GTIN_OBSERVED_MAX_ENTRIES) {
         entries.sort((a, b) => b[1] - a[1]);
         const trimmed = Object.fromEntries(entries.slice(0, GTIN_OBSERVED_MAX_ENTRIES));
-        await storage.set({ [GTIN_OBSERVED_CACHE_KEY]: trimmed });
+        await storage.set({ [cacheKey]: trimmed });
         return;
       }
-      await storage.set({ [GTIN_OBSERVED_CACHE_KEY]: cache });
+      await storage.set({ [cacheKey]: cache });
     } catch {
       // Ignore storage write failures
     }
   }
 
+  function buildStrictDesignerEvidence(opts, game) {
+    const validTitle = typeof opts.title === 'string' && opts.title.trim().length > 0;
+    const validDesigner = typeof opts.designer === 'string' && opts.designer.trim().length > 0;
+    if (
+      opts.resolvedBy === 'title_exact' &&
+      validTitle &&
+      validDesigner &&
+      hasStrictPlayerRange(opts, game) &&
+      designersMatchGame(opts.designer, game)
+    ) {
+      return {
+        title: opts.title.trim(),
+        designer: opts.designer.trim(),
+        min_players: opts.playerRange.min,
+        max_players: opts.playerRange.max,
+      };
+    }
+    return null;
+  }
+
   function buildPayload(opts) {
-    const gtin14 =
-      typeof opts?.gtin === 'string' && /^\d{14}$/.test(opts.gtin.trim()) ? opts.gtin.trim() : null;
+    const gtin14 = normalizeGtin14String(opts?.gtin);
     if (!gtin14) return { skipReason: 'invalid_gtin' };
-    if (opts.resolvedBy === 'gtin' || opts.gtinKnown === true) {
+    if (opts.resolvedBy === 'gtin' || opts.resolvedBy === 'gtin14' || opts.gtinKnown === true) {
       return { skipReason: 'already_known_gtin' };
     }
 
@@ -132,25 +211,8 @@ function createGtinObserver({ bgmClient, storageLocal, now = Date.now } = {}) {
       };
     }
 
-    const validTitle = typeof opts.title === 'string' && opts.title.trim().length > 0;
-    const validDesigner = typeof opts.designer === 'string' && opts.designer.trim().length > 0;
-    const range = opts.playerRange;
-    const validRange =
-      range &&
-      Number.isSafeInteger(range.min) &&
-      Number.isSafeInteger(range.max) &&
-      range.min >= 1 &&
-      range.max >= range.min &&
-      game.min_players === range.min &&
-      game.max_players === range.max;
-
-    if (
-      opts.resolvedBy === 'title_exact' &&
-      validTitle &&
-      validDesigner &&
-      validRange &&
-      designersMatchGame(opts.designer, game)
-    ) {
+    const evidence = buildStrictDesignerEvidence(opts, game);
+    if (evidence) {
       return {
         shopDomain,
         payload: {
@@ -158,11 +220,96 @@ function createGtinObserver({ bgmClient, storageLocal, now = Date.now } = {}) {
           boardgame_id: String(game.id),
           confidence_signal: 'strict_title_designer_players',
           shop_domain: shopDomain,
+          evidence,
+        },
+      };
+    }
+
+    return { skipReason: 'low_confidence' };
+  }
+
+  function collectValidGtin14s(opts) {
+    const seen = new Set();
+    for (const candidate of [opts?.gtin, ...(Array.isArray(opts?.gtins) ? opts.gtins : [])]) {
+      const normalized = normalizeGtin14String(candidate);
+      if (normalized) seen.add(normalized);
+    }
+    return [...seen];
+  }
+
+  function buildStoreLinkPayload(opts, overrideGtin14 = null) {
+    if (opts?.pageType && opts.pageType !== 'product') return { skipReason: 'not_pdp' };
+
+    const externalId = normalizeExternalId(opts?.externalId);
+    if (!externalId) return { skipReason: 'invalid_external_id' };
+
+    const shopDomain = normalizeRetailDomain(opts?.shopDomain);
+    if (!shopDomain) return { skipReason: 'invalid_domain' };
+
+    const game = opts?.game;
+    if (!game || game.id == null) return { skipReason: 'missing_game' };
+
+    const gtinList = collectValidGtin14s(opts);
+    const gtin14 = overrideGtin14 || gtinList[0] || null;
+    const hasVerifiedBggId =
+      opts.resolvedBy === 'bgg_id' && Number.isSafeInteger(opts?.bggId) && opts.bggId > 0;
+    const base = {
+      shop_domain: shopDomain,
+      external_id: externalId,
+      boardgame_id: String(game.id),
+      ...(gtin14 ? { gtin14 } : {}),
+      ...(hasVerifiedBggId ? { bgg_id: opts.bggId } : {}),
+    };
+
+    if (hasVerifiedBggId) {
+      return {
+        shopDomain,
+        payload: { ...base, confidence_signal: 'direct_bgg_link' },
+      };
+    }
+
+    if (
+      (opts.resolvedBy === 'gtin' || opts.resolvedBy === 'gtin14' || opts.gtinKnown === true) &&
+      gtin14
+    ) {
+      return {
+        shopDomain,
+        gtinCandidates: gtinList,
+        payload: { ...base, confidence_signal: 'verified_gtin14' },
+      };
+    }
+
+    const designerEvidence = buildStrictDesignerEvidence(opts, game);
+    if (designerEvidence) {
+      return {
+        shopDomain,
+        payload: {
+          ...base,
+          confidence_signal: 'strict_title_designer_players',
+          evidence: designerEvidence,
+        },
+      };
+    }
+
+    const validTitle = typeof opts.title === 'string' && opts.title.trim().length > 0;
+    const validPublisher = typeof opts.publisher === 'string' && opts.publisher.trim().length > 0;
+    if (
+      opts.resolvedBy === 'title_exact' &&
+      validTitle &&
+      validPublisher &&
+      hasStrictPlayerRange(opts, game) &&
+      publishersMatchGame(opts.publisher, game)
+    ) {
+      return {
+        shopDomain,
+        payload: {
+          ...base,
+          confidence_signal: 'title_exact_publisher_players',
           evidence: {
             title: opts.title.trim(),
-            designer: opts.designer.trim(),
-            min_players: range.min,
-            max_players: range.max,
+            publisher: opts.publisher.trim(),
+            min_players: opts.playerRange.min,
+            max_players: opts.playerRange.max,
           },
         },
       };
@@ -171,41 +318,60 @@ function createGtinObserver({ bgmClient, storageLocal, now = Date.now } = {}) {
     return { skipReason: 'low_confidence' };
   }
 
-  async function maybeObserve(opts = {}) {
-    if (!client || typeof client.submitGtinObservation !== 'function') {
-      return { sent: false, reason: 'unavailable' };
-    }
-
-    const built = buildPayload(opts);
+  async function submitWithDedupe(built, dedupeKey, cacheKey, submitFn, { alternateGtins } = {}) {
     if (built.skipReason) {
       return { sent: false, reason: built.skipReason };
     }
-
     if (!(await isEnabled())) {
       return { sent: false, reason: 'opted_out' };
     }
-
-    const { payload, shopDomain } = built;
-    const dedupeKey = `${payload.gtin14}:${payload.boardgame_id}:${shopDomain}`;
     if (pendingKeys.has(dedupeKey)) {
       return { sent: false, reason: 'deduped' };
     }
-    const cache = await readObservedCache();
+    const cache = await readObservedCache(cacheKey);
     if (Object.prototype.hasOwnProperty.call(cache, dedupeKey)) {
       return { sent: false, reason: 'deduped' };
     }
 
     pendingKeys.add(dedupeKey);
     try {
-      const res = await client.submitGtinObservation(payload);
-      const status = res?.status ?? 0;
-      if (res?.ok || status === 400 || status === 422) {
-        await markObserved(dedupeKey);
+      const candidates =
+        Array.isArray(alternateGtins) && alternateGtins.length > 1
+          ? alternateGtins
+          : [built.payload.gtin14];
+      let lastRes = null;
+      for (const candidateGtin of candidates) {
+        const payload =
+          candidateGtin && candidateGtin !== built.payload.gtin14
+            ? { ...built.payload, gtin14: candidateGtin }
+            : built.payload;
+        lastRes = await submitFn(payload);
+        if (lastRes?.ok) {
+          await markObserved(dedupeKey, cacheKey);
+          return {
+            sent: true,
+            status: lastRes.status ?? 200,
+            signal: built.payload.confidence_signal,
+          };
+        }
+        const status = lastRes?.status ?? 0;
+        if (status !== 422) {
+          if (status === 400) await markObserved(dedupeKey, cacheKey);
+          return {
+            sent: false,
+            status,
+            signal: built.payload.confidence_signal,
+          };
+        }
+      }
+      const finalStatus = lastRes?.status ?? 0;
+      if (finalStatus === 400 || finalStatus === 422) {
+        await markObserved(dedupeKey, cacheKey);
       }
       return {
-        sent: Boolean(res?.ok),
-        status,
-        signal: payload.confidence_signal,
+        sent: false,
+        status: finalStatus,
+        signal: built.payload.confidence_signal,
       };
     } catch {
       return { sent: false, reason: 'network_error' };
@@ -214,7 +380,37 @@ function createGtinObserver({ bgmClient, storageLocal, now = Date.now } = {}) {
     }
   }
 
-  return { maybeObserve };
+  async function maybeObserve(opts = {}) {
+    if (!client || typeof client.submitGtinObservation !== 'function') {
+      return { sent: false, reason: 'unavailable' };
+    }
+    const built = buildPayload(opts);
+    const dedupeKey = built.payload
+      ? `${built.payload.gtin14}:${built.payload.boardgame_id}:${built.shopDomain}`
+      : '';
+    return submitWithDedupe(built, dedupeKey, GTIN_OBSERVED_CACHE_KEY, (p) =>
+      client.submitGtinObservation(p)
+    );
+  }
+
+  async function maybeObserveStoreLink(opts = {}) {
+    if (!client || typeof client.submitStoreLinkObservation !== 'function') {
+      return { sent: false, reason: 'unavailable' };
+    }
+    const built = buildStoreLinkPayload(opts);
+    const dedupeKey = built.payload
+      ? `store:${built.shopDomain}:${built.payload.external_id}:${built.payload.boardgame_id}`
+      : '';
+    return submitWithDedupe(
+      built,
+      dedupeKey,
+      STORE_LINK_OBSERVED_CACHE_KEY,
+      (p) => client.submitStoreLinkObservation(p),
+      { alternateGtins: built.gtinCandidates }
+    );
+  }
+
+  return { maybeObserve, maybeObserveStoreLink };
 }
 
 globalThis.createGtinObserver = createGtinObserver;
@@ -223,6 +419,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     GTIN_ENRICHMENT_SETTING_KEY,
     GTIN_OBSERVED_CACHE_KEY,
+    STORE_LINK_OBSERVED_CACHE_KEY,
     GTIN_OBSERVED_TTL_MS,
     createGtinObserver,
     normalizeRetailDomain,
