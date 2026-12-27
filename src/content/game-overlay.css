@@ -597,14 +597,14 @@
 }
 
 .bgm-my-star.bgm-my-star-on {
-  color: var(--bgm-green);
+  color: var(--bgm-amber);
 }
 
 .bgm-my-star.bgm-my-star-half {
   background: linear-gradient(
     to right,
-    var(--bgm-green) 50%,
-    color-mix(in srgb, var(--bgm-green) 22%, transparent) 50%
+    var(--bgm-amber) 50%,
+    color-mix(in srgb, var(--bgm-amber) 22%, transparent) 50%
   );
   -webkit-background-clip: text;
   background-clip: text;

@@ -26,7 +26,7 @@
     if (fillType === 'full') {
       const p = doc.createElementNS(ns, 'path');
       p.setAttribute('d', STAR_PATH);
-      p.setAttribute('fill', 'var(--bgm-green)');
+      p.setAttribute('fill', 'var(--bgm-amber)');
       svg.appendChild(p);
       return svg;
     }
@@ -53,7 +53,7 @@
 
       const fg = doc.createElementNS(ns, 'path');
       fg.setAttribute('d', STAR_PATH);
-      fg.setAttribute('fill', 'var(--bgm-green)');
+      fg.setAttribute('fill', 'var(--bgm-amber)');
       fg.setAttribute('clip-path', `url(#${cid})`);
       svg.appendChild(fg);
       return svg;
