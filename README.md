@@ -15,7 +15,11 @@ Site patterns are served from [`boardgamematcher.com/api/companion/profiles.json
 
 ## Installation
 
-### Chrome / Edge / Brave
+### Chrome Web Store (Recommended)
+
+Install **[BGM Companion on the Chrome Web Store](https://chromewebstore.google.com/detail/podhanjnbbfcigeakhkoedohigpbgmch)** (works on Chrome, Brave, and Chromium-based browsers).
+
+### Chrome / Edge / Brave (Developer / Load unpacked)
 
 1. Clone this repository
 2. Open `chrome://extensions/`
