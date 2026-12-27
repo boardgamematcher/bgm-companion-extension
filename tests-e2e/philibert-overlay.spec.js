@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from './fixtures/extension.js';
-import { serveFixture, mockJson, pinActiveTab } from './helpers/routes.js';
+import { serveFixture, mockJson, mockResolve, pinActiveTab } from './helpers/routes.js';
 
 test('Philibert product page renders the BGM overlay (BGM-976)', async ({ context }) => {
   await serveFixture(
@@ -9,9 +9,7 @@ test('Philibert product page renders the BGM overlay (BGM-976)', async ({ contex
     'shops/philibert-product.html'
   );
 
-  await mockJson(context, 'https://boardgamematcher.com/api/games/search**', {
-    games: [{ id: 13, name: 'Catan', slug: 'catan', display_rating: 7.2 }],
-  });
+  await mockResolve(context, { id: 13, name: 'Catan', slug: 'catan', display_rating: 7.2 });
   await mockJson(context, 'https://boardgamematcher.com/api/collections/13', {
     collection_types: ['wanttoplay'],
   });
@@ -51,9 +49,9 @@ test('Parkage expansion page cannot display the base game when only that game is
   await context.route(url, (route) =>
     route.fulfill({ contentType: 'text/html', body: '<h1>Root - Monde Souterrain</h1>' })
   );
-  await mockJson(context, 'https://boardgamematcher.com/api/games/search**', {
-    games: [{ id: 1, name: 'Root', slug: 'root' }],
-  });
+  await mockResolve(context, (item) =>
+    item.name === 'Root' ? { id: 1, name: 'Root', slug: 'root' } : null
+  );
   const page = await context.newPage();
   await page.goto(url);
   await expect(page.locator('#bgm-overlay .bgm-overlay-error')).toBeVisible();
@@ -81,19 +79,17 @@ test('Philibert Heat uses player counts for both the overlay and popup', async (
       body: '<body id="product"><h1 class="product-title">Heat</h1><span class="product-top-features__item-label">1 à 6 joueurs</span></body>',
     })
   );
-  await mockJson(context, 'https://boardgamematcher.com/api/games/search**', {
-    games: [
-      { id: 1, name: 'Heat', slug: 'heat', min_players: 3, max_players: 5 },
-      {
-        id: 2,
-        name: 'Heat: Pedal to the Metal',
-        matched_name: 'Heat',
-        slug: 'heat-pedal-to-the-metal',
-        min_players: 1,
-        max_players: 6,
-      },
-    ],
-  });
+  await mockResolve(context, (item) =>
+    item.player_range?.min === 1 && item.player_range?.max === 6
+      ? {
+          id: 2,
+          name: 'Heat: Pedal to the Metal',
+          slug: 'heat-pedal-to-the-metal',
+          min_players: 1,
+          max_players: 6,
+        }
+      : null
+  );
   await mockJson(context, 'https://boardgamematcher.com/api/collections/2', {
     collection_types: ['wanttoplay'],
   });

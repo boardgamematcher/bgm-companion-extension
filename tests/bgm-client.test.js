@@ -455,5 +455,113 @@ describe('BgmClient', () => {
       expect(calls[0].opts.credentials).toBe('omit');
       expect(calls[0].opts.headers['X-CSRFToken']).toBeUndefined();
     });
+
+    test('resolveShopItems batches up to 60 items per POST /api/companion/resolve with credentials omit', async () => {
+      const calls = [];
+      const client = createBgmClient({
+        defaultBaseUrl: 'https://boardgamematcher.com',
+        fetchImpl: async (url, opts) => {
+          calls.push({ url, opts });
+          const parsed = JSON.parse(opts.body);
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              items: parsed.items.map((it, idx) => ({
+                matched: true,
+                id: `id-${it.external_id || idx}`,
+                slug: `slug-${idx}`,
+                name: it.name,
+                resolved_by: it.external_id ? 'store_link' : 'title_exact',
+                confidence: 0.95,
+                gtin_matched: Boolean(it.gtins?.length),
+              })),
+            }),
+          };
+        },
+      });
+
+      const items = Array.from({ length: 65 }, (_, i) => ({
+        name: `Game ${i + 1}`,
+        external_id: `ASIN${String(i + 1).padStart(6, '0')}`,
+        gtins: i === 0 ? ['03770023051064'] : [],
+        sku: i === 0 ? 'SKU-1' : null,
+        publisher: i === 0 ? 'Matagot' : null,
+        designer: i === 0 ? 'Someone' : null,
+        player_range: i === 0 ? { min: 1, max: 4 } : null,
+        is_expansion: i === 1,
+      }));
+
+      const res = await client.resolveShopItems(items, {
+        shopDomain: 'www.amazon.fr',
+        pageType: 'catalog',
+      });
+
+      expect(calls).toHaveLength(2);
+      expect(calls[0].url).toBe('https://boardgamematcher.com/api/companion/resolve');
+      expect(calls[0].opts.method).toBe('POST');
+      expect(calls[0].opts.credentials).toBe('omit');
+      expect(calls[0].opts.headers['X-CSRFToken']).toBeUndefined();
+
+      const batch1 = JSON.parse(calls[0].opts.body);
+      const batch2 = JSON.parse(calls[1].opts.body);
+      expect(batch1.shop_domain).toBe('amazon.fr');
+      expect(batch1.page_type).toBe('catalog');
+      expect(batch1.items).toHaveLength(60);
+      expect(batch1.items[0]).toMatchObject({
+        name: 'Game 1',
+        external_id: 'ASIN000001',
+        gtins: ['03770023051064'],
+        sku: 'SKU-1',
+        publisher: 'Matagot',
+        designer: 'Someone',
+        player_range: { min: 1, max: 4 },
+        is_expansion: false,
+      });
+      expect(batch1.items[1].is_expansion).toBe(true);
+      expect(batch2.items).toHaveLength(5);
+      expect(res.items).toHaveLength(65);
+      expect(res.items[0].id).toBe('id-ASIN000001');
+      expect(res.items[64].id).toBe('id-ASIN000065');
+    });
+
+    test('submitStoreLinkObservation and submitMatchReport send anonymous POST with credentials omit', async () => {
+      const calls = [];
+      const client = createBgmClient({
+        defaultBaseUrl: 'https://boardgamematcher.com',
+        fetchImpl: async (url, opts) => {
+          calls.push({ url, opts });
+          return {
+            ok: true,
+            status: url.includes('match-reports') ? 201 : 202,
+            json: async () => ({ status: 'ok' }),
+          };
+        },
+      });
+
+      const obsRes = await client.submitStoreLinkObservation({
+        shop_domain: 'amazon.fr',
+        external_id: 'B07FCLL8JB',
+        confidence_signal: 'verified_gtin14',
+        gtin14: '00826956610106',
+        boardgame_id: 'bg-1',
+      });
+      expect(obsRes.status).toBe(202);
+
+      const repRes = await client.submitMatchReport({
+        shop_domain: 'amazon.fr',
+        matched_boardgame_id: 'bg-1',
+        external_id: 'B07FCLL8JB',
+        reason: 'wrong_game',
+      });
+      expect(repRes).toEqual({ ok: true, status: 201, data: { status: 'ok' } });
+
+      expect(calls[0].url).toBe('https://boardgamematcher.com/api/store-links/observations');
+      expect(calls[0].opts.credentials).toBe('omit');
+      expect(calls[0].opts.headers['X-CSRFToken']).toBeUndefined();
+      expect(calls[1].url).toBe('https://boardgamematcher.com/api/companion/match-reports');
+      expect(calls[1].opts.credentials).toBe('omit');
+      expect(calls[1].opts.headers['X-CSRFToken']).toBeUndefined();
+    });
   });
 });

@@ -148,6 +148,16 @@ function readNextDataGames(pattern) {
 // games BGM knows about are returned (title lookups are cached per page).
 const knownTitles = new Map();
 
+function catalogEntryKey(entry) {
+  if (typeof entry === 'string') return entry;
+  const name = entry?.name || entry?.title || '';
+  const gtin = entry?.gtins?.[0] || entry?.gtin || '';
+  const pr = entry?.playerRange
+    ? `${entry.playerRange.min ?? ''}-${entry.playerRange.max ?? ''}`
+    : '';
+  return `${name}|${entry?.bggId ?? ''}|${gtin}|${entry?.externalId || ''}|${entry?.sku || ''}|${entry?.isExpansion ? 1 : 0}|${pr}`;
+}
+
 async function readDomGames(pattern) {
   const targets = ProfileExtractor.extractShopItems(document, pattern, {
     includeElements: true,
@@ -159,67 +169,132 @@ async function readDomGames(pattern) {
       name: item.name,
       bggId: item.bgg_id ?? null,
       gtin: item.gtin ?? null,
+      gtins: Array.isArray(item.gtins) ? item.gtins : item.gtin ? [item.gtin] : [],
+      externalId: item.external_id ?? null,
+      sku: item.sku ?? null,
+      publisher: item.publisher ?? null,
+      designer: item.designer ?? null,
+      playerRange: item.playerRange ?? null,
+      isExpansion: Boolean(item.is_expansion),
     }));
   await lookupKnownGames(targets);
   return targets
-    .filter((t) => knownTitles.get(t.name))
-    .map((t) => ({ ...t, game: knownTitles.get(t.name) }));
+    .filter((t) => knownTitles.get(catalogEntryKey(t)))
+    .map((t) => ({ ...t, key: catalogEntryKey(t), game: knownTitles.get(catalogEntryKey(t)) }));
 }
 
 // Shorter title that found the game, when the retailer's full title did not
 const searchTitles = new Map();
 const titleMetadata = new Map();
 
-// Resolve titles (or { name, bggId, gtin } targets) to BGM games (cached in knownTitles).
+// Resolve titles (or structured item targets) to BGM games in 1 batch (cached in knownTitles).
 async function lookupKnownGames(entries) {
   const queries = new Map();
   for (const entry of entries) {
     const name = typeof entry === 'string' ? entry : entry?.name;
-    if (!name || knownTitles.has(name)) continue;
-    const bggId = typeof entry === 'object' ? (entry.bggId ?? null) : null;
-    const gtin = typeof entry === 'object' ? (entry.gtin ?? null) : null;
-    if (bggId != null || gtin) {
-      titleMetadata.set(name, { bggId, gtin });
+    const entryKey = catalogEntryKey(entry);
+    if (!name || knownTitles.has(entryKey)) continue;
+    const isObj = typeof entry === 'object' && entry !== null;
+    const meta = isObj
+      ? {
+          bggId: entry.bggId ?? null,
+          gtin: entry.gtin ?? null,
+          gtins: Array.isArray(entry.gtins) ? entry.gtins : entry.gtin ? [entry.gtin] : [],
+          externalId: entry.externalId ?? null,
+          sku: entry.sku ?? null,
+          publisher: entry.publisher ?? null,
+          designer: entry.designer ?? null,
+          playerRange: entry.playerRange ?? null,
+          isExpansion: Boolean(entry.isExpansion),
+        }
+      : {
+          bggId: null,
+          gtin: null,
+          gtins: [],
+          externalId: null,
+          sku: null,
+          publisher: null,
+          designer: null,
+          playerRange: null,
+          isExpansion: false,
+        };
+    if (
+      meta.bggId != null ||
+      meta.gtin ||
+      meta.gtins.length > 0 ||
+      meta.externalId ||
+      meta.sku ||
+      meta.publisher ||
+      meta.designer ||
+      meta.playerRange ||
+      meta.isExpansion
+    ) {
+      titleMetadata.set(entryKey, meta);
     }
     const query = catalogSearchTitle(name, location.hostname);
-    if (query) queries.set(name, { query, bggId, gtin });
-    else knownTitles.set(name, null);
+    if (query) queries.set(entryKey, { name, query, ...meta });
+    else knownTitles.set(entryKey, null);
   }
   if (!queries.size) return;
   const dedupedItems = new Map();
-  for (const { query, bggId, gtin } of queries.values()) {
-    const key = `${query}|${bggId ?? ''}|${gtin ?? ''}`;
+  for (const entry of queries.values()) {
+    const pr = entry.playerRange
+      ? `${entry.playerRange.min ?? ''}-${entry.playerRange.max ?? ''}`
+      : '';
+    const key = `${entry.query}|${entry.bggId ?? ''}|${entry.gtins[0] || entry.gtin || ''}|${entry.externalId || ''}|${entry.sku || ''}|${entry.isExpansion ? 1 : 0}|${pr}`;
     if (!dedupedItems.has(key)) {
       dedupedItems.set(key, {
-        title: query,
-        ...(bggId != null ? { bggId } : {}),
-        ...(gtin ? { gtin } : {}),
+        dedupeKey: key,
+        title: entry.query,
+        ...(entry.bggId != null ? { bggId: entry.bggId } : {}),
+        ...(entry.gtin ? { gtin: entry.gtin } : {}),
+        ...(entry.gtins.length > 0 ? { gtins: entry.gtins } : {}),
+        ...(entry.externalId ? { externalId: entry.externalId } : {}),
+        ...(entry.sku ? { sku: entry.sku } : {}),
+        ...(entry.publisher ? { publisher: entry.publisher } : {}),
+        ...(entry.designer ? { designer: entry.designer } : {}),
+        ...(entry.playerRange ? { playerRange: entry.playerRange } : {}),
+        ...(entry.isExpansion ? { isExpansion: true } : {}),
       });
     }
   }
-  const found = await findMatches([...dedupedItems.values()]);
+  const dedupedList = [...dedupedItems.values()];
+  const found = await findMatches(dedupedList);
   if (!found) return;
-  for (const [name, { query }] of queries) {
-    const game = found.get(query)?.game;
-    knownTitles.set(name, game || null);
-    if (game && query !== name) searchTitles.set(name, query);
+  for (const [entryKey, entry] of queries) {
+    const pr = entry.playerRange
+      ? `${entry.playerRange.min ?? ''}-${entry.playerRange.max ?? ''}`
+      : '';
+    const key = `${entry.query}|${entry.bggId ?? ''}|${entry.gtins[0] || entry.gtin || ''}|${entry.externalId || ''}|${entry.sku || ''}|${entry.isExpansion ? 1 : 0}|${pr}`;
+    const game = found.get(key)?.game;
+    knownTitles.set(entryKey, game || null);
+    if (game && entry.query !== entry.name) searchTitles.set(entryKey, entry.query);
   }
 }
 
-// Title -> { game, related } for a batch of titles/items, or null when the lookup failed.
+// dedupeKey -> { game, related } for a batch of titles/items, or null when the lookup failed.
 async function findMatches(itemsOrTitles) {
   try {
-    const items = itemsOrTitles.map((it) => (typeof it === 'string' ? { title: it } : it));
-    const hasStructured = items.some((it) => it.bggId != null || it.gtin);
+    const items = itemsOrTitles.map((it) =>
+      typeof it === 'string' ? { title: it, dedupeKey: it } : it
+    );
     const titles = items.map((it) => it.title);
     const payload = {
       action: 'findKnownGames',
       titles,
+      items: items.map(({ dedupeKey: _ignored, ...rest }) => rest),
       catalog: true,
-      ...(hasStructured ? { items } : {}),
+      pageType: 'catalog',
+      shopDomain: location.hostname,
     };
     const res = await chrome.runtime.sendMessage(payload);
-    return new Map((res?.matches || []).map((m) => [m.title, m]));
+    const byKey = new Map();
+    for (const m of res?.matches || []) {
+      const idx = typeof m.index === 'number' ? m.index : null;
+      const key = idx != null && items[idx] ? items[idx].dedupeKey : m.title;
+      if (key != null) byKey.set(key, m);
+    }
+    return byKey;
   } catch {
     return null;
   }
@@ -355,7 +430,10 @@ function setError(tooltip, code) {
     `<div class="bgm-ct-error">${esc(formatTooltipError(code))}</div>`;
 }
 
-function renderGame(tooltip, { game, collectionTypes, userRating, coverInjected, imageFetched }) {
+function renderGame(
+  tooltip,
+  { game, collectionTypes, userRating, coverInjected, imageFetched, reportContext = null }
+) {
   tooltip.dataset.gameId = String(game.id);
   BgmGameCard.mount(tooltipRoot(tooltip).querySelector('.bgm-ct-body'), {
     variant: 'strip',
@@ -365,6 +443,7 @@ function renderGame(tooltip, { game, collectionTypes, userRating, coverInjected,
     hasCover: Boolean(coverInjected ?? imageFetched),
     showReviewLink: false,
     hideWishlist: true,
+    reportContext,
   });
 }
 
@@ -500,12 +579,20 @@ async function syncProductCard() {
       action: 'resolveGameOverlay',
       title: searchTitles.get(title) || title,
       catalog: true,
+      pageType: 'product',
+      shopDomain: location.hostname,
     });
     if (!res?.game) {
       card.remove();
       return;
     }
-    renderGame(card, res);
+    renderGame(card, {
+      ...res,
+      reportContext: {
+        shopDomain: location.hostname,
+        suggestedTitle: title,
+      },
+    });
   } catch {
     document.getElementById(PRODUCT_CARD_ID)?.remove();
   } finally {
@@ -588,36 +675,53 @@ function injectBadges(getTargets, deps = {}) {
       ).catch(() => {});
     });
 
-  function showFor(badge, gameName) {
+  function showFor(badge, gameName, targetKey = gameName) {
     keepTooltip();
     tooltip.classList.remove('bgm-ct-hidden');
     positionTooltip(tooltip, badge);
 
-    if (currentGame === gameName) return;
-    currentGame = gameName;
+    if (currentGame === targetKey) return;
+    currentGame = targetKey;
     setLoading(tooltip);
 
-    const meta = titleMetadata.get(gameName);
+    const meta = titleMetadata.get(targetKey) || titleMetadata.get(gameName);
     Promise.resolve(
       sendMessage({
         action: 'resolveGameOverlay',
-        title: searchTitles.get(gameName) || gameName,
+        title: searchTitles.get(targetKey) || searchTitles.get(gameName) || gameName,
         ...(meta?.gtin ? { gtin: meta.gtin } : {}),
+        ...(meta?.gtins?.length ? { gtins: meta.gtins } : {}),
         ...(meta?.bggId != null ? { bggId: meta.bggId } : {}),
+        ...(meta?.externalId ? { externalId: meta.externalId } : {}),
+        ...(meta?.sku ? { sku: meta.sku } : {}),
+        ...(meta?.publisher ? { publisher: meta.publisher } : {}),
+        ...(meta?.designer ? { designer: meta.designer } : {}),
+        ...(meta?.playerRange ? { playerRange: meta.playerRange } : {}),
+        ...(meta?.isExpansion ? { isExpansion: true } : {}),
+        shopDomain: location.hostname,
+        pageType: 'catalog',
         catalog: true,
       })
     )
       .then((res) => {
-        if (currentGame !== gameName) return;
+        if (currentGame !== targetKey) return;
         if (!res?.game) {
           setError(tooltip, res?.error || 'not_found');
           return;
         }
-        renderGame(tooltip, res);
+        renderGame(tooltip, {
+          ...res,
+          reportContext: {
+            shopDomain: location.hostname,
+            externalId: meta?.externalId || null,
+            gtin14: meta?.gtin || meta?.gtins?.[0] || null,
+            suggestedTitle: gameName,
+          },
+        });
         positionTooltip(tooltip, badge);
       })
       .catch(() => {
-        if (currentGame === gameName) setError(tooltip, 'error');
+        if (currentGame === targetKey) setError(tooltip, 'error');
       });
   }
 
@@ -633,8 +737,9 @@ function injectBadges(getTargets, deps = {}) {
     // rating needs it, so resolve those titles here.
     if (mode === 'inline')
       await lookupKnownGames(targets.filter((t) => !t.game).map((t) => t.name));
-    for (const { img, name: gameName, game: known, badgeCorner } of targets) {
-      const game = known || knownTitles.get(gameName);
+    for (const { img, name: gameName, key: targetKey, game: known, badgeCorner } of targets) {
+      const lookupKey = targetKey || gameName;
+      const game = known || knownTitles.get(lookupKey) || knownTitles.get(gameName);
       if (img.dataset.bgmBadged) continue;
       img.dataset.bgmBadged = '1';
 
@@ -661,7 +766,7 @@ function injectBadges(getTargets, deps = {}) {
         badgeCorner,
         themeController,
         cssFiles,
-        onMouseEnter: (host) => showFor(host, gameName),
+        onMouseEnter: (host) => showFor(host, gameName, lookupKey),
         onMouseLeave: scheduleHide,
       });
       (wrap || img.parentElement).appendChild(badge);

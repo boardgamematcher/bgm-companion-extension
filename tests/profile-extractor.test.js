@@ -671,13 +671,19 @@ describe('GTIN-14 normalization and extraction', () => {
       )
     ).toBe('03770023051064');
 
-    // Conflicting JSON-LD vs URL GTIN returns null
+    // Multi-GTIN (BGM-1705): JSON-LD primary GTIN comes first, URL GTIN follows in gtins[]
     expect(
       ProfileExtractor.extractGtinFromDoc(
         jsonLdDoc,
         'https://www.philibertnet.com/fr/other/1-other-0841333140229.html'
       )
-    ).toBeNull();
+    ).toBe('03770023051064');
+    expect(
+      ProfileExtractor.extractGtinsFromDoc(
+        jsonLdDoc,
+        'https://www.philibertnet.com/fr/other/1-other-0841333140229.html'
+      )
+    ).toEqual(['03770023051064', '00841333140229']);
   });
 });
 

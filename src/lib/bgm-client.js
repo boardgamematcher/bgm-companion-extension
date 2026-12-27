@@ -27,6 +27,9 @@ const PLATFORM_SLUG_MAP = {
   ludopedia_import: 'ludopedia',
 };
 const RATING_MAX = 5;
+const MAX_RESOLVE_BATCH_SIZE = 60;
+const RESOLVE_DOMAIN_RE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+const RESOLVE_PAGE_TYPES = new Set(['catalog', 'product', 'unknown']);
 
 function createBgmClient({
   fetchImpl,
@@ -450,6 +453,160 @@ function createBgmClient({
     });
   }
 
+  function normalizeShopDomain(rawDomain) {
+    if (typeof rawDomain !== 'string') return null;
+    let cleaned = rawDomain.trim().toLowerCase();
+    if (cleaned.startsWith('www.')) cleaned = cleaned.slice(4);
+    return RESOLVE_DOMAIN_RE.test(cleaned) ? cleaned : null;
+  }
+
+  function normalizeResolvePageType(rawPageType) {
+    if (typeof rawPageType !== 'string') return 'unknown';
+    const cleaned = rawPageType.trim().toLowerCase();
+    return RESOLVE_PAGE_TYPES.has(cleaned) ? cleaned : 'unknown';
+  }
+
+  function buildResolveCandidate(raw) {
+    const item = raw && typeof raw === 'object' ? raw : {};
+    const name =
+      typeof item.name === 'string' && item.name.trim()
+        ? item.name.trim().slice(0, 500)
+        : typeof item.title === 'string' && item.title.trim()
+          ? item.title.trim().slice(0, 500)
+          : '';
+    const out = { name, is_expansion: Boolean(item.is_expansion ?? item.isExpansion) };
+
+    const rawBgg = item.bgg_id ?? item.bggId;
+    const bggNum = typeof rawBgg === 'number' ? rawBgg : Number(rawBgg);
+    if (rawBgg != null && rawBgg !== '' && Number.isSafeInteger(bggNum) && bggNum > 0) {
+      out.bgg_id = bggNum;
+    }
+
+    const gtinSet = new Set();
+    if (Array.isArray(item.gtins)) {
+      for (const g of item.gtins) {
+        if (typeof g === 'string' && g.trim()) gtinSet.add(g.trim());
+      }
+    }
+    for (const single of [item.gtin14, item.gtin, item.ean]) {
+      if (typeof single === 'string' && single.trim()) gtinSet.add(single.trim());
+    }
+    if (gtinSet.size > 0) out.gtins = [...gtinSet];
+
+    const ext = item.external_id ?? item.externalId ?? item.asin;
+    if (typeof ext === 'number' && Number.isSafeInteger(ext) && ext > 0) {
+      out.external_id = String(ext);
+    } else if (typeof ext === 'string' && ext.trim()) {
+      out.external_id = ext.trim().slice(0, 128);
+    }
+
+    const sku = item.sku ?? item.mpn;
+    if (typeof sku === 'string' && sku.trim()) {
+      out.sku = sku.trim().slice(0, 128);
+    }
+
+    if (typeof item.publisher === 'string' && item.publisher.trim()) {
+      out.publisher = item.publisher.trim().slice(0, 255);
+    }
+
+    if (typeof item.designer === 'string' && item.designer.trim()) {
+      out.designer = item.designer.trim().slice(0, 255);
+    }
+
+    const range = item.player_range ?? item.playerRange;
+    if (range && typeof range === 'object') {
+      const pMin = Number(range.min);
+      const pMax = Number(range.max);
+      const playerRange = {};
+      if (Number.isSafeInteger(pMin) && pMin > 0) playerRange.min = pMin;
+      if (Number.isSafeInteger(pMax) && pMax > 0) playerRange.max = pMax;
+      if (playerRange.min != null || playerRange.max != null) {
+        out.player_range = playerRange;
+      }
+    }
+
+    const itemDomain = normalizeShopDomain(item.shop_domain ?? item.shopDomain);
+    if (itemDomain) out.shop_domain = itemDomain;
+    if (item.page_type || item.pageType) {
+      out.page_type = normalizeResolvePageType(item.page_type ?? item.pageType);
+    }
+
+    return out;
+  }
+
+  async function resolveShopItems(
+    items,
+    { shopDomain, pageType = 'unknown', signal, batchSize = MAX_RESOLVE_BATCH_SIZE } = {}
+  ) {
+    const list = Array.isArray(items) ? items : [];
+    if (list.length === 0) return { items: [] };
+
+    const baseUrl = await getBaseUrl();
+    const chunkLimit = Math.max(
+      1,
+      Math.min(MAX_RESOLVE_BATCH_SIZE, Number(batchSize) || MAX_RESOLVE_BATCH_SIZE)
+    );
+    const normalizedDomain = normalizeShopDomain(shopDomain);
+    const normalizedPageType = normalizeResolvePageType(pageType);
+    const allResolved = [];
+
+    for (let i = 0; i < list.length; i += chunkLimit) {
+      const chunk = list.slice(i, i + chunkLimit).map(buildResolveCandidate);
+      const body = {
+        page_type: normalizedPageType,
+        items: chunk,
+        ...(normalizedDomain ? { shop_domain: normalizedDomain } : {}),
+      };
+      const res = await doFetch(`${baseUrl}/api/companion/resolve`, {
+        method: 'POST',
+        credentials: 'omit',
+        cache: 'no-store',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-BGM-Source': 'toolbox',
+        },
+        body: JSON.stringify(body),
+        ...(signal !== undefined ? { signal } : {}),
+      });
+      if (!res.ok) {
+        const err = new Error(`Resolve API error ${res.status}`);
+        err.status = res.status;
+        throw err;
+      }
+      const data = await res.json();
+      const batchItems = Array.isArray(data?.items) ? data.items : [];
+      for (let j = 0; j < chunk.length; j += 1) {
+        allResolved.push(batchItems[j] || { matched: false, resolved_by: 'miss' });
+      }
+    }
+
+    return { items: allResolved };
+  }
+
+  async function submitStoreLinkObservation(payload) {
+    const baseUrl = await getBaseUrl();
+    return doFetch(`${baseUrl}/api/store-links/observations`, {
+      method: 'POST',
+      credentials: 'omit',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async function submitMatchReport(payload) {
+    const baseUrl = await getBaseUrl();
+    const res = await doFetch(`${baseUrl}/api/companion/match-reports`, {
+      method: 'POST',
+      credentials: 'omit',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  }
+
   async function listPlayInvitations() {
     const res = await request('/api/play-invitations', { method: 'GET' });
     if (!res.ok) {
@@ -501,7 +658,10 @@ function createBgmClient({
     setGameRating,
     previewExtraction,
     submitExtraction,
+    resolveShopItems,
     submitGtinObservation,
+    submitStoreLinkObservation,
+    submitMatchReport,
     updatePreferences,
     listPlayInvitations,
     createPlayInvitation,

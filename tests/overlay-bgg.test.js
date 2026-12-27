@@ -4,15 +4,14 @@ const { createOverlayResolver } = require('../src/background/overlay-resolver.js
 const first = { id: 'a', name: 'Arkham Horror', slug: 'arkham-horror' };
 const second = { id: 'b', name: 'Arkham Horror: Second Edition', slug: 'arkham-second' };
 
-function setup(previewExtraction, games = [first, second]) {
+function setup(resolveImpl) {
   const cache = {};
-  const paths = [];
+  const calls = [];
   const resolver = createOverlayResolver({
     bgmClient: {
-      previewExtraction,
-      async request(path) {
-        paths.push(path);
-        return { ok: true, json: async () => ({ games }) };
+      async resolveShopItems(items, opts) {
+        calls.push({ items, opts });
+        return resolveImpl(items, opts);
       },
     },
     storageSession: {
@@ -20,50 +19,45 @@ function setup(previewExtraction, games = [first, second]) {
       set: async (entries) => Object.assign(cache, entries),
     },
   });
-  return { resolver, paths };
+  return { resolver, calls };
 }
 
-test('Ludiprix uses the BGG edition even when a title-only result is cached', async () => {
-  const previews = [];
-  const { resolver, paths } = setup(async (items) => {
-    previews.push(items);
-    const game = items[0].bgg_id === 2 ? second : first;
-    return { games: [{ slug: game.slug, bgm_name: game.name }] };
-  });
+test('Ludiprix uses the BGG edition even when a title-only result is cached (zero preview->search double round-trip)', async () => {
+  const { resolver, calls } = setup(async (items) => ({
+    items: items.map((it) => {
+      const game = it.bgg_id === 2 ? second : first;
+      return {
+        matched: true,
+        ...game,
+        resolved_by: it.bgg_id ? 'bgg_id' : 'title_exact',
+        confidence: 1.0,
+        gtin_matched: false,
+      };
+    }),
+  }));
+
   const title = ' Arkham Horror ';
-  expect((await resolver.searchGameByTitle(title)).game).toEqual(first);
+  expect((await resolver.searchGameByTitle(title)).game).toEqual(expect.objectContaining(first));
   for (const [bggId, game] of [
     [2, second],
     [1, first],
     [2, second],
   ]) {
-    expect((await resolver.searchGameByTitle(title, { bggId })).game).toEqual(game);
+    expect((await resolver.searchGameByTitle(title, { bggId })).game).toEqual(
+      expect.objectContaining(game)
+    );
   }
-  expect(previews).toEqual([2, 1].map((bgg_id) => [{ name: title.trim(), bgg_id }]));
-  expect(paths).toEqual(
-    [first, second, first].map((g) => '/api/games/search?q=' + encodeURIComponent(g.name))
-  );
+  // 1 title lookup + bgg_id=2 + bgg_id=1 (4th call served from bggId=2 session cache)
+  expect(calls).toHaveLength(3);
+  expect(calls[1].items[0]).toMatchObject({ name: 'Arkham Horror', bgg_id: 2 });
+  expect(calls[2].items[0]).toMatchObject({ name: 'Arkham Horror', bgg_id: 1 });
 });
 
 test.each([
-  [null, 'preview_failed'],
-  [{ games: [{ bgm_name: second.name, slug: null }] }, 'not_found'],
-  [{ games: [{ bgm_name: null, slug: second.slug }] }, 'not_found'],
-])('stops without a title fallback for preview %j', async (preview, error) => {
-  const { resolver, paths } = setup(async () => preview);
+  [{ items: [{ matched: false, resolved_by: 'miss' }] }, 'not_found'],
+  [{ items: [{ matched: true, id: null, slug: null }] }, 'not_found'],
+])('abstains without a title fallback when resolve returns miss %j', async (response, error) => {
+  const { resolver, calls } = setup(async () => response);
   expect(await resolver.searchGameByTitle(first.name, { bggId: 2 })).toEqual({ error });
-  expect(paths).toEqual([]);
-});
-
-test('rejects a different edition without truncating the canonical name', async () => {
-  const { resolver, paths } = setup(
-    async () => ({
-      games: [{ slug: second.slug, bgm_name: second.name }],
-    }),
-    [first]
-  );
-  expect(await resolver.searchGameByTitle(first.name, { bggId: 2 })).toEqual({
-    error: 'not_found',
-  });
-  expect(paths).toHaveLength(1);
+  expect(calls).toHaveLength(1);
 });

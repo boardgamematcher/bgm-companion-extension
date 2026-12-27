@@ -1,7 +1,7 @@
 /* global createShopTitleMatcher, buildTitleCandidates, normalizeName, createGtinObserver */
-// Overlay game resolver: delegates title matching to ShopTitleMatcher, adds 60s
-// collections/rating cache with mutation invalidation, and CSP-safe Base64 cover CSS injection.
-// Loaded in service-worker (importScripts) and Jest (CommonJS).
+// Overlay game resolver: delegates matching to ShopTitleMatcher (POST /api/companion/resolve),
+// caches user collections/ratings (60s), triggers organic GTIN & store-link observations,
+// and injects CSP-safe Base64 cover CSS. Loaded in service-worker (importScripts) and Jest (CommonJS).
 
 const OVERLAY_GAME_CACHE_TTL = 24 * 60 * 60 * 1000;
 const COLLECTIONS_CACHE_TTL = 60 * 1000;
@@ -101,6 +101,28 @@ function createOverlayResolver({
     return matcher.match(rawTitle, opts);
   }
 
+  async function resolveKnownGames(rawItems, opts = {}) {
+    const items = Array.isArray(rawItems) ? rawItems : [];
+    if (items.length === 0) return [];
+    const results = await matcher.matchBatch(items, opts);
+    const matches = [];
+    for (let i = 0; i < items.length; i += 1) {
+      const res = results[i];
+      if (res?.game) {
+        matches.push({
+          index: i,
+          title: items[i].title ?? items[i].name ?? '',
+          name: res.game.name,
+          game: res.game,
+          related: res.related || [],
+          resolvedBy: res.resolvedBy,
+          gtinKnown: Boolean(res.gtinKnown),
+        });
+      }
+    }
+    return matches;
+  }
+
   async function readUserData(path) {
     try {
       const response = await client.request(path);
@@ -153,33 +175,79 @@ function createOverlayResolver({
   }
 
   async function resolveOverlay(opts = {}) {
-    const { title, bggId, gtin, tabId, coverSelector, catalog, playerRange, designer, shopDomain } =
-      typeof opts === 'string' ? { title: opts } : opts || {};
+    const {
+      title,
+      bggId,
+      gtin,
+      gtins,
+      externalId,
+      sku,
+      publisher,
+      designer,
+      playerRange,
+      isExpansion,
+      pageType,
+      tabId,
+      coverSelector,
+      catalog,
+      shopDomain,
+    } = typeof opts === 'string' ? { title: opts } : opts || {};
+
+    const resolvedPageType = pageType || (catalog ? 'catalog' : 'product');
+    const primaryGtin = gtin || (Array.isArray(gtins) ? gtins[0] : null);
 
     const found = await searchGameByTitle(title, {
       bggId,
-      gtin,
-      catalog,
+      gtin: primaryGtin,
+      gtins,
+      externalId,
+      sku,
+      publisher,
+      designer,
       playerRange,
-      ...(shopDomain ? { hostname: shopDomain } : {}),
+      isExpansion,
+      pageType: resolvedPageType,
+      catalog,
+      ...(shopDomain ? { hostname: shopDomain, shopDomain } : {}),
     });
     if (found.error) return { error: found.error };
     const game = found.game;
 
-    if (observer && gtin && shopDomain) {
-      void observer
-        .maybeObserve({
-          gtin,
-          shopDomain,
-          bggId,
-          game,
-          resolvedBy: found.resolvedBy,
-          gtinKnown: found.gtinKnown,
-          title,
-          designer,
-          playerRange,
-        })
-        .catch(() => {});
+    if (observer && shopDomain) {
+      if (primaryGtin) {
+        void observer
+          .maybeObserve({
+            gtin: primaryGtin,
+            shopDomain,
+            bggId,
+            game,
+            resolvedBy: found.resolvedBy,
+            gtinKnown: found.gtinKnown,
+            title,
+            designer,
+            playerRange,
+          })
+          .catch(() => {});
+      }
+      if (externalId && typeof observer.maybeObserveStoreLink === 'function') {
+        void observer
+          .maybeObserveStoreLink({
+            externalId,
+            gtin: primaryGtin,
+            gtins,
+            shopDomain,
+            pageType: resolvedPageType,
+            bggId,
+            game,
+            resolvedBy: found.resolvedBy,
+            gtinKnown: found.gtinKnown,
+            title,
+            designer,
+            publisher,
+            playerRange,
+          })
+          .catch(() => {});
+      }
     }
 
     const [{ collectionTypes, userRating }, imageDataUrl] = await Promise.all([
@@ -218,6 +286,8 @@ function createOverlayResolver({
       imageDataUrl: null,
       imageFetched: !!imageDataUrl,
       coverInjected,
+      resolvedBy: found.resolvedBy,
+      gtinKnown: Boolean(found.gtinKnown),
     };
   }
 
@@ -231,6 +301,7 @@ function createOverlayResolver({
 
   return {
     searchGameByTitle,
+    resolveKnownGames,
     resolveOverlay,
     invalidateCollectionsCache,
   };

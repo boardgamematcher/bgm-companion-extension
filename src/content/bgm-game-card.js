@@ -228,6 +228,7 @@
     gameUrl,
     hideWishlist = false,
     contextHint = '',
+    reportContext = null,
   }) {
     const activeTypes = new Set(collectionTypes || []);
     const coverHtml = hasCover
@@ -308,14 +309,17 @@
       </div>
     `;
 
+    const reportHtml = buildReportRowMarkup(reportContext);
+
     if (v.wrapBodyAndFooter) {
       return `
         <div class="bgm-overlay-body">${bodyInner}</div>
         <div class="bgm-overlay-footer">${openLinkHtml}${reviewLinkHtml}</div>
+        ${reportHtml}
       `;
     }
 
-    return `${bodyInner}${openLinkHtml}${reviewLinkHtml}`;
+    return `${bodyInner}${openLinkHtml}${reviewLinkHtml}${reportHtml}`;
   }
 
   function starValueFromPointer(btn, starIndex, event) {
@@ -416,6 +420,99 @@
     });
   }
 
+  const NON_RETAIL_REPORT_DOMAINS = [
+    'boardgamearena.com',
+    'boardgamegeek.com',
+    'yucata.de',
+    'tabletopia.com',
+    'ludopedia.com.br',
+    'boardgamematcher.com',
+  ];
+
+  function isNonRetailReportDomain(domain) {
+    return NON_RETAIL_REPORT_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`));
+  }
+
+  function sanitizeSuggestedTitle(rawTitle) {
+    if (typeof rawTitle !== 'string') return null;
+    const cleaned = rawTitle
+      .replace(/https?:\/\/\S+/gi, '')
+      .trim()
+      .slice(0, 255);
+    return cleaned || null;
+  }
+
+  function normalizeReportContext(rawContext) {
+    if (!rawContext || typeof rawContext !== 'object') return null;
+    if (typeof rawContext.shopDomain !== 'string') return null;
+    const cleanDomain = rawContext.shopDomain
+      .trim()
+      .toLowerCase()
+      .replace(/^www\./, '');
+    if (!cleanDomain || isNonRetailReportDomain(cleanDomain)) return null;
+    return {
+      shopDomain: cleanDomain,
+      externalId:
+        typeof rawContext.externalId === 'string' && rawContext.externalId.trim()
+          ? rawContext.externalId.trim()
+          : null,
+      gtin14:
+        typeof rawContext.gtin14 === 'string' && /^\d{14}$/.test(rawContext.gtin14.trim())
+          ? rawContext.gtin14.trim()
+          : null,
+      suggestedTitle: sanitizeSuggestedTitle(rawContext.suggestedTitle),
+    };
+  }
+
+  function buildReportRowMarkup(reportContext) {
+    if (!reportContext) return '';
+    return `
+      <div class="bgm-u-report-row">
+        <span class="bgm-u-report-hint">${escapeHtml(tr('cardWrongGameWhy', [], 'Auto-matched'))}</span>
+        <button
+          type="button"
+          class="bgm-u-report-btn"
+          title="${escapeAttr(tr('cardWrongGameTooltip', [], 'Report an incorrect shop match anonymously (no URL or account sent) to improve BGM matching.'))}"
+        >${escapeHtml(tr('cardWrongGame', [], 'Wrong game?'))}</button>
+      </div>
+    `;
+  }
+
+  function bindReportButton(container, game, reportContext, send) {
+    if (!container || !reportContext) return;
+    const row = container.querySelector('.bgm-u-report-row');
+    const btn = row?.querySelector('.bgm-u-report-btn');
+    if (!row || !btn) return;
+
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (btn.disabled) return;
+      btn.disabled = true;
+      const defaultLabel = tr('cardWrongGame', [], 'Wrong game?');
+      btn.textContent = tr('cardWrongGameSending', [], 'Sending…');
+
+      try {
+        const res = await send({
+          action: 'reportWrongGame',
+          shopDomain: reportContext.shopDomain,
+          matchedBoardgameId: String(game.id),
+          ...(reportContext.externalId ? { externalId: reportContext.externalId } : {}),
+          ...(reportContext.gtin14 ? { gtin14: reportContext.gtin14 } : {}),
+          reason: 'wrong_game',
+          ...(reportContext.suggestedTitle ? { suggestedTitle: reportContext.suggestedTitle } : {}),
+        });
+        if (res && res.ok) {
+          row.innerHTML = `<span class="bgm-u-report-done">${escapeHtml(tr('cardWrongGameSent', [], 'Reported, thanks!'))}</span>`;
+          return;
+        }
+      } catch (_) {
+        // ignore network/message errors and allow retry
+      }
+      btn.disabled = false;
+      btn.textContent = defaultLabel;
+    });
+  }
+
   /**
    * Unified Prototype A compact game card — shared across BGA/shop overlays
    * and catalog hover popovers, synced with the popup & BGM design system.
@@ -427,6 +524,7 @@
     hasCover,
     gameUrl,
     contextHint,
+    reportContext = null,
   }) {
     const rating = getRatingHelpers();
     const bggRating = rating ? rating.pickDisplayRating(game) : null;
@@ -485,6 +583,7 @@
           <button type="button" class="${plCls}" data-type="wanttoplay" aria-pressed="${inPlaylist}">${plIcon}<span>${escapeHtml(plLabel)}</span></button>
           <a class="bgm-overlay-open-link bgm-u-link" href="${escapeAttr(gameUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(tr('cardViewOnBgm', [], 'View on BGM ↗'))}</a>
         </div>
+        ${buildReportRowMarkup(reportContext)}
       </div>
     `;
   }
@@ -500,6 +599,7 @@
       showReviewLink = false,
       hideWishlist = false,
       contextHint = '',
+      reportContext = null,
       sendMessage,
     } = {}
   ) {
@@ -509,6 +609,7 @@
     const send = typeof sendMessage === 'function' ? sendMessage : defaultSendMessage;
     const initialRating = userRating != null && Number(userRating) > 0 ? Number(userRating) : 0;
     const gameUrl = resolveGameUrl(game.slug);
+    const normalizedReport = normalizeReportContext(reportContext);
 
     if (variant === 'strip') {
       container.innerHTML = buildStripMarkup({
@@ -518,10 +619,12 @@
         hasCover: Boolean(hasCover),
         gameUrl,
         contextHint: typeof contextHint === 'string' ? contextHint : '',
+        reportContext: normalizedReport,
       });
       bindOpenTabLinks(container, send);
       bindCollectionPills(container, v, game.id, send);
       bindRatingStars(container, v, game.id, initialRating, gameUrl, send);
+      bindReportButton(container, game, normalizedReport, send);
       const plBtn = container.querySelector('.bgm-strip-pl');
       if (plBtn) {
         const obs = new MutationObserver(() => {
@@ -554,11 +657,13 @@
       gameUrl,
       hideWishlist: Boolean(hideWishlist),
       contextHint: typeof contextHint === 'string' ? contextHint : '',
+      reportContext: normalizedReport,
     });
 
     bindOpenTabLinks(container, send);
     bindCollectionPills(container, v, game.id, send);
     bindRatingStars(container, v, game.id, initialRating, gameUrl, send);
+    bindReportButton(container, game, normalizedReport, send);
 
     return container;
   }

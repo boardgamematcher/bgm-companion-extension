@@ -1261,16 +1261,16 @@
     "message": "Paramètres d’affichage"
   },
   "optionsGtinTitle": {
-    "message": "Catalogue de codes-barres"
+    "message": "Contribution au catalogue"
   },
   "optionsGtinSubtitle": {
     "message": "Aidez à améliorer la reconnaissance des jeux sur les boutiques sans partager votre historique de navigation."
   },
   "optionsGtinLabel": {
-    "message": "Partager des correspondances anonymes de codes-barres"
+    "message": "Contribuer anonymement au catalogue"
   },
   "optionsGtinDesc": {
-    "message": "Lorsqu’une fiche boutique associe avec certitude un jeu à un code EAN/GTIN inconnu, envoie uniquement le code-barres, l’identifiant du jeu et le domaine de la boutique (jamais l’URL de la page ni votre compte)."
+    "message": "Lorsqu’une fiche boutique associe avec certitude un jeu à un code-barres EAN/GTIN ou un identifiant produit (ex. ASIN), envoie uniquement cet identifiant, l’identifiant du jeu et le domaine de la boutique (jamais l’URL de la page ni votre compte)."
   },
   "popupPlayHistorySub": {
     "message": "Ouvre une plateforme pour importer tes parties sur BGM"
@@ -2514,5 +2514,20 @@
   },
   "popupTasteCardPostRateCta": {
     "message": "Taste Card ↗"
+  },
+  "cardWrongGameWhy": {
+    "message": "Correspondance auto"
+  },
+  "cardWrongGame": {
+    "message": "Mauvais jeu ?"
+  },
+  "cardWrongGameTooltip": {
+    "message": "Signaler anonymement une erreur de correspondance (sans URL ni compte) pour améliorer la reconnaissance BGM."
+  },
+  "cardWrongGameSending": {
+    "message": "Envoi…"
+  },
+  "cardWrongGameSent": {
+    "message": "Signalé, merci !"
   }
 }

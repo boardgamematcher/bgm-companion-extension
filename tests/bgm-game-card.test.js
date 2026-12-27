@@ -105,6 +105,82 @@ describe('BgmGameCard', () => {
     expect(container.querySelector('.bgm-overlay-write-review').href).toBe(
       'https://boardgamematcher.com/game/ark-nova#write-review'
     );
+    expect(container.querySelector('.bgm-u-report-btn')).toBeNull();
+  });
+
+  test('strip variant shows discreet Wrong game? link only on retail shop surfaces and submits 1-click report', async () => {
+    const sendMessage = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 500 })
+      .mockResolvedValueOnce({ ok: true, status: 201, data: { status: 'reported' } });
+
+    // 1. Omitted when reportContext is null or non-retail domain (BGA/Yucata/BGG)
+    BgmGameCard.mount(container, {
+      variant: 'strip',
+      game: sampleGame,
+      reportContext: null,
+      sendMessage,
+    });
+    expect(container.querySelector('.bgm-u-report-btn')).toBeNull();
+
+    BgmGameCard.mount(container, {
+      variant: 'strip',
+      game: sampleGame,
+      reportContext: { shopDomain: 'fr.boardgamearena.com' },
+      sendMessage,
+    });
+    expect(container.querySelector('.bgm-u-report-btn')).toBeNull();
+
+    // Overlay variant also supports reportContext and strips URLs from suggestedTitle
+    BgmGameCard.mount(container, {
+      variant: 'overlay',
+      game: sampleGame,
+      reportContext: {
+        shopDomain: 'philibertnet.com',
+        suggestedTitle: 'Ark Nova https://shop.example/secret',
+      },
+      sendMessage,
+    });
+    expect(container.querySelector('.bgm-u-report-btn')).not.toBeNull();
+
+    // 2. Rendered on retail shop surface with pedagogical hint + 1-click report
+    BgmGameCard.mount(container, {
+      variant: 'strip',
+      game: sampleGame,
+      reportContext: {
+        shopDomain: 'www.amazon.fr',
+        externalId: 'B07FCLL8JB',
+        gtin14: '00826956610106',
+        suggestedTitle: 'Asmodee - Azul',
+      },
+      sendMessage,
+    });
+
+    const row = container.querySelector('.bgm-u-report-row');
+    const btn = container.querySelector('.bgm-u-report-btn');
+    expect(row).not.toBeNull();
+    expect(btn).not.toBeNull();
+    expect(container.querySelector('.bgm-u-report-hint').textContent.length).toBeGreaterThan(0);
+
+    // First click fails -> re-enables button cleanly
+    btn.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(sendMessage).toHaveBeenNthCalledWith(1, {
+      action: 'reportWrongGame',
+      shopDomain: 'amazon.fr',
+      matchedBoardgameId: '42',
+      externalId: 'B07FCLL8JB',
+      gtin14: '00826956610106',
+      reason: 'wrong_game',
+      suggestedTitle: 'Asmodee - Azul',
+    });
+    expect(btn.disabled).toBe(false);
+
+    // Second click succeeds -> shows confirmation
+    btn.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(container.querySelector('.bgm-u-report-done').textContent).toBe('Reported, thanks!');
+    expect(container.querySelector('.bgm-u-report-btn')).toBeNull();
   });
 
   test('renders tooltip variant and omits rating, cover, and review link when disabled', () => {
@@ -426,6 +502,40 @@ describe('game-overlay declarative product_overlay profile resolution', () => {
       fetchImpl: fetchMock,
     });
     expect(philibertSearch).toBeNull();
+  });
+
+  test('extractRetailOverlayPayload extracts ASIN external_id, multi-gtins, sku, publisher, and is_expansion on Amazon /dp/', () => {
+    const { extractRetailOverlayPayload } = require('../src/content/game-overlay.js');
+    const amazonProfile = BUILT_IN_PROFILES.find((p) => p.name === 'Amazon Product Page');
+    const doc = buildDoc(`
+      <h1 id="productTitle">Azul : Pavillon d'été - Extension</h1>
+      <script type="application/ld+json">
+        {
+          "@type": "Product",
+          "name": "Azul : Pavillon d'été - Extension",
+          "gtin13": "0826956610106",
+          "isbn": "9782378961237",
+          "mpn": "NMG60010FR",
+          "brand": {"@type": "Brand", "name": "Plan B Games"},
+          "author": {"@type": "Person", "name": "Michael Kiesling"}
+        }
+      </script>
+    `);
+    const payload = extractRetailOverlayPayload(
+      doc,
+      'https://www.amazon.fr/dp/B07FCLL8JB?th=1',
+      amazonProfile
+    );
+    expect(payload).toMatchObject({
+      title: "Azul : Pavillon d'été - Extension",
+      externalId: 'B07FCLL8JB',
+      gtin: '00826956610106',
+      gtins: ['00826956610106', '09782378961237'],
+      sku: 'NMG60010FR',
+      publisher: 'Plan B Games',
+      designer: 'Michael Kiesling',
+      isExpansion: true,
+    });
   });
 });
 

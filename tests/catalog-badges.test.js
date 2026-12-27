@@ -11,7 +11,7 @@ globalThis.BgmClient = {
 globalThis.BgmGameCard = require('../src/content/bgm-game-card.js');
 globalThis.BgmBadge = require('../src/content/bgm-badge.js');
 
-const { createTooltip, injectBadges } = require('../src/content/catalog-badges.js');
+const { createTooltip, injectBadges, renderGame } = require('../src/content/catalog-badges.js');
 
 describe('catalog-badges display mode discoverability', () => {
   beforeEach(() => {
@@ -116,5 +116,22 @@ describe('catalog-badges display mode discoverability', () => {
 
     expect(document.querySelectorAll('.bgm-badge-host--inline')).toHaveLength(0);
     expect(document.querySelectorAll('.bgm-badge-host--compact')).toHaveLength(1);
+  });
+
+  test('renderGame forwards reportContext so retail catalog tooltips expose Wrong game? micro-report', () => {
+    const tooltip = createTooltip({ showDisplayModeControl: true });
+    renderGame(tooltip, {
+      game: { id: 42, name: 'Wingspan', slug: 'wingspan', display_rating: 4.1 },
+      collectionTypes: [],
+      userRating: null,
+      hasCover: false,
+      reportContext: {
+        shopDomain: 'philibertnet.com',
+        externalId: '81887',
+        gtin14: '03760146645790',
+        suggestedTitle: 'Wingspan',
+      },
+    });
+    expect(tooltip.shadowRoot.querySelector('.bgm-u-report-btn')).not.toBeNull();
   });
 });

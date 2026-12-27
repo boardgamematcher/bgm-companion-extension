@@ -302,6 +302,77 @@ function buildContextHint(adapterId, game) {
   return '';
 }
 
+function extractRetailOverlayPayload(rootDoc, url, profile, engine = getOverlayProfileEngine()) {
+  if (!rootDoc || !profile || !engine) return null;
+  let hostname = '';
+  try {
+    hostname = new URL(url || rootDoc.location?.href || 'https://localhost').hostname.replace(
+      /^www\./i,
+      ''
+    );
+  } catch {
+    hostname = '';
+  }
+
+  let extracted = engine.extractPage(rootDoc, url, profile, { filterAccessories: false });
+  let primary = extracted?.items?.[0] || null;
+  if (!primary && profile.card_selector && !rootDoc.querySelector?.(profile.card_selector)) {
+    extracted = engine.extractPage(
+      rootDoc,
+      url,
+      { ...profile, card_selector: undefined, page_type: 'product' },
+      { filterAccessories: false }
+    );
+    primary = extracted?.items?.[0] || null;
+  }
+
+  if (hostname === 'philibertnet.com' && !primary) return null;
+  if (primary?.is_accessory) return null;
+
+  let title = primary?.name || extractTitleFromProfile(rootDoc, profile);
+  const bggId = primary?.bgg_id ?? extractBggIdFromDoc(rootDoc, profile);
+  if (title && !bggId && engine.cleanTitle) {
+    title = engine.cleanTitle(title, hostname);
+  }
+  if (!title) return null;
+
+  const docGtins = engine.extractGtinsFromDoc?.(rootDoc, url) || [];
+  const gtins =
+    Array.isArray(primary?.gtins) && primary.gtins.length > 0
+      ? primary.gtins
+      : docGtins.length > 0
+        ? docGtins
+        : primary?.gtin
+          ? [primary.gtin]
+          : [];
+  const gtin = primary?.gtin ?? gtins[0] ?? null;
+  const externalId =
+    primary?.external_id ??
+    engine.extractExternalId?.(url, primary?.element || null, profile) ??
+    null;
+  const sku = primary?.sku ?? engine.extractSkuFromDoc?.(rootDoc, url) ?? null;
+  const publisher = primary?.publisher ?? engine.extractPublisherFromDoc?.(rootDoc, url) ?? null;
+  const designer = primary?.designer ?? engine.extractDesignerFromDoc?.(rootDoc, url) ?? null;
+  const playerRange =
+    primary?.playerRange ?? engine.extractPlayerRangeFromDoc?.(rootDoc, url) ?? undefined;
+  const isExpansion = Boolean(
+    primary?.is_expansion ?? engine.detectIsExpansion?.(title, rootDoc, rootDoc, profile, true)
+  );
+
+  return {
+    title,
+    bggId,
+    gtin,
+    gtins,
+    externalId,
+    sku,
+    publisher,
+    designer,
+    playerRange,
+    isExpansion,
+  };
+}
+
 async function bgmGameOverlay() {
   if (typeof chrome === 'undefined' || !chrome.runtime) return;
 
@@ -319,7 +390,12 @@ async function bgmGameOverlay() {
   let title = null;
   let bggId = null;
   let gtin = null;
+  let gtins = [];
+  let externalId = null;
+  let sku = null;
+  let publisher = null;
   let designer = null;
+  let isExpansion = false;
   let overlayCfg = null;
   let activeAdapter = null;
   let playerRange;
@@ -347,21 +423,18 @@ async function bgmGameOverlay() {
     if (!profile?.product_overlay) return;
     overlayCfg = profile.product_overlay;
     const engine = getOverlayProfileEngine();
-    const extracted = engine?.extractPage(document, location.href, profile, {
-      filterAccessories: false,
-    });
-    const primary = extracted?.items?.[0] || null;
-    if (hostname === 'philibertnet.com' && !primary) return;
-    title = primary?.name || null;
-    playerRange =
-      primary?.playerRange || engine?.extractPlayerRangeFromDoc?.(document) || undefined;
-    bggId = primary?.bgg_id ?? extractBggIdFromDoc(document, profile);
-    gtin = primary?.gtin ?? (engine?.extractGtinFromDoc?.(document, location.href) || null);
-    designer = primary?.designer ?? (engine?.extractDesignerFromDoc?.(document) || null);
-    // Retail subtitles can identify an expansion. Never truncate them to a base game.
-    if (title && !bggId && engine?.cleanTitle) {
-      title = engine.cleanTitle(title, hostname);
-    }
+    const retail = extractRetailOverlayPayload(document, location.href, profile, engine);
+    if (!retail) return;
+    title = retail.title;
+    playerRange = retail.playerRange;
+    bggId = retail.bggId;
+    gtin = retail.gtin;
+    gtins = retail.gtins;
+    externalId = retail.externalId;
+    sku = retail.sku;
+    publisher = retail.publisher;
+    designer = retail.designer;
+    isExpansion = retail.isExpansion;
   }
 
   if (!title) return;
@@ -437,10 +510,20 @@ async function bgmGameOverlay() {
 
   let gameData;
   try {
-    const payload = { action: 'resolveGameOverlay', title };
+    const payload = {
+      action: 'resolveGameOverlay',
+      title,
+      shopDomain: hostname,
+      pageType: activeAdapter ? 'unknown' : 'product',
+    };
     if (playerRange) payload.playerRange = playerRange;
     if (designer) payload.designer = designer;
+    if (publisher) payload.publisher = publisher;
+    if (sku) payload.sku = sku;
+    if (externalId) payload.externalId = externalId;
+    if (gtins.length > 0) payload.gtins = gtins;
     if (gtin) payload.gtin = gtin;
+    if (isExpansion) payload.isExpansion = true;
     if (bggId != null) payload.bggId = bggId;
     else if (overlayCfg) payload.catalog = true;
 
@@ -477,6 +560,14 @@ async function bgmGameOverlay() {
     showReviewLink: false,
     hideWishlist: true,
     contextHint: buildContextHint(activeAdapter?.id || hostname, game),
+    reportContext: activeAdapter
+      ? null
+      : {
+          shopDomain: hostname,
+          externalId,
+          gtin14: gtin || gtins[0] || null,
+          suggestedTitle: title,
+        },
   });
 }
 
@@ -488,6 +579,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     extractTitleFromProfile,
     extractBggIdFromDoc,
+    extractRetailOverlayPayload,
     findProductOverlayProfile,
     resolveInsertTarget,
     resolveFlagshipPlacement,

@@ -1,6 +1,6 @@
 # Privacy Policy — BoardGameMatcher Companion
 
-_Last updated: 2026-12-25_
+_Last updated: 2026-12-27_
 
 The BoardGameMatcher Companion browser extension ("the extension") is a companion for [boardgamematcher.com](https://boardgamematcher.com) ("BGM"). This document describes what data the extension reads, what it transmits, what it stores locally, and why each browser permission is requested.
 
@@ -30,8 +30,11 @@ All user-data transmissions go strictly to `https://boardgamematcher.com` (and t
 
 | Endpoint | Payload / Data | Purpose |
 | --- | --- | --- |
-| `POST /api/extract/preview`, `POST /api/extract/extension` | `{ source, url, games[] }` (extracted shop titles/prices/images) | Match shop products against the BGM catalog and open extraction results |
+| `POST /api/companion/resolve` (sent with `credentials: "omit"`, zero cookies) | `{ shop_domain, page_type, items[] }` (product titles, BGG IDs, EAN/GTIN barcodes, shop product IDs/ASINs, SKUs, publisher, designer, player count, expansion flag; max 60 items per batch; never full page URLs or account identifiers) | Match shop catalog cards and product pages against the BGM catalog in a single batch |
+| `POST /api/extract/preview`, `POST /api/extract/extension` | `{ source, url, games[] }` (extracted shop titles/prices/images) | Match shop products against the BGM catalog and open extraction results from the popup |
 | `POST /api/gtins/observations` (sent with `credentials: "omit"`, zero cookies) | `{ gtin14, boardgame_id / bgg_id, confidence_signal, shop_domain }` (and strict match title/designer/player range when no BGG link is present; never page URLs or account identifiers; can be disabled in Settings) | Anonymously enrich BGM's shared barcode index when ≥ 2 independent sources agree |
+| `POST /api/store-links/observations` (sent with `credentials: "omit"`, zero cookies) | `{ shop_domain, external_id, boardgame_id / bgg_id, gtin14?, confidence_signal }` (and strict match title/designer or publisher/player range when no BGG/GTIN anchor is present; never full page URLs or account identifiers; shares the same opt-out toggle in Settings) | Anonymously link canonical shop product IDs (e.g. Amazon ASINs) to BGM catalog entries |
+| `POST /api/companion/match-reports` (sent with `credentials: "omit"`, zero cookies) | `{ shop_domain, matched_boardgame_id, external_id?, gtin14?, reason, suggested_title? }` (never full page URLs or account identifiers) | Sent only when you click "Wrong game?" on a shop card to flag and quarantine incorrect matches |
 | `POST /api/plays/bga/batch`, `POST /api/plays/batch` | `{ plays[], digital_platform_slug }` (game ID/name, `bga_table_id` or `external_play_id`, date, player count, outcome) | Import plays into your BGM play journal (deduplicated by table/play ID) |
 | `POST /api/tournaments` | Public BGA tournament metadata (name, game, dates, URL) | Sync public BGA group tournaments to BGM |
 | `GET / POST / DELETE /api/collections/{game_id}[/{type}]`, `GET /api/collections/me`, `GET /api/me/wishlist` | Game ID and collection status (e.g. owned, played, wishlist, want to play, want to learn, can teach) | Display wishlist badges and manage your BGM collections from the popup or in-page card |
@@ -52,7 +55,7 @@ Stored in your browser's `chrome.storage.local` and `chrome.storage.session`, ne
 - Cached shop profiles and ETag metadata (from `boardgamematcher.com/api/companion/profiles.json`)
 - Custom site extraction patterns you create (when Developer Mode is enabled)
 - UI preferences (theme, display language override, catalog badge/inline display mode, developer mode, notification toggles, selected collection chips, anonymous barcode-enrichment opt-out, post-game BGA prompt toggle and local anti-spam cooldown/opt-out state)
-- Local deduplication cache (`gtinObservedCache`, 30-day TTL) for recently observed `(barcode, game, shop domain)` tuples so duplicate observations are not re-sent
+- Local deduplication caches (`gtinObservedCache`, `storeLinkObservedCache`, 30-day TTL) for recently observed `(barcode / store product ID, game, shop domain)` tuples so duplicate observations are not re-sent
 - Notification deduplication IDs (last seen news/message/friend-request/match/play-invitation IDs) and unread message count/senders summary
 - Cached wishlist, synced BGA tournament IDs, and weekly-cached BGA game-list map
 - Last extraction summary (domain, count, timestamp) and temporary session caches (pending context-menu search, options scroll target, pending notification click URLs, 24h overlay game-lookup cache, overlay dismissal flags)

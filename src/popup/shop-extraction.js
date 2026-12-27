@@ -373,8 +373,16 @@
               action: 'resolveGameOverlay',
               title,
               catalog: true,
+              pageType: 'product',
+              shopDomain: pattern.domain,
               playerRange: item.playerRange,
               ...(item.gtin ? { gtin: item.gtin } : {}),
+              ...(Array.isArray(item.gtins) && item.gtins.length ? { gtins: item.gtins } : {}),
+              ...(item.external_id ? { externalId: item.external_id } : {}),
+              ...(item.sku ? { sku: item.sku } : {}),
+              ...(item.publisher ? { publisher: item.publisher } : {}),
+              ...(item.designer ? { designer: item.designer } : {}),
+              ...(item.is_expansion ? { isExpansion: true } : {}),
             }));
           if (match?.game?.slug) {
             createTab(bgmClient.gameUrl(match.game.slug, 'open-on-bgm'));

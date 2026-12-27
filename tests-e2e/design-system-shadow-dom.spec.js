@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures/extension.js';
-import { serveFixture, mockJson } from './helpers/routes.js';
+import { serveFixture, mockJson, mockResolve } from './helpers/routes.js';
 
 const TINY_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
@@ -73,16 +73,12 @@ test('shop overlay resists hostile CSS, loads cover in Shadow DOM, defaults to d
     })
   );
 
-  await mockJson(context, 'https://boardgamematcher.com/api/games/search**', {
-    games: [
-      {
-        id: 13,
-        name: 'Catan',
-        slug: 'catan',
-        display_rating: 7.2,
-        image_url: 'https://images.boardgamematcher.com/catan.png',
-      },
-    ],
+  await mockResolve(context, {
+    id: 13,
+    name: 'Catan',
+    slug: 'catan',
+    display_rating: 7.2,
+    image_url: 'https://images.boardgamematcher.com/catan.png',
   });
   await mockJson(context, 'https://boardgamematcher.com/api/collections/13', {
     collection_types: ['own'],

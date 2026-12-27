@@ -611,3 +611,45 @@
   -webkit-text-fill-color: transparent;
   color: transparent;
 }
+
+.bgm-u-report-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 12px;
+  border-top: 1px solid var(--bgm-border);
+  background: var(--bgm-bg-base);
+  font-size: 10.5px;
+}
+
+.bgm-u-report-hint {
+  color: var(--bgm-text-muted);
+}
+
+.bgm-u-report-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--bgm-text-secondary);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color var(--bgm-duration-fast) var(--bgm-ease);
+}
+
+.bgm-u-report-btn:hover {
+  color: var(--bgm-amber);
+}
+
+.bgm-u-report-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.bgm-u-report-done {
+  color: var(--bgm-green);
+  font-weight: 600;
+}

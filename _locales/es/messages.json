@@ -1261,16 +1261,16 @@
     "message": "Ajustes de visualización"
   },
   "optionsGtinTitle": {
-    "message": "Catálogo de códigos de barras"
+    "message": "Contribución al catálogo"
   },
   "optionsGtinSubtitle": {
     "message": "Ayuda a mejorar el reconocimiento de juegos en tiendas en BoardGameMatcher sin compartir tu historial de navegación."
   },
   "optionsGtinLabel": {
-    "message": "Compartir coincidencias anónimas de códigos de barras"
+    "message": "Contribuir de forma anónima al catálogo"
   },
   "optionsGtinDesc": {
-    "message": "Cuando una página de tienda vincula con certeza un juego a un código EAN/GTIN desconocido, envía solo el código de barras, el ID del juego y el dominio de la tienda (nunca la URL ni tu cuenta)."
+    "message": "Cuando una ficha de tienda vincula con certeza un juego a un código de barras EAN/GTIN o ID de producto (p. ej. ASIN), envía solo ese identificador, el ID del juego y el dominio de la tienda (nunca URLs ni tu cuenta)."
   },
   "popupPlayHistorySub": {
     "message": "Abre una plataforma para importar tus partidas a BGM"
@@ -2514,5 +2514,20 @@
   },
   "popupTasteCardPostRateCta": {
     "message": "Taste Card ↗"
+  },
+  "cardWrongGameWhy": {
+    "message": "Coincidencia auto"
+  },
+  "cardWrongGame": {
+    "message": "¿Juego incorrecto?"
+  },
+  "cardWrongGameTooltip": {
+    "message": "Reportar de forma anónima un error de coincidencia (sin URL ni cuenta) para mejorar BGM."
+  },
+  "cardWrongGameSending": {
+    "message": "Enviando…"
+  },
+  "cardWrongGameSent": {
+    "message": "¡Reportado, gracias!"
   }
 }

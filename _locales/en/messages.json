@@ -1478,16 +1478,16 @@
     "description": "Accessible label for the settings gear icon in the catalog badge hover tooltip."
   },
   "optionsGtinTitle": {
-    "message": "Barcode catalog"
+    "message": "Catalog contribution"
   },
   "optionsGtinSubtitle": {
     "message": "Help improve shop game matching across BoardGameMatcher without sharing browsing history."
   },
   "optionsGtinLabel": {
-    "message": "Share anonymous barcode matches"
+    "message": "Contribute anonymously to the catalog"
   },
   "optionsGtinDesc": {
-    "message": "When a shop page links a game with high certainty to an unknown EAN/GTIN barcode, send only the barcode, game ID, and shop domain (never page URLs or your account)."
+    "message": "When a shop product page links a game with high certainty to an EAN/GTIN barcode or shop product ID (e.g. ASIN), send only that identifier, the game ID, and the shop domain (never page URLs or your account)."
   },
   "popupPlayHistorySub": {
     "message": "Open a platform to import plays into BGM"
@@ -2779,5 +2779,25 @@
   "popupTasteCardPostRateCta": {
     "message": "Taste Card ↗",
     "description": "Subtle post-rating reminder CTA button."
+  },
+  "cardWrongGameWhy": {
+    "message": "Auto-matched",
+    "description": "Compact pedagogical label next to the Wrong game? link on retail shop cards."
+  },
+  "cardWrongGame": {
+    "message": "Wrong game?",
+    "description": "Discreet 1-click button on retail shop cards to report a mismatched game."
+  },
+  "cardWrongGameTooltip": {
+    "message": "Report an incorrect shop match anonymously (no URL or account sent) to improve BGM matching.",
+    "description": "Tooltip explaining the anonymous Wrong game? report action."
+  },
+  "cardWrongGameSending": {
+    "message": "Sending…",
+    "description": "Transient state while submitting an anonymous match report."
+  },
+  "cardWrongGameSent": {
+    "message": "Reported, thanks!",
+    "description": "Confirmation text shown after reporting an incorrect match."
   }
 }
