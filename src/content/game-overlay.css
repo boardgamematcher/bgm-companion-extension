@@ -250,6 +250,10 @@
   font-size: 13px;
 }
 
+:host(#bgm-overlay.bgm-overlay-retail) .bgm-u-stars-row .bgm-my-stars {
+  margin-left: 0;
+}
+
 :host(#bgm-overlay.bgm-overlay-retail) .bgm-u-hint {
   color: var(--bgm-text-muted);
   font-weight: 400;
@@ -329,6 +333,10 @@
   display: flex;
   align-items: center;
   gap: 7px;
+}
+
+.bgm-u-stars-row .bgm-my-stars {
+  margin-left: -3px;
 }
 
 .bgm-u-rate-lbl {

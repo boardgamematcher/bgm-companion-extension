@@ -408,7 +408,7 @@ function tooltipRoot(tooltip) {
 
 function positionTooltip(tooltip, badge) {
   const r = badge.getBoundingClientRect();
-  const TW = 240;
+  const TW = 288;
   let left = r.left;
   let top = r.bottom + 6;
 
