@@ -444,6 +444,10 @@ function renderGame(
   { game, collectionTypes, userRating, coverInjected, imageFetched, reportContext = null }
 ) {
   tooltip.dataset.gameId = String(game.id);
+  const playability =
+    typeof BgmGameCard.buildPlayabilityHint === 'function'
+      ? BgmGameCard.buildPlayabilityHint(game)
+      : { text: '', tone: '', title: '' };
   BgmGameCard.mount(tooltipRoot(tooltip).querySelector('.bgm-ct-body'), {
     variant: 'strip',
     game,
@@ -452,6 +456,9 @@ function renderGame(
     hasCover: Boolean(coverInjected ?? imageFetched),
     showReviewLink: false,
     hideWishlist: true,
+    contextHint: playability.text,
+    contextTone: playability.tone,
+    contextTitle: playability.title,
     reportContext,
   });
 }

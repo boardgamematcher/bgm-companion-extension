@@ -60,7 +60,11 @@ function createOverlayResolver({
     try {
       const cached = await storageSession.get(cacheKey);
       const entry = cached?.[cacheKey];
-      if (entry && now() - entry.timestamp < OVERLAY_GAME_CACHE_TTL) {
+      if (
+        entry &&
+        now() - entry.timestamp < OVERLAY_GAME_CACHE_TTL &&
+        Array.isArray(entry.game?.digital_platforms)
+      ) {
         return {
           game: entry.game,
           related: entry.related || [],

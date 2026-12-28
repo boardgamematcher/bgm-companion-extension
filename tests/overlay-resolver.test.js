@@ -420,7 +420,13 @@ describe('catalog player counts cache separation', () => {
     const { bgmClient, resolveBatches } = createBgmHarness({
       Heat: (it) => {
         if (it.player_range?.min === 1 && it.player_range?.max === 6) {
-          return { matched: true, id: 2, name: 'Heat: Pedal to the Metal', slug: 'heat-2', resolved_by: 'title_exact' };
+          return {
+            matched: true,
+            id: 2,
+            name: 'Heat: Pedal to the Metal',
+            slug: 'heat-2',
+            resolved_by: 'title_exact',
+          };
         }
         if (it.player_range?.min === 3 && it.player_range?.max === 5) {
           return { matched: true, id: 1, name: 'Heat', slug: 'heat-1', resolved_by: 'title_exact' };
@@ -613,5 +619,57 @@ describe('Organic GTIN and store_product_links observations via OverlayResolver'
       boardgame_id: '42',
       confidence_signal: 'direct_bgg_link',
     });
+  });
+
+  test('preserves digital_platforms from /api/companion/resolve and refreshes stale cache entries missing digital_platforms', async () => {
+    const cache = {
+      'bgmResolve:title:base:any:brass': {
+        game: { id: '99', name: 'Brass', slug: 'brass' },
+        related: [],
+        resolvedBy: 'title_exact',
+        gtinKnown: false,
+        timestamp: Date.now(),
+      },
+    };
+    let resolveCount = 0;
+    const resolver = createOverlayResolver({
+      bgmClient: {
+        async resolveShopItems(items) {
+          resolveCount += 1;
+          return {
+            items: items.map((it) => ({
+              matched: true,
+              id: it.name === 'Brass' ? '99' : '100',
+              slug: it.name.toLowerCase(),
+              name: it.name,
+              digital_platforms: it.name === 'Brass' ? [] : ['board-game-arena', 'steam'],
+              resolved_by: 'title_exact',
+              confidence: 0.94,
+            })),
+          };
+        },
+        async request() {
+          return { ok: false, status: 404, json: async () => ({}) };
+        },
+      },
+      storageSession: {
+        get: async (k) => (k in cache ? { [k]: cache[k] } : {}),
+        set: async (entries) => Object.assign(cache, entries),
+      },
+    });
+
+    const brass = await resolver.searchGameByTitle('Brass', { shopDomain: 'philibertnet.com' });
+    expect(brass.game.digital_platforms).toEqual([]);
+    expect(resolveCount).toBe(1);
+
+    const ark = await resolver.searchGameByTitle('Ark Nova', { shopDomain: 'philibertnet.com' });
+    expect(ark.game.digital_platforms).toEqual(['board-game-arena', 'steam']);
+    expect(resolveCount).toBe(2);
+
+    const arkCached = await resolver.searchGameByTitle('Ark Nova', {
+      shopDomain: 'philibertnet.com',
+    });
+    expect(arkCached.game.digital_platforms).toEqual(['board-game-arena', 'steam']);
+    expect(resolveCount).toBe(2);
   });
 });

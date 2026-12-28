@@ -460,6 +460,51 @@ describe('BgmGameCard', () => {
     openSpy.mockRestore();
     document.body.removeEventListener('click', hostClickSpy);
   });
+
+  test('buildPlayabilityHint formats platform slugs, caps at 2 +N, and falls back to Tabletop only with localization', () => {
+    expect(
+      BgmGameCard.buildPlayabilityHint({
+        digital_platforms: ['board-game-arena', 'yucata', 'steam'],
+      })
+    ).toEqual({
+      text: 'Playable online: BGA, Yucata +1',
+      tone: 'online',
+      title: 'Playable online: BGA, Yucata, Steam',
+    });
+
+    expect(BgmGameCard.buildPlayabilityHint({ digital_platforms: [] })).toEqual({
+      text: 'Tabletop only',
+      tone: 'tabletop',
+      title: 'Tabletop only',
+    });
+
+    global.chrome = {
+      i18n: {
+        getMessage: (key, subs) => {
+          if (key === 'overlayHintPlayableOn') return `Jouable en ligne : ${subs[0]}`;
+          if (key === 'overlayHintTabletopOnly') return 'Jeu physique uniquement';
+          return '';
+        },
+      },
+    };
+    try {
+      const online = BgmGameCard.buildPlayabilityHint({
+        digital_platforms: ['board-game-arena', 'steam'],
+      });
+      expect(online).toEqual({
+        text: 'Jouable en ligne : BGA, Steam',
+        tone: 'online',
+        title: 'Jouable en ligne : BGA, Steam',
+      });
+      expect(BgmGameCard.buildPlayabilityHint({ digital_platforms: [] })).toEqual({
+        text: 'Jeu physique uniquement',
+        tone: 'tabletop',
+        title: 'Jeu physique uniquement',
+      });
+    } finally {
+      delete global.chrome;
+    }
+  });
 });
 
 describe('game-overlay declarative product_overlay profile resolution', () => {
@@ -637,7 +682,8 @@ describe('Manifest sync & zero rating duplication invariants', () => {
     expect(catalogBadgesCs.js).toContain('src/lib/profile-engine.js');
     expect(MANIFEST.host_permissions).toContain('*://*.privalia.com/*');
     expect(
-      MANIFEST.content_scripts.find((cs) => cs.js?.includes('src/content/content-script.js')).matches
+      MANIFEST.content_scripts.find((cs) => cs.js?.includes('src/content/content-script.js'))
+        .matches
     ).toContain('*://*.amazon.in/*');
   });
 

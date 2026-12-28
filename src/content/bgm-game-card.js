@@ -40,6 +40,69 @@
     { type: 'played', key: 'cardPlayed', fallback: '● Played' },
   ];
 
+  const PLATFORM_SHORT_LABELS = {
+    'board-game-arena': 'BGA',
+    bga: 'BGA',
+    yucata: 'Yucata',
+    steam: 'Steam',
+    tabletopia: 'Tabletopia',
+    boiteajeux: 'Boîte à Jeux',
+    'google-play': 'Google Play',
+    'apple-app-store': 'App Store',
+    spielbyweb: 'SpielByWeb',
+    'vassal-1': 'Vassal',
+    'tabletop-simulator-mod-tts-1': 'TTS',
+    'rally-the-troops': 'Rally the Troops',
+    brettspielwelt: 'BrettspielWelt',
+  };
+
+  const PLAYABILITY_ICONS = {
+    online:
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+    tabletop:
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
+  };
+
+  function formatPlatformLabel(entry) {
+    if (!entry) return '';
+    if (typeof entry === 'object') {
+      const slug = String(entry.slug || '')
+        .trim()
+        .toLowerCase();
+      if (slug && PLATFORM_SHORT_LABELS[slug]) return PLATFORM_SHORT_LABELS[slug];
+      return String(entry.name || entry.slug || '').trim();
+    }
+    const raw = String(entry).trim();
+    if (!raw) return '';
+    const lower = raw.toLowerCase();
+    if (PLATFORM_SHORT_LABELS[lower]) return PLATFORM_SHORT_LABELS[lower];
+    if (raw === lower && raw.includes('-')) {
+      return raw
+        .split('-')
+        .filter(Boolean)
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+        .join(' ');
+    }
+    return raw;
+  }
+
+  function buildPlayabilityHint(game) {
+    const raw = Array.isArray(game?.digital_platforms) ? game.digital_platforms : [];
+    const labels = [...new Set(raw.map(formatPlatformLabel).filter(Boolean))];
+    if (labels.length > 0) {
+      const visible = labels.slice(0, 2);
+      const extra = labels.length - visible.length;
+      const summary = extra > 0 ? `${visible.join(', ')} +${extra}` : visible.join(', ');
+      const full = labels.join(', ');
+      const text = tr('overlayHintPlayableOn', [summary], `Playable online: ${summary}`);
+      const title =
+        extra > 0 ? tr('overlayHintPlayableOn', [full], `Playable online: ${full}`) : text;
+      return { text, tone: 'online', title };
+    }
+    const text = tr('overlayHintTabletopOnly', [], 'Tabletop only');
+    return { text, tone: 'tabletop', title: text };
+  }
+
   const VARIANTS = {
     overlay: {
       ratingInsideMeta: true,
@@ -566,6 +629,8 @@
     hasCover,
     gameUrl,
     contextHint,
+    contextTone = '',
+    contextTitle = '',
     reportContext = null,
   }) {
     const rating = getRatingHelpers();
@@ -604,7 +669,17 @@
     const plCls = inPlaylist
       ? 'bgm-collection-pill bgm-strip-pl bgm-active'
       : 'bgm-collection-pill bgm-strip-pl';
-    const hintHtml = contextHint ? `<div class="bgm-u-hint">${escapeHtml(contextHint)}</div>` : '';
+    const toneCls =
+      contextTone === 'online'
+        ? ' bgm-u-hint--online'
+        : contextTone === 'tabletop'
+          ? ' bgm-u-hint--tabletop'
+          : '';
+    const iconHtml = PLAYABILITY_ICONS[contextTone] || '';
+    const titleAttr = contextTitle ? ` title="${escapeAttr(contextTitle)}"` : '';
+    const hintHtml = contextHint
+      ? `<div class="bgm-u-hint${toneCls}"${titleAttr}>${iconHtml}<span>${escapeHtml(contextHint)}</span></div>`
+      : '';
 
     return `
       <div class="bgm-u-card bgm-strip-card">
@@ -648,6 +723,8 @@
       showReviewLink = false,
       hideWishlist = false,
       contextHint = '',
+      contextTone = '',
+      contextTitle = '',
       reportContext = null,
       sendMessage,
     } = {}
@@ -668,6 +745,8 @@
         hasCover: Boolean(hasCover),
         gameUrl,
         contextHint: typeof contextHint === 'string' ? contextHint : '',
+        contextTone: typeof contextTone === 'string' ? contextTone : '',
+        contextTitle: typeof contextTitle === 'string' ? contextTitle : '',
         reportContext: normalizedReport,
       });
       bindOpenTabLinks(container, send);
@@ -720,6 +799,8 @@
   const BgmGameCard = {
     mount,
     bindOpenTabLinks,
+    buildPlayabilityHint,
+    formatPlatformLabel,
   };
 
   global.BgmGameCard = BgmGameCard;

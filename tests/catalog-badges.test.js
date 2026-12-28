@@ -121,7 +121,13 @@ describe('catalog-badges display mode discoverability', () => {
   test('renderGame forwards reportContext so retail catalog tooltips expose Wrong game? micro-report', () => {
     const tooltip = createTooltip({ showDisplayModeControl: true });
     renderGame(tooltip, {
-      game: { id: 42, name: 'Wingspan', slug: 'wingspan', display_rating: 4.1 },
+      game: {
+        id: 42,
+        name: 'Wingspan',
+        slug: 'wingspan',
+        display_rating: 4.1,
+        digital_platforms: ['board-game-arena', 'steam', 'tabletopia'],
+      },
       collectionTypes: [],
       userRating: null,
       hasCover: false,
@@ -133,6 +139,29 @@ describe('catalog-badges display mode discoverability', () => {
       },
     });
     expect(tooltip.shadowRoot.querySelector('.bgm-u-report-btn')).not.toBeNull();
+    const onlineHint = tooltip.shadowRoot.querySelector('.bgm-u-hint--online');
+    expect(onlineHint).not.toBeNull();
+    expect(onlineHint.textContent).toBe('Playable online: BGA, Steam +1');
+    expect(onlineHint.getAttribute('title')).toBe('Playable online: BGA, Steam, Tabletopia');
+  });
+
+  test('renderGame displays Tabletop only hint when game has no digital platforms', () => {
+    const tooltip = createTooltip({ showDisplayModeControl: true });
+    renderGame(tooltip, {
+      game: {
+        id: 99,
+        name: 'Brass: Birmingham',
+        slug: 'brass-birmingham',
+        display_rating: 4.4,
+        digital_platforms: [],
+      },
+      collectionTypes: [],
+      userRating: null,
+      hasCover: false,
+    });
+    const tabletopHint = tooltip.shadowRoot.querySelector('.bgm-u-hint--tabletop');
+    expect(tabletopHint).not.toBeNull();
+    expect(tabletopHint.textContent).toBe('Tabletop only');
   });
 
   test('catalog tooltip opens on badge focus/click, moves focus inside on click/ArrowDown, and closes on Escape restoring focus', async () => {

@@ -1771,7 +1771,16 @@
     "message": "Trouver des joueurs BGM sur ce jeu"
   },
   "overlayHintPlayableOn": {
-    "message": "Jouable en ligne"
+    "message": "Jouable en ligne : $PLATFORMS$",
+    "placeholders": {
+      "platforms": {
+        "content": "$1",
+        "example": "BGA, Steam"
+      }
+    }
+  },
+  "overlayHintTabletopOnly": {
+    "message": "Jeu physique uniquement"
   },
   "cardViewOnBgm": {
     "message": "Voir sur BGM ↗"

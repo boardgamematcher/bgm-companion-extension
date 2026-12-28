@@ -1771,7 +1771,16 @@
     "message": "BGM-Spieler für dieses Spiel finden"
   },
   "overlayHintPlayableOn": {
-    "message": "Online spielbar"
+    "message": "Online spielbar: $PLATFORMS$",
+    "placeholders": {
+      "platforms": {
+        "content": "$1",
+        "example": "BGA, Steam"
+      }
+    }
+  },
+  "overlayHintTabletopOnly": {
+    "message": "Nur als Brettspiel"
   },
   "cardViewOnBgm": {
     "message": "Auf BGM ansehen ↗"
