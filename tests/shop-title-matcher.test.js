@@ -159,4 +159,82 @@ describe('ShopTitleMatcher', () => {
     expect(Object.keys(cache)).toContain('bgmResolve:title:base:any:カタン');
     expect(Object.keys(cache)).toContain('bgmResolve:title:base:any:ウインクスハン');
   });
+
+  test('does not short-circuit accessory-filtered titles when gtins or externalId is present, and forwards title_variants, is_bundle, is_boardgame_category and ISBN-10', async () => {
+    const calls = [];
+    const matcher = createShopTitleMatcher({
+      bgmClient: {
+        async resolveShopItems(items) {
+          calls.push(items);
+          return {
+            items: items.map((it) => {
+              if (it.external_id === 'B07FCLL8JB') {
+                return {
+                  matched: true,
+                  id: 'bg-azul',
+                  slug: 'azul',
+                  name: 'Azul',
+                  resolved_by: 'store_link',
+                  confidence: 0.95,
+                };
+              }
+              if (it.is_bundle) {
+                return { matched: false, resolved_by: 'ignored' };
+              }
+              return { matched: false, resolved_by: 'miss' };
+            }),
+          };
+        },
+      },
+    });
+
+    const results = await matcher.matchBatch(
+      [
+        {
+          title: 'Azul - Protège-cartes',
+          externalId: 'B07FCLL8JB',
+          isbn: '0306406152',
+          isBoardgameCategory: true,
+        },
+        {
+          title: 'Catan + Extension 5-6 joueurs',
+          externalId: 'B09BUNDLE1',
+          isBundle: true,
+          isBoardgameCategory: true,
+        },
+        {
+          title: 'Wingspan (French Edition)',
+          titleVariants: ['Wingspan', 'Wingspan FR'],
+          isBoardgameCategory: true,
+        },
+      ],
+      { shopDomain: 'www.amazon.fr', pageType: 'catalog', catalog: true }
+    );
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toHaveLength(3);
+    // Accessory-filtered title with strong ID sends empty name + external_id + ISBN-10 converted to GTIN-14
+    expect(calls[0][0]).toMatchObject({
+      name: '',
+      external_id: 'B07FCLL8JB',
+      gtins: ['09780306406157'],
+      is_boardgame_category: true,
+    });
+    expect(calls[0][0].title_variants).toBeUndefined();
+    expect(calls[0][1]).toMatchObject({
+      name: '',
+      external_id: 'B09BUNDLE1',
+      is_bundle: true,
+      is_boardgame_category: true,
+    });
+    expect(calls[0][2]).toMatchObject({
+      name: 'Wingspan',
+      title_variants: ['Wingspan', 'Wingspan FR'],
+      is_boardgame_category: true,
+    });
+
+    expect(results[0].game.slug).toBe('azul');
+    expect(results[1]).toEqual({ error: 'not_found', ignored: true });
+    expect(results[2]).toEqual({ error: 'not_found' });
+  });
 });

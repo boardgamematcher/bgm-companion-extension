@@ -564,6 +564,71 @@ describe('BgmClient', () => {
       expect(calls[1].opts.headers['X-CSRFToken']).toBeUndefined();
     });
 
+    test('resolveShopItems forwards title_variants, is_bundle, is_boardgame_category and isbn; submitCompanionMiss sends 0-PII POST', async () => {
+      const calls = [];
+      const client = createBgmClient({
+        defaultBaseUrl: 'https://boardgamematcher.com',
+        fetchImpl: async (url, opts) => {
+          calls.push({ url, opts });
+          if (url.endsWith('/api/companion/misses')) {
+            return {
+              ok: true,
+              status: 201,
+              json: async () => ({ status: 'recorded', created: true }),
+            };
+          }
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ items: [{ matched: false, resolved_by: 'ignored' }] }),
+          };
+        },
+      });
+
+      await client.resolveShopItems(
+        [
+          {
+            name: 'Catan + Seafarers Bundle',
+            title_variants: ['Catan + Seafarers', 'Catan + Seafarers', 'Catan Bundle'],
+            isbn: '9782378961237',
+            is_bundle: true,
+            is_boardgame_category: true,
+          },
+        ],
+        { shopDomain: 'amazon.fr', pageType: 'product' }
+      );
+
+      const resolveBody = JSON.parse(calls[0].opts.body);
+      expect(resolveBody.items[0]).toMatchObject({
+        name: 'Catan + Seafarers Bundle',
+        title_variants: ['Catan + Seafarers', 'Catan Bundle'],
+        gtins: ['9782378961237'],
+        is_bundle: true,
+        is_boardgame_category: true,
+      });
+
+      const missRes = await client.submitCompanionMiss({
+        shop_domain: 'amazon.fr',
+        external_id: 'B07FCLL8JB',
+        cleaned_title: 'Unmatched Game',
+        is_expansion: false,
+        is_boardgame_category: true,
+        url: 'https://www.amazon.fr/dp/B07FCLL8JB?secret=1',
+      });
+      expect(missRes).toEqual({ ok: true, status: 201, data: { status: 'recorded', created: true } });
+      expect(calls[1].url).toBe('https://boardgamematcher.com/api/companion/misses');
+      expect(calls[1].opts.credentials).toBe('omit');
+      expect(calls[1].opts.headers['X-CSRFToken']).toBeUndefined();
+      const missBody = JSON.parse(calls[1].opts.body);
+      expect(missBody).toEqual({
+        shop_domain: 'amazon.fr',
+        external_id: 'B07FCLL8JB',
+        cleaned_title: 'Unmatched Game',
+        is_expansion: false,
+        is_boardgame_category: true,
+      });
+    });
+
     test('sets Content-Type: application/json on bodyless POST and DELETE writes (Cloudflare WAF BGM-1734)', async () => {
       const calls = [];
       const client = createBgmClient({

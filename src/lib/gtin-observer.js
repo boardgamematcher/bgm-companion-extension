@@ -6,6 +6,7 @@ const STORE_LINK_OBSERVED_CACHE_KEY = 'storeLinkObservedCache';
 const GTIN_ENRICHMENT_SETTING_KEY = 'gtinEnrichmentEnabled';
 const GTIN_OBSERVED_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const GTIN_OBSERVED_MAX_ENTRIES = 500;
+const MIN_TITLE_EXACT_CONFIDENCE = 0.94;
 const NON_RETAIL_DOMAINS = [
   'boardgamearena.com',
   'boardgamegeek.com',
@@ -282,6 +283,14 @@ function createGtinObserver({ bgmClient, storageLocal, now = Date.now } = {}) {
       };
     }
 
+    const validSku = typeof opts.sku === 'string' && opts.sku.trim() ? opts.sku.trim() : null;
+    if (opts.resolvedBy === 'sku' && validSku) {
+      return {
+        shopDomain,
+        payload: { ...base, sku: validSku, confidence_signal: 'verified_sku' },
+      };
+    }
+
     const designerEvidence = buildStrictDesignerEvidence(opts, game);
     if (designerEvidence) {
       return {
@@ -313,6 +322,32 @@ function createGtinObserver({ bgmClient, storageLocal, now = Date.now } = {}) {
             publisher: opts.publisher.trim(),
             min_players: opts.playerRange.min,
             max_players: opts.playerRange.max,
+          },
+        },
+      };
+    }
+
+    const confidence = typeof opts.confidence === 'number' ? opts.confidence : 0;
+    if (
+      opts.resolvedBy === 'title_exact' &&
+      validTitle &&
+      confidence >= MIN_TITLE_EXACT_CONFIDENCE &&
+      confidence <= 1.0 &&
+      opts.isBoardgameCategory === true &&
+      Boolean(opts.isBundle) === false
+    ) {
+      return {
+        shopDomain,
+        payload: {
+          ...base,
+          confidence_signal: 'title_exact_boardgame_category',
+          evidence: {
+            title: opts.title.trim(),
+            page_type: 'product',
+            resolved_by: 'title_exact',
+            confidence,
+            is_boardgame_category: true,
+            is_bundle: false,
           },
         },
       };

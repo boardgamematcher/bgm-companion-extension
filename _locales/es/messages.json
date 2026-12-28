@@ -2665,5 +2665,20 @@
   },
   "popupTournamentCardSub": {
     "message": "Publica los torneos de esta página en el Hub de Torneos BGM."
+  },
+  "overlayMissingHint": {
+    "message": "Aún no está en BoardGameMatcher"
+  },
+  "overlayMissingBtn": {
+    "message": "¿Falta el juego?"
+  },
+  "overlayMissingTooltip": {
+    "message": "Sugerir este ASIN de juego de mesa de forma anónima a BGM (sin URL ni cuenta)."
+  },
+  "overlayMissingSending": {
+    "message": "Enviando…"
+  },
+  "overlayMissingSent": {
+    "message": "¡Enviado, gracias!"
   }
 }

@@ -6,14 +6,21 @@
 const normalizeLib =
   typeof normalizeName === 'function' &&
   typeof catalogSearchTitle === 'function' &&
-  typeof buildCatalogTitleCandidates === 'function'
-    ? { normalizeName, catalogSearchTitle, buildCatalogTitleCandidates }
+  typeof buildCatalogTitleCandidates === 'function' &&
+  typeof normalizeTitleVariants === 'function'
+    ? { normalizeName, catalogSearchTitle, buildCatalogTitleCandidates, normalizeTitleVariants }
     : typeof module !== 'undefined'
       ? module.require('./normalize.js')
       : null;
 
 const shopNormalizeName = normalizeLib.normalizeName;
 const shopCatalogSearchTitle = normalizeLib.catalogSearchTitle;
+const engineLib =
+  typeof ProfileEngine !== 'undefined'
+    ? ProfileEngine
+    : typeof module !== 'undefined'
+      ? module.require('./profile-engine.js')
+      : null;
 
 function normalizeExactTitle(name) {
   return String(name || '')
@@ -153,17 +160,36 @@ function normalizeResolveDomain(raw) {
 
 function collectValidGtins(input) {
   const norm =
-    typeof ProfileEngine !== 'undefined' && typeof ProfileEngine.normalizeGtin14 === 'function'
-      ? ProfileEngine.normalizeGtin14
+    typeof engineLib?.normalizeGtin14 === 'function'
+      ? engineLib.normalizeGtin14
       : (v) => (typeof v === 'string' && /^\d{14}$/.test(v.trim()) ? v.trim() : null);
 
   const seen = new Set();
   const list = Array.isArray(input?.gtins) ? input.gtins : [];
-  for (const g of [...list, input?.gtin14, input?.gtin, input?.ean]) {
+  for (const g of [...list, input?.gtin14, input?.gtin, input?.ean, input?.isbn]) {
     const normalized = norm(g);
     if (normalized) seen.add(normalized);
   }
   return [...seen];
+}
+
+function collectTitleVariants(input, cleanedTitle, shopDomain, publisher) {
+  if (!cleanedTitle) return [];
+  const rawVariants = input?.titleVariants ?? input?.title_variants;
+  let sourceList = [];
+  if (Array.isArray(rawVariants) && rawVariants.length > 0) {
+    sourceList = rawVariants;
+  } else if (typeof normalizeLib?.buildCatalogTitleCandidates === 'function') {
+    sourceList = normalizeLib.buildCatalogTitleCandidates(cleanedTitle, {
+      ...(shopDomain ? { hostname: shopDomain } : {}),
+      ...(publisher ? { publisher } : {}),
+    });
+  }
+  const out = normalizeLib.normalizeTitleVariants(sourceList, 10);
+  if (!Array.isArray(rawVariants) && out.length === 1 && out[0] === cleanedTitle) {
+    return [];
+  }
+  return out;
 }
 
 function sanitizePlayerRange(rawRange) {
@@ -260,6 +286,14 @@ function prepareCandidate(rawInput, defaultOpts = {}) {
     input.shopDomain ?? input.hostname ?? defaultOpts.shopDomain ?? defaultOpts.hostname
   );
   const pageType = input.pageType ?? defaultOpts.pageType ?? (catalog ? 'catalog' : 'product');
+  const isBundle = Boolean(
+    input.isBundle ??
+    input.is_bundle ??
+    (shopDomain && rawTitle && engineLib?.detectIsBundle?.(rawTitle, shopDomain))
+  );
+  const rawBgCat = input.isBoardgameCategory ?? input.is_boardgame_category;
+  const isBoardgameCategory = typeof rawBgCat === 'boolean' ? rawBgCat : null;
+  const hasStrongId = Boolean(bggId || gtins.length > 0 || externalId);
 
   if (!rawTitle && !bggId && gtins.length === 0 && !externalId && !sku) {
     return { error: 'invalid_title' };
@@ -269,10 +303,19 @@ function prepareCandidate(rawInput, defaultOpts = {}) {
   if (rawTitle && !bggId && (catalog || shopDomain)) {
     const filtered = shopCatalogSearchTitle(rawTitle, shopDomain || '');
     if (!filtered) {
-      return { error: 'not_found' };
+      if (!hasStrongId) {
+        return { error: 'not_found' };
+      }
+      cleanedTitle = '';
+    } else {
+      cleanedTitle = filtered;
     }
-    cleanedTitle = filtered;
   }
+
+  const titleVariants =
+    !isBundle && isBoardgameCategory !== false
+      ? collectTitleVariants(input, cleanedTitle, shopDomain, publisher)
+      : [];
 
   const cacheKey = buildCanonicalCacheKey({
     bggId,
@@ -290,6 +333,9 @@ function prepareCandidate(rawInput, defaultOpts = {}) {
   const apiItem = {
     name: cleanedTitle,
     is_expansion: isExpansion,
+    ...(titleVariants.length > 0 ? { title_variants: titleVariants } : {}),
+    ...(isBundle ? { is_bundle: true } : {}),
+    ...(isBoardgameCategory !== null ? { is_boardgame_category: isBoardgameCategory } : {}),
     ...(bggId ? { bgg_id: bggId } : {}),
     ...(gtins.length > 0 ? { gtins } : {}),
     ...(externalId ? { external_id: externalId } : {}),
@@ -398,9 +444,15 @@ function createShopTitleMatcher({ bgmClient, readCache, writeCache } = {}) {
 
       for (let m = 0; m < missEntries.length; m += 1) {
         const [cacheKey, indices] = missEntries[m];
-        const hydrated = hydrateResolvedGame(resolvedList[m]);
+        const rawResolved = resolvedList[m];
+        const hydrated = hydrateResolvedGame(rawResolved);
         if (!hydrated) {
-          for (const idx of indices) results[idx] = { error: 'not_found' };
+          const isIgnored = rawResolved?.resolved_by === 'ignored';
+          for (const idx of indices) {
+            results[idx] = isIgnored
+              ? { error: 'not_found', ignored: true }
+              : { error: 'not_found' };
+          }
           continue;
         }
         if (typeof writeCache === 'function') {
@@ -409,7 +461,8 @@ function createShopTitleMatcher({ bgmClient, readCache, writeCache } = {}) {
             hydrated.game,
             hydrated.related,
             hydrated.resolvedBy,
-            hydrated.gtinKnown
+            hydrated.gtinKnown,
+            hydrated.confidence
           );
         }
         for (const idx of indices) results[idx] = hydrated;
@@ -433,6 +486,7 @@ function createShopTitleMatcher({ bgmClient, readCache, writeCache } = {}) {
         opts?.gtin ||
         opts?.gtin14 ||
         opts?.ean ||
+        opts?.isbn ||
         opts?.gtins?.length ||
         opts?.externalId ||
         opts?.external_id ||

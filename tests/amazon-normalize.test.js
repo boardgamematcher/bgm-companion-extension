@@ -1,5 +1,9 @@
 const { test, expect } = require('@jest/globals');
-const { buildCatalogTitleCandidates, catalogSearchTitle } = require('../src/lib/normalize.js');
+const {
+  buildCatalogTitleCandidates,
+  catalogSearchTitle,
+  isAmazonDomain,
+} = require('../src/lib/normalize.js');
 
 test.each([
   ['fr', 'Mouton Mouton - Jeu de Société d’Ambiance Drôle et Rapide - Dès 12 Ans', 'Mouton Mouton'],
@@ -43,10 +47,19 @@ test('Amazon cleanup leaves other hosts untouched', () => {
   expect(catalogSearchTitle(title, 'amazon.de.example.com')).toBe(title);
 });
 
-test.each(['co.uk', 'ca', 'es', 'it'])(
+test.each(['co.uk', 'ca', 'es', 'it', 'com.be', 'in', 'sg'])(
   'Amazon.%s also receives imprint and blurb cleanup',
   (tld) => {
     const title = 'Stonemaier Games: Wingspan by Elizabeth Hargrave';
     expect(catalogSearchTitle(title, `www.amazon.${tld}`)).toBe('Wingspan');
   }
 );
+
+test('isAmazonDomain covers all 19 Amazon TLDs including com.be, in, sg and rejects lookalikes', () => {
+  expect(isAmazonDomain('www.amazon.com.be')).toBe(true);
+  expect(isAmazonDomain('amazon.in')).toBe(true);
+  expect(isAmazonDomain('amazon.sg')).toBe(true);
+  expect(isAmazonDomain('amazon.co.uk')).toBe(true);
+  expect(isAmazonDomain('amazon.de.example.com')).toBe(false);
+  expect(isAmazonDomain('')).toBe(false);
+});
