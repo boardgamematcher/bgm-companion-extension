@@ -34,7 +34,7 @@ test('popup and options render Archivo font and canonical dark/light tokens', as
     amber: getComputedStyle(document.body).getPropertyValue('--bgm-amber').trim(),
   }));
   expect(popupLight.bgBase).toBe('rgb(234, 231, 225)');
-  expect(popupLight.amber).toBe('#a86200');
+  expect(popupLight.amber).toBe('#8c5200');
   await popup.close();
 
   const options = await context.newPage();
@@ -121,7 +121,7 @@ test('shop overlay resists hostile CSS, loads cover in Shadow DOM, defaults to d
 
   await expect(page.locator('#bgm-overlay .bgm-strip-comm')).toHaveCSS(
     'color',
-    'rgb(168, 98, 0)'
+    'rgb(140, 82, 0)'
   );
   const lightCheck = await page.evaluate(() => {
     const root = document

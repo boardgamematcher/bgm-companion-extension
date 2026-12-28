@@ -534,7 +534,7 @@ body:not(.dev-mode) .dev-only {
   padding: 6px 10px;
   background: var(--bgm-bg-elevated);
   color: var(--bgm-text-primary);
-  border: 1px solid var(--bgm-border);
+  border: 1px solid var(--bgm-border-hover);
   border-radius: 6px;
   cursor: pointer;
   min-width: 180px;
@@ -592,4 +592,17 @@ body:not(.dev-mode) .dev-only {
   flex-shrink: 0;
   cursor: pointer;
   accent-color: var(--bgm-amber);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

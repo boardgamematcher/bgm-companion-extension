@@ -66,4 +66,19 @@ describe('Options shop theme setting (BGM-1560)', () => {
     }
     expect(select.value).toBe('dark');
   });
+
+  test('scrollIntoView uses auto behavior when prefers-reduced-motion: reduce matches (BGM-1738)', async () => {
+    globalThis.chrome.storage.session.get = async () => ({ optionsScrollTo: 'shop-theme-mode' });
+    const scrollCalls = [];
+    const target = document.getElementById('shop-theme-mode');
+    target.scrollIntoView = (opts) => scrollCalls.push(opts);
+    window.matchMedia = (q) => ({ matches: q.includes('prefers-reduced-motion') });
+
+    require('../src/options/options.js');
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    await new Promise((r) => setTimeout(r, 80));
+
+    expect(scrollCalls.length).toBeGreaterThan(0);
+    expect(scrollCalls.every((c) => c.behavior === 'auto' && c.block === 'start')).toBe(true);
+  });
 });

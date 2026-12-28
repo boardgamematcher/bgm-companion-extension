@@ -6,3 +6,9 @@
     border-color var(--bgm-duration-fast) var(--bgm-ease),
     color var(--bgm-duration-fast) var(--bgm-ease);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .bgm-wishlist-badge {
+    transition-duration: 0.01ms;
+  }
+}
