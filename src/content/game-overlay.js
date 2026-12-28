@@ -303,6 +303,12 @@ function buildContextHint(adapterId, game) {
       return overlayMsg('overlayHintPlayableOn', `Playable online: ${names}`);
     }
   }
+  if (adapterId && adapterId !== 'bga' && adapterId !== 'yucata' && adapterId !== 'bgg') {
+    return overlayMsg(
+      'overlayHintRetail',
+      'Rate or bookmark to sync your BGM stats and player matches.'
+    );
+  }
   return '';
 }
 
@@ -520,6 +526,9 @@ async function bgmGameOverlay() {
   );
   if (isInline) {
     overlay.classList.add('bgm-overlay-inline');
+    if (!activeAdapter) {
+      overlay.classList.add('bgm-overlay-retail');
+    }
   }
   anchor.insertAdjacentElement(position, overlay);
 

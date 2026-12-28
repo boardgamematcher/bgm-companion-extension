@@ -2838,5 +2838,8 @@
   },
   "popupSortAriaLabel": {
     "message": "Sort order"
+  },
+  "overlayHintRetail": {
+    "message": "Rate or bookmark to sync your BGM stats and player matches."
   }
 }

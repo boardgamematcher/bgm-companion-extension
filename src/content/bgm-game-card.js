@@ -597,6 +597,7 @@
           ${coverHtml}
           <div class="bgm-u-info">
             <div class="bgm-u-top">
+              <span class="bgm-u-badge" aria-hidden="true">BGM</span>
               <div class="bgm-u-title" title="${escapeAttr(game.name)}">${escapeHtml(game.name)}</div>
               ${commHtml}
             </div>

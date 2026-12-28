@@ -2568,5 +2568,8 @@
   },
   "popupSortAriaLabel": {
     "message": "Sortierreihenfolge"
+  },
+  "overlayHintRetail": {
+    "message": "Bewerte oder merke dieses Spiel, um deine BGM-Statistiken und Matches zu synchronisieren."
   }
 }

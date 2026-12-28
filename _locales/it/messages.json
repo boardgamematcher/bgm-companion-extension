@@ -2568,5 +2568,8 @@
   },
   "popupSortAriaLabel": {
     "message": "Ordine"
+  },
+  "overlayHintRetail": {
+    "message": "Valuta o salva questo gioco per sincronizzare statistiche e affinità su BGM."
   }
 }
