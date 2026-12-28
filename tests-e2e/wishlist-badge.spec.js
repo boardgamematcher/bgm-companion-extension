@@ -47,18 +47,18 @@ test('renders badges next to wishlisted titles on Amazon search', async ({
 
   // Each badge sits right after a matched <span> inside an h2
   const catanBadge = page.locator(
-    'div[data-asin="A1"] h2 + .bgm-wishlist-badge, div[data-asin="A1"] .bgm-wishlist-badge'
+    'div[data-asin="B0000000A1"] h2 + .bgm-wishlist-badge, div[data-asin="B0000000A1"] .bgm-wishlist-badge'
   );
   await expect(catanBadge).toBeVisible();
   await expect(catanBadge.first()).toHaveAttribute('href', /catan/);
 
-  const wingspanBadge = page.locator('div[data-asin="A3"] .bgm-wishlist-badge');
+  const wingspanBadge = page.locator('div[data-asin="B0000000A3"] .bgm-wishlist-badge');
   await expect(wingspanBadge).toBeVisible();
   await expect(wingspanBadge).toHaveAttribute('href', /wingspan/);
 
   // Unmatched titles get no badge
-  await expect(page.locator('div[data-asin="A2"] .bgm-wishlist-badge')).toHaveCount(0);
-  await expect(page.locator('div[data-asin="A4"] .bgm-wishlist-badge')).toHaveCount(0);
+  await expect(page.locator('div[data-asin="B0000000A2"] .bgm-wishlist-badge')).toHaveCount(0);
+  await expect(page.locator('div[data-asin="B0000000A4"] .bgm-wishlist-badge')).toHaveCount(0);
 });
 
 test('renders badges on Philibert category page', async ({ context, extensionId }) => {

@@ -2936,5 +2936,25 @@
   },
   "popupTournamentCardSub": {
     "message": "Publish tournaments on this page to the BGM Tournaments Hub."
+  },
+  "overlayMissingHint": {
+    "message": "Not on BoardGameMatcher yet",
+    "description": "Discreet label shown on confirmed board game shop pages with no BGM match."
+  },
+  "overlayMissingBtn": {
+    "message": "Missing game?",
+    "description": "Discreet 1-click button to anonymously suggest a missing board game ASIN."
+  },
+  "overlayMissingTooltip": {
+    "message": "Suggest this board game ASIN anonymously (no URL or account sent) to add it to BGM.",
+    "description": "Tooltip explaining the anonymous Missing game? suggestion action."
+  },
+  "overlayMissingSending": {
+    "message": "Sending…",
+    "description": "Transient state while submitting an anonymous missing-game signal."
+  },
+  "overlayMissingSent": {
+    "message": "Suggested, thanks!",
+    "description": "Confirmation text shown after suggesting a missing board game."
   }
 }

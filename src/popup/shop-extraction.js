@@ -9,12 +9,30 @@
     return null;
   }
 
+  function resolveNormalizeLib() {
+    if (
+      typeof normalizeName === 'function' &&
+      typeof catalogSearchTitle === 'function' &&
+      typeof buildCatalogTitleCandidates === 'function' &&
+      typeof isAmazonDomain === 'function'
+    ) {
+      return {
+        normalizeName,
+        catalogSearchTitle,
+        buildCatalogTitleCandidates,
+        isAmazonDomain,
+      };
+    }
+    if (typeof module !== 'undefined' && typeof module.require === 'function') {
+      return module.require('../lib/normalize.js');
+    }
+    return null;
+  }
+
   function resolveNormalizeName(customFn) {
     if (typeof customFn === 'function') return customFn;
-    if (typeof normalizeName === 'function') return normalizeName;
-    if (typeof module !== 'undefined' && typeof module.require === 'function') {
-      return module.require('../lib/normalize.js').normalizeName;
-    }
+    const lib = resolveNormalizeLib();
+    if (lib?.normalizeName) return lib.normalizeName;
     return (name) => (typeof name === 'string' ? name.toLowerCase().trim() : '');
   }
 
@@ -216,15 +234,9 @@
       if ('domain' in ctx) reviewDomain = ctx.domain;
       else if (!reviewDomain) reviewDomain = snap.domain;
 
-      const amazon =
-        /^(?:www\.)?amazon\.(?:com|fr|de|co\.uk|es|it|nl|se|pl|ca|com\.au|co\.jp|be|at|com\.mx|com\.br)$/i.test(
-          reviewDomain
-        );
+      const normalize = resolveNormalizeLib();
+      const amazon = Boolean(normalize?.isAmazonDomain?.(reviewDomain));
       if (amazon) {
-        const normalize =
-          typeof catalogSearchTitle === 'function'
-            ? { catalogSearchTitle, buildCatalogTitleCandidates }
-            : module.require('../lib/normalize.js');
         const cleaned = new Map();
         for (const game of games) {
           const title = normalize.catalogSearchTitle(game.name, reviewDomain);

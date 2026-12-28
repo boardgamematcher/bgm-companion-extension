@@ -2665,5 +2665,20 @@
   },
   "popupTournamentCardSub": {
     "message": "Veröffentliche Turniere dieser Seite im BGM-Turnier-Hub."
+  },
+  "overlayMissingHint": {
+    "message": "Noch nicht auf BoardGameMatcher"
+  },
+  "overlayMissingBtn": {
+    "message": "Spiel fehlt?"
+  },
+  "overlayMissingTooltip": {
+    "message": "Diese Brettspiel-ASIN anonym an BGM melden (ohne URL oder Konto)."
+  },
+  "overlayMissingSending": {
+    "message": "Wird gesendet…"
+  },
+  "overlayMissingSent": {
+    "message": "Gemeldet, danke!"
   }
 }

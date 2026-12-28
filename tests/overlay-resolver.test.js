@@ -672,4 +672,109 @@ describe('Organic GTIN and store_product_links observations via OverlayResolver'
     expect(arkCached.game.digital_platforms).toEqual(['board-game-arena', 'steam']);
     expect(resolveCount).toBe(2);
   });
+
+  test('emits verified_sku and title_exact_boardgame_category observations and propagates ignored status', async () => {
+    const storeObservations = [];
+    const storageLocal = {
+      data: {},
+      async get(key) {
+        return key in this.data ? { [key]: this.data[key] } : {};
+      },
+      async set(entries) {
+        Object.assign(this.data, entries);
+      },
+    };
+    const bgmClient = {
+      async resolveShopItems(items) {
+        return {
+          items: items.map((it) => {
+            if (it.is_bundle) {
+              return { matched: false, resolved_by: 'ignored' };
+            }
+            if (it.sku === 'SKU-AZUL-1') {
+              return {
+                matched: true,
+                id: '11',
+                name: 'Azul',
+                slug: 'azul',
+                resolved_by: 'sku',
+                confidence: 0.9,
+                gtin_matched: false,
+              };
+            }
+            return {
+              matched: true,
+              id: '22',
+              name: 'Cascadia',
+              slug: 'cascadia',
+              resolved_by: 'title_exact',
+              confidence: 0.94,
+              gtin_matched: false,
+            };
+          }),
+        };
+      },
+      async request() {
+        return { ok: false, status: 404, json: async () => ({}) };
+      },
+      async submitStoreLinkObservation(payload) {
+        storeObservations.push(payload);
+        return { ok: true, status: 202 };
+      },
+    };
+
+    const resolver = createOverlayResolver({ bgmClient, storageLocal });
+
+    await resolver.resolveOverlay({
+      title: 'Azul',
+      externalId: 'B07FCLL8JB',
+      sku: 'SKU-AZUL-1',
+      pageType: 'product',
+      shopDomain: 'www.amazon.fr',
+      isBoardgameCategory: true,
+      isBundle: false,
+    });
+    await resolver.resolveOverlay({
+      title: 'Cascadia',
+      externalId: 'B08CASCAD1',
+      pageType: 'product',
+      shopDomain: 'www.amazon.de',
+      isBoardgameCategory: true,
+      isBundle: false,
+    });
+    const ignoredRes = await resolver.resolveOverlay({
+      title: 'Catan + Seafarers',
+      externalId: 'B08BUNDLE1',
+      pageType: 'product',
+      shopDomain: 'www.amazon.de',
+      isBundle: true,
+      isBoardgameCategory: true,
+    });
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(ignoredRes).toEqual({ error: 'not_found', ignored: true });
+    expect(storeObservations).toEqual([
+      {
+        shop_domain: 'amazon.fr',
+        external_id: 'B07FCLL8JB',
+        boardgame_id: '11',
+        sku: 'SKU-AZUL-1',
+        confidence_signal: 'verified_sku',
+      },
+      {
+        shop_domain: 'amazon.de',
+        external_id: 'B08CASCAD1',
+        boardgame_id: '22',
+        confidence_signal: 'title_exact_boardgame_category',
+        evidence: {
+          title: 'Cascadia',
+          page_type: 'product',
+          resolved_by: 'title_exact',
+          confidence: 0.94,
+          is_boardgame_category: true,
+          is_bundle: false,
+        },
+      },
+    ]);
+  });
 });

@@ -70,6 +70,7 @@ function createOverlayResolver({
           related: entry.related || [],
           resolvedBy: entry.resolvedBy || 'cache',
           gtinKnown: Boolean(entry.gtinKnown),
+          confidence: typeof entry.confidence === 'number' ? entry.confidence : 0,
         };
       }
     } catch {
@@ -78,7 +79,7 @@ function createOverlayResolver({
     return null;
   }
 
-  async function writeSessionCache(cacheKey, game, related, resolvedBy, gtinKnown) {
+  async function writeSessionCache(cacheKey, game, related, resolvedBy, gtinKnown, confidence = 0) {
     if (!storageSession || typeof storageSession.set !== 'function') return;
     try {
       await storageSession.set({
@@ -87,6 +88,7 @@ function createOverlayResolver({
           related,
           resolvedBy,
           gtinKnown: Boolean(gtinKnown),
+          confidence: typeof confidence === 'number' ? confidence : 0,
           timestamp: now(),
         },
       });
@@ -181,6 +183,7 @@ function createOverlayResolver({
   async function resolveOverlay(opts = {}) {
     const {
       title,
+      titleVariants,
       bggId,
       gtin,
       gtins,
@@ -190,6 +193,8 @@ function createOverlayResolver({
       designer,
       playerRange,
       isExpansion,
+      isBundle,
+      isBoardgameCategory,
       pageType,
       tabId,
       coverSelector,
@@ -201,6 +206,7 @@ function createOverlayResolver({
     const primaryGtin = gtin || (Array.isArray(gtins) ? gtins[0] : null);
 
     const found = await searchGameByTitle(title, {
+      titleVariants,
       bggId,
       gtin: primaryGtin,
       gtins,
@@ -210,11 +216,15 @@ function createOverlayResolver({
       designer,
       playerRange,
       isExpansion,
+      isBundle,
+      isBoardgameCategory,
       pageType: resolvedPageType,
       catalog,
       ...(shopDomain ? { hostname: shopDomain, shopDomain } : {}),
     });
-    if (found.error) return { error: found.error };
+    if (found.error) {
+      return { error: found.error, ...(found.ignored ? { ignored: true } : {}) };
+    }
     const game = found.game;
 
     if (observer && shopDomain) {
@@ -239,16 +249,20 @@ function createOverlayResolver({
             externalId,
             gtin: primaryGtin,
             gtins,
+            sku,
             shopDomain,
             pageType: resolvedPageType,
             bggId,
             game,
             resolvedBy: found.resolvedBy,
+            confidence: found.confidence,
             gtinKnown: found.gtinKnown,
             title,
             designer,
             publisher,
             playerRange,
+            isBoardgameCategory,
+            isBundle,
           })
           .catch(() => {});
       }

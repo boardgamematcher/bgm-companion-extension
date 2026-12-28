@@ -207,7 +207,9 @@ describe('shop-extraction workflow (src/popup/shop-extraction.js)', () => {
     expect(document.querySelectorAll('.review-game-row')).toHaveLength(0);
   });
 
-  test.each(['fr', 'de', 'com'])('Amazon.%s reviews even a single linked item', async (domain) => {
+  test.each(['fr', 'de', 'com', 'com.be', 'in', 'sg'])(
+    'Amazon.%s reviews even a single linked item',
+    async (domain) => {
     const h = createHarness({
       initialState: { domain: 'www.amazon.' + domain },
       fetchImpl: async (url) => {

@@ -524,4 +524,129 @@ describe('GtinObserver (BGM-1514)', () => {
     expect(attempts[1].gtin14).toBe('00826956610106');
     expect(attempts[1].bgg_id).toBeUndefined();
   });
+
+  test('maybeObserveStoreLink submits verified_sku and title_exact_boardgame_category with strict guardrails', async () => {
+    const submitted = [];
+    const observer = createGtinObserver({
+      bgmClient: {
+        async submitStoreLinkObservation(payload) {
+          submitted.push(payload);
+          return { ok: true, status: 202 };
+        },
+      },
+      storageLocal: makeStorage(),
+    });
+
+    // 1. verified_sku (1-observation immediate promotion on PDP)
+    const skuRes = await observer.maybeObserveStoreLink({
+      shopDomain: 'www.amazon.fr',
+      externalId: 'B07FCLL8JB',
+      pageType: 'product',
+      sku: 'NMG60010FR',
+      bggId: 999999,
+      game: { id: 'bg-azul', name: 'Azul' },
+      resolvedBy: 'sku',
+      confidence: 0.9,
+      title: 'Azul',
+    });
+    expect(skuRes).toEqual({ sent: true, status: 202, signal: 'verified_sku' });
+    expect(submitted[0]).toEqual({
+      shop_domain: 'amazon.fr',
+      external_id: 'B07FCLL8JB',
+      boardgame_id: 'bg-azul',
+      sku: 'NMG60010FR',
+      confidence_signal: 'verified_sku',
+    });
+
+    // 2. title_exact_boardgame_category without playerRange on confirmed Amazon board game PDP
+    const catRes = await observer.maybeObserveStoreLink({
+      shopDomain: 'amazon.de',
+      externalId: 'B08CAS1234',
+      pageType: 'product',
+      game: { id: 'bg-cascadia', name: 'Cascadia' },
+      resolvedBy: 'title_exact',
+      confidence: 0.94,
+      isBoardgameCategory: true,
+      isBundle: false,
+      title: 'Cascadia',
+    });
+    expect(catRes).toEqual({
+      sent: true,
+      status: 202,
+      signal: 'title_exact_boardgame_category',
+    });
+    expect(submitted[1]).toEqual({
+      shop_domain: 'amazon.de',
+      external_id: 'B08CAS1234',
+      boardgame_id: 'bg-cascadia',
+      confidence_signal: 'title_exact_boardgame_category',
+      evidence: {
+        title: 'Cascadia',
+        page_type: 'product',
+        resolved_by: 'title_exact',
+        confidence: 0.94,
+        is_boardgame_category: true,
+        is_bundle: false,
+      },
+    });
+
+    // 3. Rejects title_exact_boardgame_category when confidence < 0.94, category not true, bundle, or title_variant
+    expect(
+      await observer.maybeObserveStoreLink({
+        shopDomain: 'amazon.de',
+        externalId: 'B08LOWCONF',
+        pageType: 'product',
+        game: { id: 'bg-1' },
+        resolvedBy: 'title_exact',
+        confidence: 0.91,
+        isBoardgameCategory: true,
+        isBundle: false,
+        title: 'Heat',
+      })
+    ).toEqual({ sent: false, reason: 'low_confidence' });
+
+    expect(
+      await observer.maybeObserveStoreLink({
+        shopDomain: 'amazon.de',
+        externalId: 'B08NONBG01',
+        pageType: 'product',
+        game: { id: 'bg-1' },
+        resolvedBy: 'title_exact',
+        confidence: 0.95,
+        isBoardgameCategory: false,
+        isBundle: false,
+        title: 'Heat',
+      })
+    ).toEqual({ sent: false, reason: 'low_confidence' });
+
+    expect(
+      await observer.maybeObserveStoreLink({
+        shopDomain: 'amazon.de',
+        externalId: 'B08BUNDLE1',
+        pageType: 'product',
+        game: { id: 'bg-1' },
+        resolvedBy: 'title_exact',
+        confidence: 0.95,
+        isBoardgameCategory: true,
+        isBundle: true,
+        title: 'Catan + Extension',
+      })
+    ).toEqual({ sent: false, reason: 'low_confidence' });
+
+    expect(
+      await observer.maybeObserveStoreLink({
+        shopDomain: 'amazon.de',
+        externalId: 'B08VARIANT',
+        pageType: 'product',
+        game: { id: 'bg-1' },
+        resolvedBy: 'title_variant',
+        confidence: 0.95,
+        isBoardgameCategory: true,
+        isBundle: false,
+        title: 'Heat',
+      })
+    ).toEqual({ sent: false, reason: 'low_confidence' });
+
+    expect(submitted).toHaveLength(2);
+  });
 });

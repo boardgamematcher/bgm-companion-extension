@@ -315,6 +315,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     overlayResolver
       .resolveOverlay({
         title: message.title,
+        titleVariants: message.titleVariants,
         bggId: message.bggId,
         gtin: message.gtin,
         gtins: message.gtins,
@@ -324,6 +325,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         designer: message.designer,
         playerRange: message.playerRange,
         isExpansion: message.isExpansion,
+        isBundle: message.isBundle,
+        isBoardgameCategory: message.isBoardgameCategory,
         pageType: message.pageType,
         shopDomain,
         catalog: message.catalog === true,
@@ -372,6 +375,21 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       ...(message.gtin14 ? { gtin14: String(message.gtin14) } : {}),
       ...(message.reason ? { reason: String(message.reason) } : {}),
       ...(message.suggestedTitle ? { suggested_title: String(message.suggestedTitle) } : {}),
+    })
+      .then(sendResponse)
+      .catch(() => sendResponse({ ok: false, status: 0 }));
+    return true;
+  }
+
+  if (message.action === 'reportMissingGame') {
+    const shopDomain = extractShopDomain(message, sender);
+    const cleanDomain = shopDomain ? shopDomain.toLowerCase().replace(/^www\./, '') : '';
+    BgmClient.submitCompanionMiss({
+      shop_domain: cleanDomain,
+      external_id: String(message.externalId || ''),
+      cleaned_title: sanitizeMissTitle(message.cleanedTitle),
+      is_expansion: Boolean(message.isExpansion),
+      is_boardgame_category: message.isBoardgameCategory === true,
     })
       .then(sendResponse)
       .catch(() => sendResponse({ ok: false, status: 0 }));

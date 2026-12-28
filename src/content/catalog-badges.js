@@ -158,15 +158,40 @@ function catalogEntryKey(entry) {
   return `${name}|${entry?.bggId ?? ''}|${gtin}|${entry?.externalId || ''}|${entry?.sku || ''}|${entry?.isExpansion ? 1 : 0}|${pr}`;
 }
 
+function hasStructuredItemId(item) {
+  return Boolean(
+    item?.bggId != null ||
+    item?.bgg_id != null ||
+    item?.gtin ||
+    item?.gtins?.length > 0 ||
+    item?.externalId ||
+    item?.external_id
+  );
+}
+
+function buildQueryDedupeKey(entry) {
+  const pr = entry.playerRange
+    ? `${entry.playerRange.min ?? ''}-${entry.playerRange.max ?? ''}`
+    : '';
+  return `${entry.query || entry.rawTitle || ''}|${entry.bggId ?? ''}|${entry.gtins[0] || entry.gtin || ''}|${entry.externalId || ''}|${entry.sku || ''}|${entry.isExpansion ? 1 : 0}|${pr}`;
+}
+
 async function readDomGames(pattern) {
   const targets = ProfileExtractor.extractShopItems(document, pattern, {
     includeElements: true,
     deduplicate: false,
+    filterAccessories: false,
   })
-    .filter((item) => item.imageElement)
+    .filter((item) => {
+      if (!item.imageElement) return false;
+      if (item.is_bundle || item.is_boardgame_category === false) return false;
+      if (item.is_accessory && !hasStructuredItemId(item)) return false;
+      return true;
+    })
     .map((item) => ({
       img: item.imageElement,
       name: item.name,
+      titleVariants: Array.isArray(item.titleVariants) ? item.titleVariants : [],
       bggId: item.bgg_id ?? null,
       gtin: item.gtin ?? null,
       gtins: Array.isArray(item.gtins) ? item.gtins : item.gtin ? [item.gtin] : [],
@@ -176,6 +201,9 @@ async function readDomGames(pattern) {
       designer: item.designer ?? null,
       playerRange: item.playerRange ?? null,
       isExpansion: Boolean(item.is_expansion),
+      isBundle: Boolean(item.is_bundle),
+      isBoardgameCategory:
+        item.is_boardgame_category === undefined ? null : item.is_boardgame_category,
     }));
   await lookupKnownGames(targets);
   return targets
@@ -197,6 +225,7 @@ async function lookupKnownGames(entries) {
     const isObj = typeof entry === 'object' && entry !== null;
     const meta = isObj
       ? {
+          titleVariants: Array.isArray(entry.titleVariants) ? entry.titleVariants : [],
           bggId: entry.bggId ?? null,
           gtin: entry.gtin ?? null,
           gtins: Array.isArray(entry.gtins) ? entry.gtins : entry.gtin ? [entry.gtin] : [],
@@ -206,8 +235,12 @@ async function lookupKnownGames(entries) {
           designer: entry.designer ?? null,
           playerRange: entry.playerRange ?? null,
           isExpansion: Boolean(entry.isExpansion),
+          isBundle: Boolean(entry.isBundle),
+          isBoardgameCategory:
+            entry.isBoardgameCategory === undefined ? null : entry.isBoardgameCategory,
         }
       : {
+          titleVariants: [],
           bggId: null,
           gtin: null,
           gtins: [],
@@ -217,8 +250,11 @@ async function lookupKnownGames(entries) {
           designer: null,
           playerRange: null,
           isExpansion: false,
+          isBundle: false,
+          isBoardgameCategory: null,
         };
     if (
+      meta.titleVariants.length > 0 ||
       meta.bggId != null ||
       meta.gtin ||
       meta.gtins.length > 0 ||
@@ -227,25 +263,30 @@ async function lookupKnownGames(entries) {
       meta.publisher ||
       meta.designer ||
       meta.playerRange ||
-      meta.isExpansion
+      meta.isExpansion ||
+      meta.isBundle ||
+      meta.isBoardgameCategory !== null
     ) {
       titleMetadata.set(entryKey, meta);
     }
     const query = catalogSearchTitle(name, location.hostname);
-    if (query) queries.set(entryKey, { name, query, ...meta });
-    else knownTitles.set(entryKey, null);
+    if (query) {
+      queries.set(entryKey, { name, query, ...meta });
+    } else if (hasStructuredItemId(meta) && !meta.isBundle) {
+      queries.set(entryKey, { name, query: '', rawTitle: name, ...meta });
+    } else {
+      knownTitles.set(entryKey, null);
+    }
   }
   if (!queries.size) return;
   const dedupedItems = new Map();
   for (const entry of queries.values()) {
-    const pr = entry.playerRange
-      ? `${entry.playerRange.min ?? ''}-${entry.playerRange.max ?? ''}`
-      : '';
-    const key = `${entry.query}|${entry.bggId ?? ''}|${entry.gtins[0] || entry.gtin || ''}|${entry.externalId || ''}|${entry.sku || ''}|${entry.isExpansion ? 1 : 0}|${pr}`;
+    const key = buildQueryDedupeKey(entry);
     if (!dedupedItems.has(key)) {
       dedupedItems.set(key, {
         dedupeKey: key,
-        title: entry.query,
+        title: entry.query || entry.rawTitle || '',
+        ...(entry.titleVariants?.length > 0 ? { titleVariants: entry.titleVariants } : {}),
         ...(entry.bggId != null ? { bggId: entry.bggId } : {}),
         ...(entry.gtin ? { gtin: entry.gtin } : {}),
         ...(entry.gtins.length > 0 ? { gtins: entry.gtins } : {}),
@@ -255,6 +296,10 @@ async function lookupKnownGames(entries) {
         ...(entry.designer ? { designer: entry.designer } : {}),
         ...(entry.playerRange ? { playerRange: entry.playerRange } : {}),
         ...(entry.isExpansion ? { isExpansion: true } : {}),
+        ...(entry.isBundle ? { isBundle: true } : {}),
+        ...(typeof entry.isBoardgameCategory === 'boolean'
+          ? { isBoardgameCategory: entry.isBoardgameCategory }
+          : {}),
       });
     }
   }
@@ -262,13 +307,10 @@ async function lookupKnownGames(entries) {
   const found = await findMatches(dedupedList);
   if (!found) return;
   for (const [entryKey, entry] of queries) {
-    const pr = entry.playerRange
-      ? `${entry.playerRange.min ?? ''}-${entry.playerRange.max ?? ''}`
-      : '';
-    const key = `${entry.query}|${entry.bggId ?? ''}|${entry.gtins[0] || entry.gtin || ''}|${entry.externalId || ''}|${entry.sku || ''}|${entry.isExpansion ? 1 : 0}|${pr}`;
+    const key = buildQueryDedupeKey(entry);
     const game = found.get(key)?.game;
     knownTitles.set(entryKey, game || null);
-    if (game && entry.query !== entry.name) searchTitles.set(entryKey, entry.query);
+    if (game && entry.query && entry.query !== entry.name) searchTitles.set(entryKey, entry.query);
   }
 }
 
@@ -799,6 +841,7 @@ function injectBadges(getTargets, deps = {}) {
       sendMessage({
         action: 'resolveGameOverlay',
         title: searchTitles.get(targetKey) || searchTitles.get(gameName) || gameName,
+        ...(meta?.titleVariants?.length ? { titleVariants: meta.titleVariants } : {}),
         ...(meta?.gtin ? { gtin: meta.gtin } : {}),
         ...(meta?.gtins?.length ? { gtins: meta.gtins } : {}),
         ...(meta?.bggId != null ? { bggId: meta.bggId } : {}),
@@ -808,6 +851,10 @@ function injectBadges(getTargets, deps = {}) {
         ...(meta?.designer ? { designer: meta.designer } : {}),
         ...(meta?.playerRange ? { playerRange: meta.playerRange } : {}),
         ...(meta?.isExpansion ? { isExpansion: true } : {}),
+        ...(meta?.isBundle ? { isBundle: true } : {}),
+        ...(typeof meta?.isBoardgameCategory === 'boolean'
+          ? { isBoardgameCategory: meta.isBoardgameCategory }
+          : {}),
         shopDomain: location.hostname,
         pageType: 'catalog',
         catalog: true,

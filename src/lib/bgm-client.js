@@ -28,6 +28,7 @@ const PLATFORM_SLUG_MAP = {
 };
 const RATING_MAX = 5;
 const MAX_RESOLVE_BATCH_SIZE = 60;
+const MAX_TITLE_VARIANTS = 10;
 const RESOLVE_DOMAIN_RE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 const RESOLVE_PAGE_TYPES = new Set(['catalog', 'product', 'unknown']);
 
@@ -490,10 +491,37 @@ function createBgmClient({
         if (typeof g === 'string' && g.trim()) gtinSet.add(g.trim());
       }
     }
-    for (const single of [item.gtin14, item.gtin, item.ean]) {
+    for (const single of [item.gtin14, item.gtin, item.ean, item.isbn]) {
       if (typeof single === 'string' && single.trim()) gtinSet.add(single.trim());
     }
     if (gtinSet.size > 0) out.gtins = [...gtinSet];
+
+    const rawVariants = item.title_variants ?? item.titleVariants;
+    const normVariantsFn =
+      typeof normalizeTitleVariants === 'function'
+        ? normalizeTitleVariants
+        : typeof module !== 'undefined' && typeof module.require === 'function'
+          ? module.require('./normalize.js').normalizeTitleVariants
+          : null;
+    if (Array.isArray(rawVariants) && rawVariants.length > 0) {
+      const variants = normVariantsFn
+        ? normVariantsFn(rawVariants, MAX_TITLE_VARIANTS)
+        : rawVariants
+            .filter((v) => typeof v === 'string' && v.trim())
+            .map((v) => v.trim().slice(0, 500))
+            .slice(0, MAX_TITLE_VARIANTS);
+      if (variants.length > 0) out.title_variants = variants;
+    }
+
+    const rawBundle = item.is_bundle ?? item.isBundle;
+    if (rawBundle !== undefined) {
+      out.is_bundle = Boolean(rawBundle);
+    }
+
+    const rawBgCategory = item.is_boardgame_category ?? item.isBoardgameCategory;
+    if (typeof rawBgCategory === 'boolean') {
+      out.is_boardgame_category = rawBgCategory;
+    }
 
     const ext = item.external_id ?? item.externalId ?? item.asin;
     if (typeof ext === 'number' && Number.isSafeInteger(ext) && ext > 0) {
@@ -609,6 +637,37 @@ function createBgmClient({
     return { ok: res.ok, status: res.status, data };
   }
 
+  async function submitCompanionMiss(payload) {
+    const baseUrl = await getBaseUrl();
+    const sanitizeFn =
+      typeof sanitizeMissTitle === 'function'
+        ? sanitizeMissTitle
+        : typeof module !== 'undefined' && typeof module.require === 'function'
+          ? module.require('./normalize.js').sanitizeMissTitle
+          : (s) =>
+              String(s || '')
+                .replace(/https?:\/\/\S+/gi, '')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .slice(0, 500);
+    const cleanPayload = {
+      shop_domain: normalizeShopDomain(payload?.shop_domain) || String(payload?.shop_domain || ''),
+      external_id: String(payload?.external_id || '').trim(),
+      cleaned_title: sanitizeFn(payload?.cleaned_title),
+      is_expansion: Boolean(payload?.is_expansion),
+      is_boardgame_category: payload?.is_boardgame_category === true,
+    };
+    const res = await doFetch(`${baseUrl}/api/companion/misses`, {
+      method: 'POST',
+      credentials: 'omit',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(cleanPayload),
+    });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  }
+
   async function listPlayInvitations() {
     const res = await request('/api/play-invitations', { method: 'GET' });
     if (!res.ok) {
@@ -664,6 +723,7 @@ function createBgmClient({
     submitGtinObservation,
     submitStoreLinkObservation,
     submitMatchReport,
+    submitCompanionMiss,
     updatePreferences,
     listPlayInvitations,
     createPlayInvitation,

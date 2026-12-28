@@ -42,6 +42,31 @@ function getOverlayProfileEngine() {
   return null;
 }
 
+function getOverlayNormalize() {
+  if (typeof isAmazonDomain === 'function' && typeof sanitizeMissTitle === 'function') {
+    return { isAmazonDomain, sanitizeMissTitle };
+  }
+  if (typeof module !== 'undefined' && typeof module.require === 'function') {
+    return module.require('../lib/normalize.js');
+  }
+  return null;
+}
+
+function isAmazonHost(hostname) {
+  const clean = String(hostname || '').trim();
+  if (!clean) return false;
+  return Boolean(getOverlayNormalize()?.isAmazonDomain?.(clean));
+}
+
+function extractDomAsin(rootDoc) {
+  const el = rootDoc?.querySelector?.(
+    '#addToCart input#ASIN, #addToCart input[name="ASIN"], input#ASIN, input[name="ASIN"]'
+  );
+  const raw = el ? el.value || el.getAttribute?.('value') || '' : '';
+  const trimmed = String(raw).trim();
+  return /^[A-Z0-9]{10}$/.test(trimmed) ? trimmed : null;
+}
+
 function extractTitleFromProfile(rootDoc, profile) {
   const engine = getOverlayProfileEngine();
   if (!rootDoc || !profile || !engine) return null;
@@ -236,7 +261,7 @@ const RETAIL_INLINE_ANCHORS = [
     ],
   },
   {
-    match: (host) => /^amazon\./i.test(host),
+    match: (host) => isAmazonHost(host),
     selectors: ['#title_feature_div', '#corePriceDisplay_desktop_feature_div', '#titleSection'],
   },
   {
@@ -345,14 +370,42 @@ function extractRetailOverlayPayload(rootDoc, url, profile, engine = getOverlayP
   }
 
   if (hostname === 'philibertnet.com' && !primary) return null;
-  if (primary?.is_accessory) return null;
+  const isAmazon = isAmazonHost(hostname);
+  let isAccessory = Boolean(primary?.is_accessory);
+  if (isAccessory && !isAmazon) return null;
+
+  const isBoardgameCategory =
+    primary?.is_boardgame_category !== undefined
+      ? primary.is_boardgame_category
+      : (engine.detectIsBoardgameCategory?.(rootDoc, url, hostname, profile) ?? null);
+  const rawTitle = primary?.rawName || primary?.name || extractTitleFromProfile(rootDoc, profile);
+  const isBundle = Boolean(primary?.is_bundle ?? engine.detectIsBundle?.(rawTitle || '', hostname));
 
   let title = primary?.name || extractTitleFromProfile(rootDoc, profile);
   const bggId = primary?.bgg_id ?? extractBggIdFromDoc(rootDoc, profile);
   if (title && !bggId && engine.cleanTitle) {
-    title = engine.cleanTitle(title, hostname);
+    const cleaned = engine.cleanTitle(title, hostname, {
+      brandHints: primary?.brandHints,
+    });
+    if (cleaned === null) {
+      if (!isAmazon) return null;
+      if (!isBundle) isAccessory = true;
+      title = isBundle ? rawTitle : '';
+    } else {
+      title = cleaned;
+    }
   }
-  if (!title) return null;
+  if (!title && !isBundle && !isAccessory) return null;
+
+  const titleVariants =
+    Array.isArray(primary?.titleVariants) && primary.titleVariants.length > 0
+      ? primary.titleVariants
+      : title && engine.buildTitleVariants
+        ? engine.buildTitleVariants(title, {
+            brandHints: primary?.brandHints,
+            hostname,
+          })
+        : [];
 
   const docGtins = engine.extractGtinsFromDoc?.(rootDoc, url) || [];
   const gtins =
@@ -364,9 +417,11 @@ function extractRetailOverlayPayload(rootDoc, url, profile, engine = getOverlayP
           ? [primary.gtin]
           : [];
   const gtin = primary?.gtin ?? gtins[0] ?? null;
+  const domAsin = isAmazon ? extractDomAsin(rootDoc) : null;
   const externalId =
-    primary?.external_id ??
-    engine.extractExternalId?.(url, primary?.element || null, profile) ??
+    domAsin ||
+    primary?.external_id ||
+    engine.extractExternalId?.(url, primary?.element || null, profile) ||
     null;
   const sku = primary?.sku ?? engine.extractSkuFromDoc?.(rootDoc, url) ?? null;
   const publisher = primary?.publisher ?? engine.extractPublisherFromDoc?.(rootDoc, url) ?? null;
@@ -374,11 +429,13 @@ function extractRetailOverlayPayload(rootDoc, url, profile, engine = getOverlayP
   const playerRange =
     primary?.playerRange ?? engine.extractPlayerRangeFromDoc?.(rootDoc, url) ?? undefined;
   const isExpansion = Boolean(
-    primary?.is_expansion ?? engine.detectIsExpansion?.(title, rootDoc, rootDoc, profile, true)
+    primary?.is_expansion ??
+    engine.detectIsExpansion?.(title || rawTitle, rootDoc, rootDoc, profile, true)
   );
 
   return {
-    title,
+    title: title || '',
+    titleVariants,
     bggId,
     gtin,
     gtins,
@@ -388,7 +445,513 @@ function extractRetailOverlayPayload(rootDoc, url, profile, engine = getOverlayP
     designer,
     playerRange,
     isExpansion,
+    isBundle,
+    isAccessory,
+    isBoardgameCategory,
   };
+}
+
+const HISTORY_HOOK_EVENT = 'bgm:amazon-history-change';
+
+function ensureHistoryHook(win) {
+  if (!win?.history || win.__bgmHistoryHooked) return;
+  win.__bgmHistoryHooked = true;
+  for (const method of ['replaceState', 'pushState']) {
+    const orig = win.history[method];
+    if (typeof orig !== 'function') continue;
+    win.history[method] = function (...args) {
+      const result = orig.apply(this, args);
+      try {
+        win.dispatchEvent(new win.Event(HISTORY_HOOK_EVENT));
+      } catch {
+        // ignore synthetic environment without Event constructor
+      }
+      return result;
+    };
+  }
+}
+
+function getBadgeApi(override) {
+  if (override) return override;
+  if (typeof BgmBadge !== 'undefined') return BgmBadge;
+  if (typeof module !== 'undefined' && typeof module.require === 'function') {
+    return module.require('./bgm-badge.js');
+  }
+  return null;
+}
+
+function getClientApi(override) {
+  if (override) return override;
+  if (typeof BgmClient !== 'undefined') return BgmClient;
+  if (typeof module !== 'undefined' && typeof module.require === 'function') {
+    return module.require('../lib/bgm-client.js').BgmClient;
+  }
+  return null;
+}
+
+function createOverlayHost({
+  doc = document,
+  bgmBadge,
+  cssFiles,
+  themeController,
+  innerHtml,
+  dismissKey,
+  storageSession,
+  activeAdapter = null,
+  overlayCfg = null,
+  hostname = '',
+  extraClasses = [],
+  sendMessage,
+}) {
+  const badgeApi = getBadgeApi(bgmBadge);
+  const cardApi = getGameCardApi();
+
+  const overlay = badgeApi.createDetailSurface({
+    id: 'bgm-overlay',
+    themeController,
+    cssFiles,
+    innerHtml,
+  });
+  for (const cls of extraClasses) {
+    if (cls) overlay.classList.add(cls);
+  }
+
+  const overlayRoot = overlay.shadowRoot;
+  const overlayWrap = overlayRoot.querySelector('.bgm-shadow-root');
+  if (overlayWrap) {
+    overlayWrap.setAttribute('role', 'region');
+    overlayWrap.setAttribute('aria-label', 'BoardGameMatcher');
+  }
+
+  const dismissOverlay = async () => {
+    overlay.classList.add('bgm-hidden');
+    setTimeout(() => overlay.remove(), 250);
+    if (dismissKey && storageSession?.set) {
+      try {
+        await storageSession.set({ [dismissKey]: true });
+      } catch {
+        // ignore
+      }
+    }
+  };
+  overlayRoot.querySelector('.bgm-overlay-dismiss')?.addEventListener('click', dismissOverlay);
+  overlayRoot.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !overlay.classList.contains('bgm-overlay-inline')) {
+      e.preventDefault();
+      e.stopPropagation();
+      void dismissOverlay();
+    }
+  });
+
+  if (cardApi?.bindOpenTabLinks) {
+    cardApi.bindOpenTabLinks(overlayRoot, sendMessage);
+  }
+
+  const { anchor, position, isInline } = resolveFlagshipPlacement(
+    doc,
+    activeAdapter,
+    overlayCfg,
+    hostname
+  );
+  if (isInline) {
+    overlay.classList.add('bgm-overlay-inline');
+    if (!activeAdapter) {
+      overlay.classList.add('bgm-overlay-retail');
+    }
+  }
+  anchor.insertAdjacentElement(position, overlay);
+  return { overlay, overlayRoot };
+}
+
+function sendWithTimeout(sendMessage, payload, timeoutMs = 10000) {
+  const sendPromise = sendMessage(payload);
+  const timeoutPromise = new Promise((_, reject) =>
+    setTimeout(() => reject(new Error('timeout')), timeoutMs)
+  );
+  return Promise.race([sendPromise, timeoutPromise]);
+}
+
+function sanitizeCleanMissTitle(rawTitle) {
+  const fn = getOverlayNormalize()?.sanitizeMissTitle;
+  return typeof fn === 'function' ? fn(rawTitle) : String(rawTitle || '').trim();
+}
+
+function buildAmazonDismissKey(currentUrl, externalId) {
+  let pathname = '';
+  try {
+    pathname = new URL(currentUrl).pathname;
+  } catch {
+    pathname = String(currentUrl || '');
+  }
+  return `bgmOverlayDismissed:${pathname}:${externalId || ''}`;
+}
+
+function buildAmazonResolvePayload(retail, hostname) {
+  const suppressTitle = retail.isBoardgameCategory === false || retail.isAccessory;
+  const title = suppressTitle ? '' : retail.title;
+  const payload = {
+    action: 'resolveGameOverlay',
+    title,
+    shopDomain: hostname,
+    pageType: 'product',
+  };
+  if (!suppressTitle && Array.isArray(retail.titleVariants) && retail.titleVariants.length > 0) {
+    payload.titleVariants = retail.titleVariants;
+  }
+  if (retail.playerRange) payload.playerRange = retail.playerRange;
+  if (retail.designer) payload.designer = retail.designer;
+  if (retail.publisher) payload.publisher = retail.publisher;
+  if (retail.sku) payload.sku = retail.sku;
+  if (retail.externalId) payload.externalId = retail.externalId;
+  if (retail.gtins?.length > 0) payload.gtins = retail.gtins;
+  if (retail.gtin) payload.gtin = retail.gtin;
+  if (retail.isExpansion) payload.isExpansion = true;
+  if (retail.isBundle) payload.isBundle = true;
+  if (typeof retail.isBoardgameCategory === 'boolean') {
+    payload.isBoardgameCategory = retail.isBoardgameCategory;
+  }
+  if (retail.bggId != null) payload.bggId = retail.bggId;
+  else payload.catalog = true;
+  return payload;
+}
+
+function mountAmazonMissStrip({
+  doc,
+  bgmBadge,
+  storageSession,
+  dismissKey,
+  overlayCfg,
+  hostname,
+  retail,
+  sendMessage,
+}) {
+  const badgeApi = getBadgeApi(bgmBadge);
+  const { cssFiles, themeController, ready } = badgeApi.prepare(['src/content/game-overlay.css']);
+  return ready.then(() => {
+    doc.getElementById('bgm-overlay')?.remove();
+    const dismissLabel = overlayMsg('cardDismiss', 'Dismiss');
+    const hintText = overlayMsg('overlayMissingHint', 'Not on BoardGameMatcher yet');
+    const btnLabel = overlayMsg('overlayMissingBtn', 'Missing game?');
+    const btnTooltip = overlayMsg(
+      'overlayMissingTooltip',
+      'Suggest this board game ASIN anonymously (no URL or account sent) to add it to BGM.'
+    );
+    const { overlayRoot } = createOverlayHost({
+      doc,
+      bgmBadge: badgeApi,
+      cssFiles,
+      themeController,
+      dismissKey,
+      storageSession,
+      overlayCfg,
+      hostname,
+      extraClasses: ['bgm-overlay-miss'],
+      sendMessage,
+      innerHtml: `
+        <div class="bgm-u-miss-bar">
+          <div class="bgm-u-miss-left">
+            <span class="bgm-u-badge" aria-hidden="true">BGM</span>
+            <span class="bgm-u-report-hint">${escapeHtml(hintText)}</span>
+          </div>
+          <div class="bgm-u-miss-actions">
+            <button
+              type="button"
+              class="bgm-u-report-btn bgm-u-miss-btn"
+              title="${escapeAttr(btnTooltip)}"
+            >${escapeHtml(btnLabel)}</button>
+            <button
+              type="button"
+              class="bgm-overlay-dismiss"
+              title="${escapeAttr(dismissLabel)}"
+              aria-label="${escapeAttr(dismissLabel)}"
+            >×</button>
+          </div>
+        </div>
+      `,
+    });
+
+    const missBtn = overlayRoot.querySelector('.bgm-u-miss-btn');
+    if (missBtn) {
+      missBtn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        if (missBtn.disabled) return;
+        missBtn.disabled = true;
+        missBtn.textContent = overlayMsg('overlayMissingSending', 'Sending…');
+        try {
+          const res = await sendMessage({
+            action: 'reportMissingGame',
+            shopDomain: hostname,
+            externalId: retail.externalId,
+            cleanedTitle: sanitizeCleanMissTitle(retail.title),
+            isExpansion: Boolean(retail.isExpansion),
+            isBoardgameCategory: true,
+          });
+          if (res?.ok) {
+            const done = doc.createElement('span');
+            done.className = 'bgm-u-report-done bgm-u-miss-done';
+            done.textContent = overlayMsg('overlayMissingSent', 'Suggested, thanks!');
+            missBtn.replaceWith(done);
+            return;
+          }
+        } catch {
+          // ignore network errors and allow retry
+        }
+        missBtn.disabled = false;
+        missBtn.textContent = btnLabel;
+      });
+    }
+  });
+}
+
+function createAmazonOverlayController({
+  doc = typeof document !== 'undefined' ? document : null,
+  win = typeof window !== 'undefined' ? window : null,
+  url,
+  getUrl,
+  hostname,
+  profile,
+  sendMessage,
+  storageSession = typeof chrome !== 'undefined' ? chrome.storage?.session : null,
+  bgmBadge,
+  bgmGameCard,
+  bgmClient,
+  engine = getOverlayProfileEngine(),
+  debounceMs = 150,
+} = {}) {
+  const resolveUrl = () => {
+    if (typeof getUrl === 'function') return getUrl();
+    if (url) return url;
+    return win?.location?.href || doc?.location?.href || '';
+  };
+  const send =
+    sendMessage ||
+    ((payload) =>
+      typeof chrome !== 'undefined' && chrome.runtime?.sendMessage
+        ? chrome.runtime.sendMessage(payload)
+        : Promise.resolve(null));
+  const badgeApi = getBadgeApi(bgmBadge);
+  const clientApi = getClientApi(bgmClient);
+  const cardApi = bgmGameCard || getGameCardApi();
+
+  let latestRunId = 0;
+  let activeSignature = '';
+  let debounceTimer = null;
+  let pollTimer = null;
+  let mutationObserver = null;
+  let observing = false;
+
+  function computeSignature() {
+    const currentUrl = resolveUrl();
+    const domAsin = extractDomAsin(doc);
+    const titleText = (doc?.querySelector?.('#productTitle')?.textContent || '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return `${currentUrl}|${domAsin || ''}|${titleText}`;
+  }
+
+  async function evaluate() {
+    const runId = ++latestRunId;
+    const currentUrl = resolveUrl();
+    activeSignature = computeSignature();
+
+    const retail = extractRetailOverlayPayload(doc, currentUrl, profile, engine);
+    if (!retail || retail.isBundle) {
+      doc.getElementById('bgm-overlay')?.remove();
+      return { status: 'abstained' };
+    }
+
+    const hasStrongId = Boolean(
+      retail.bggId != null || retail.gtins?.length > 0 || retail.externalId
+    );
+    if (retail.isBoardgameCategory === false && !hasStrongId) {
+      doc.getElementById('bgm-overlay')?.remove();
+      return { status: 'non_game_skipped' };
+    }
+
+    const dismissKey = buildAmazonDismissKey(currentUrl, retail.externalId);
+    if (storageSession?.get) {
+      try {
+        const stored = await storageSession.get(dismissKey);
+        if (stored?.[dismissKey]) {
+          return { status: 'dismissed' };
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    let res;
+    try {
+      const payload = buildAmazonResolvePayload(retail, hostname);
+      res = await sendWithTimeout(send, payload, 10000);
+    } catch {
+      if (runId !== latestRunId) return { status: 'stale' };
+      doc.getElementById('bgm-overlay')?.remove();
+      return { status: 'error' };
+    }
+
+    if (runId !== latestRunId) {
+      return { status: 'stale' };
+    }
+
+    if (res?.game) {
+      const { cssFiles, themeController, ready } = badgeApi.prepare([
+        'src/content/game-overlay.css',
+      ]);
+      await ready;
+      if (runId !== latestRunId) return { status: 'stale' };
+
+      doc.getElementById('bgm-overlay')?.remove();
+      const dismissLabel = overlayMsg('cardDismiss', 'Dismiss');
+      const { overlay, overlayRoot } = createOverlayHost({
+        doc,
+        bgmBadge: badgeApi,
+        cssFiles,
+        themeController,
+        dismissKey,
+        storageSession,
+        overlayCfg: profile?.product_overlay || null,
+        hostname,
+        sendMessage: send,
+        innerHtml: `
+          <div class="bgm-overlay-header">
+            <a class="bgm-overlay-brand" href="${escapeAttr(clientApi.bgmUrl('/'))}" target="_blank" rel="noopener noreferrer">
+              <div class="bgm-overlay-logo">BGM</div>
+              <span class="bgm-overlay-title">BoardGameMatcher</span>
+            </a>
+            <button type="button" class="bgm-overlay-dismiss" title="${escapeAttr(dismissLabel)}" aria-label="${escapeAttr(dismissLabel)}">×</button>
+          </div>
+          <div class="bgm-overlay-content"></div>
+        `,
+      });
+      const { game, collectionTypes, userRating, coverInjected, imageFetched } = res;
+      overlay.dataset.gameId = String(game.id);
+      const contentSlot = overlayRoot.querySelector('.bgm-overlay-content');
+      const hintMeta = buildContextHintMeta(hostname, game);
+      cardApi.mount(contentSlot, {
+        variant: 'strip',
+        game,
+        collectionTypes,
+        userRating,
+        hasCover: Boolean(coverInjected ?? imageFetched),
+        showReviewLink: false,
+        hideWishlist: true,
+        contextHint: hintMeta.text,
+        contextTone: hintMeta.tone,
+        contextTitle: hintMeta.title,
+        sendMessage: send,
+        reportContext: {
+          shopDomain: hostname,
+          externalId: retail.externalId,
+          gtin14: retail.gtin || retail.gtins?.[0] || null,
+          suggestedTitle: retail.title,
+        },
+      });
+      return { status: 'matched', game };
+    }
+
+    const canSuggestMissing =
+      !res?.ignored &&
+      (res?.error === 'not_found' || res?.error === 'no_game') &&
+      retail.isBoardgameCategory === true &&
+      !retail.isBundle &&
+      !retail.isAccessory &&
+      Boolean(retail.externalId) &&
+      Boolean(sanitizeCleanMissTitle(retail.title));
+
+    if (canSuggestMissing) {
+      await mountAmazonMissStrip({
+        doc,
+        bgmBadge: badgeApi,
+        storageSession,
+        dismissKey,
+        overlayCfg: profile?.product_overlay || null,
+        hostname,
+        retail,
+        sendMessage: send,
+      });
+      return { status: 'miss_prompt' };
+    }
+
+    doc.getElementById('bgm-overlay')?.remove();
+    return { status: 'ignored_or_miss' };
+  }
+
+  function scheduleReevaluate() {
+    const nextSig = computeSignature();
+    if (nextSig === activeSignature) return;
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      if (computeSignature() !== activeSignature) {
+        doc.getElementById('bgm-overlay')?.remove();
+        void evaluate();
+      }
+    }, debounceMs);
+  }
+
+  function onHistoryOrInputChange() {
+    scheduleReevaluate();
+  }
+
+  function onAsinChange(e) {
+    const target = e?.target;
+    if (target?.id === 'ASIN' || target?.name === 'ASIN') {
+      scheduleReevaluate();
+    }
+  }
+
+  function observe() {
+    if (observing || !doc?.body) return;
+    observing = true;
+    ensureHistoryHook(win);
+    win?.addEventListener?.('popstate', onHistoryOrInputChange);
+    win?.addEventListener?.(HISTORY_HOOK_EVENT, onHistoryOrInputChange);
+    // Navigation API crosses the MV3 isolated/main world boundary on main-world replaceState.
+    win?.navigation?.addEventListener?.('currententrychange', onHistoryOrInputChange);
+    doc.addEventListener?.('change', onAsinChange, true);
+    doc.addEventListener?.('click', onHistoryOrInputChange, true);
+    pollTimer = setInterval(() => {
+      if (!doc.hidden) {
+        scheduleReevaluate();
+      }
+    }, 500);
+
+    if (typeof MutationObserver !== 'undefined') {
+      mutationObserver = new MutationObserver((records) => {
+        const relevant = records.some((rec) => {
+          const target = rec.target;
+          const el = target?.nodeType === 1 ? target : target?.parentElement;
+          return !el?.closest?.('#bgm-overlay');
+        });
+        if (relevant) {
+          scheduleReevaluate();
+        }
+      });
+      mutationObserver.observe(doc.body, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['value'],
+      });
+    }
+  }
+
+  function disconnect() {
+    observing = false;
+    clearTimeout(debounceTimer);
+    clearInterval(pollTimer);
+    pollTimer = null;
+    mutationObserver?.disconnect();
+    mutationObserver = null;
+    win?.removeEventListener?.('popstate', onHistoryOrInputChange);
+    win?.removeEventListener?.(HISTORY_HOOK_EVENT, onHistoryOrInputChange);
+    win?.navigation?.removeEventListener?.('currententrychange', onHistoryOrInputChange);
+    doc?.removeEventListener?.('change', onAsinChange, true);
+    doc?.removeEventListener?.('click', onHistoryOrInputChange, true);
+  }
+
+  return { evaluate, observe, disconnect };
 }
 
 async function bgmGameOverlay() {
@@ -439,6 +1002,19 @@ async function bgmGameOverlay() {
       getBuiltInUrl: (path) => chrome.runtime.getURL(path),
     });
     if (!profile?.product_overlay) return;
+
+    if (isAmazonHost(hostname)) {
+      const controller = createAmazonOverlayController({
+        doc: document,
+        win: window,
+        hostname,
+        profile,
+      });
+      await controller.evaluate();
+      controller.observe();
+      return;
+    }
+
     overlayCfg = profile.product_overlay;
     const engine = getOverlayProfileEngine();
     const retail = extractRetailOverlayPayload(document, location.href, profile, engine);
@@ -481,10 +1057,16 @@ async function bgmGameOverlay() {
   const loadingLabel =
     (typeof chrome !== 'undefined' && chrome.i18n?.getMessage?.('cardLoading')) || 'Loading…';
 
-  const overlay = BgmBadge.createDetailSurface({
-    id: 'bgm-overlay',
-    themeController,
+  const { overlay, overlayRoot } = createOverlayHost({
+    doc: document,
+    bgmBadge: BgmBadge,
     cssFiles: overlayCssFiles,
+    themeController,
+    dismissKey: cacheKey,
+    storageSession: chrome.storage.session,
+    activeAdapter,
+    overlayCfg,
+    hostname,
     innerHtml: `
       <div class="bgm-overlay-header">
         <a class="bgm-overlay-brand" href="${escapeAttr(BgmClient.bgmUrl('/'))}" target="_blank" rel="noopener noreferrer">
@@ -499,46 +1081,6 @@ async function bgmGameOverlay() {
       </div>
     `,
   });
-
-  const overlayRoot = overlay.shadowRoot;
-  const overlayWrap = overlayRoot.querySelector('.bgm-shadow-root');
-  if (overlayWrap) {
-    overlayWrap.setAttribute('role', 'region');
-    overlayWrap.setAttribute('aria-label', 'BoardGameMatcher');
-  }
-  const dismissOverlay = async () => {
-    overlay.classList.add('bgm-hidden');
-    setTimeout(() => overlay.remove(), 250);
-    try {
-      await chrome.storage.session.set({ [cacheKey]: true });
-    } catch (_) {
-      // ignore
-    }
-  };
-  overlayRoot.querySelector('.bgm-overlay-dismiss').addEventListener('click', dismissOverlay);
-  overlayRoot.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !overlay.classList.contains('bgm-overlay-inline')) {
-      e.preventDefault();
-      e.stopPropagation();
-      void dismissOverlay();
-    }
-  });
-
-  BgmGameCard.bindOpenTabLinks(overlayRoot);
-
-  const { anchor, position, isInline } = resolveFlagshipPlacement(
-    document,
-    activeAdapter,
-    overlayCfg,
-    hostname
-  );
-  if (isInline) {
-    overlay.classList.add('bgm-overlay-inline');
-    if (!activeAdapter) {
-      overlay.classList.add('bgm-overlay-retail');
-    }
-  }
-  anchor.insertAdjacentElement(position, overlay);
 
   console.debug('[BGM overlay] resolving game for title:', title);
 
@@ -561,11 +1103,7 @@ async function bgmGameOverlay() {
     if (bggId != null) payload.bggId = bggId;
     else if (overlayCfg) payload.catalog = true;
 
-    const sendPromise = chrome.runtime.sendMessage(payload);
-    const timeoutPromise = new Promise((_, reject) =>
-      setTimeout(() => reject(new Error('timeout')), 10000)
-    );
-    const res = await Promise.race([sendPromise, timeoutPromise]);
+    const res = await sendWithTimeout((p) => chrome.runtime.sendMessage(p), payload, 10000);
     console.debug('[BGM overlay] SW response:', res);
     if (!res || res.error || !res.game) {
       showOverlayError(overlay, res?.error || 'no_game');
@@ -617,6 +1155,8 @@ if (typeof module !== 'undefined' && module.exports) {
     extractTitleFromProfile,
     extractBggIdFromDoc,
     extractRetailOverlayPayload,
+    createAmazonOverlayController,
+    isAmazonHost,
     findProductOverlayProfile,
     resolveInsertTarget,
     resolveFlagshipPlacement,

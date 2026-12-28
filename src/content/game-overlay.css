@@ -836,6 +836,34 @@
   font-weight: 600;
 }
 
+.bgm-u-miss-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: 11px;
+}
+
+.bgm-u-miss-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.bgm-u-miss-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+:host(#bgm-overlay.bgm-overlay-miss) .bgm-u-badge {
+  display: inline-flex;
+  align-items: center;
+}
+
 .bgm-sr-only {
   position: absolute;
   width: 1px;
