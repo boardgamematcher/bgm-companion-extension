@@ -136,6 +136,7 @@
         const btn = doc.createElement('button');
         btn.type = 'button';
         btn.className = `col-chip${isActive ? ' active' : ''}`;
+        btn.setAttribute('aria-pressed', String(isActive));
         btn.dataset.typeKey = type.key;
         // Plain label only — active checkmark is rendered via CSS ::before (BGM-776).
         btn.textContent = t(type.i18nKey, [], type.key);
@@ -547,8 +548,10 @@
 
       for (const ct of COLLECTION_TYPES) {
         const pill = doc.createElement('button');
+        const isTypeActive = activeTypes.has(ct.key);
         pill.type = 'button';
-        pill.className = `gd-pill${activeTypes.has(ct.key) ? ' active' : ''}`;
+        pill.className = `gd-pill${isTypeActive ? ' active' : ''}`;
+        pill.setAttribute('aria-pressed', String(isTypeActive));
         pill.dataset.typeKey = ct.key;
         pill.textContent = t(ct.i18nKey, [], ct.key);
         pill.addEventListener('click', async () => {
@@ -556,7 +559,9 @@
           const isActive = pill.classList.contains('active');
           try {
             await bgmClient.setCollectionType(game.id, ct.key, !isActive);
-            pill.classList.toggle('active');
+            const nextState = !isActive;
+            pill.classList.toggle('active', nextState);
+            pill.setAttribute('aria-pressed', String(nextState));
           } catch (_e) {
             // no-op
           } finally {
@@ -665,9 +670,9 @@
       }
 
       if (!preserveFocus) {
-        const input = doc.getElementById('wishlist-input');
-        input?.focus?.();
-        input?.select?.();
+        const firstFocus =
+          doc.getElementById('gd-back') || helpers?.getFocusableElements?.(card)?.[0];
+        firstFocus?.focus?.();
       }
 
       await renderDetailPills(game, reqSeq);
@@ -680,9 +685,11 @@
       const card = doc.getElementById('gd-card');
       const searchView = doc.getElementById('wl-search-view');
       const footer = doc.getElementById('wl-footer');
+      const wasInsideCard = card && card.contains(doc.activeElement);
       if (card) card.style.display = 'none';
       if (searchView) searchView.style.display = '';
       if (footer && state.getUser()) footer.style.display = '';
+      if (wasInsideCard) doc.getElementById('wishlist-input')?.focus?.();
     }
 
     function setWishlistHighlight(index, rows) {
@@ -878,6 +885,18 @@
       if (doc) {
         bind(doc.getElementById('wishlist-input'), 'input', handleWishlistInput);
         bind(doc.getElementById('wishlist-input'), 'keydown', handleWishlistKeydown);
+        bind(doc.getElementById('gd-card'), 'keydown', (e) => {
+          if (e.key === 'Tab') {
+            helpers?.trapFocusTab?.(doc.getElementById('gd-card'), e, doc);
+            return;
+          }
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            hideGameDetail();
+            doc.getElementById('wishlist-input')?.focus?.();
+          }
+        });
         bind(doc.getElementById('wl-prev'), 'click', () => {
           if (currentPage > 0) {
             currentPage--;

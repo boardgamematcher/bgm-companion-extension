@@ -340,6 +340,7 @@
       "js": [
         "src/lib/bgm-client.js",
         "src/lib/post-game-guardrails.js",
+        "src/lib/rating.js",
         "src/content/bgm-badge.js",
         "src/content/bga-post-game-prompt.js"
       ],

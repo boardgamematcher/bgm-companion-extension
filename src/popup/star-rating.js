@@ -81,76 +81,130 @@
     wrap.setAttribute('role', 'radiogroup');
     wrap.setAttribute('aria-label', ariaLabel);
 
-    function renderStars() {
-      const displayVal = hoverValue != null ? hoverValue : currentValue;
-      wrap.innerHTML = '';
-      for (let i = 1; i <= 5; i += 1) {
-        const slot = doc.createElement('span');
-        slot.className = 'bgm-star-slot';
-        slot.style.width = `${size}px`;
-        slot.style.height = `${size}px`;
+    const radios = [];
+    const slots = [];
 
-        const leftVal = i - 0.5;
-        const rightVal = i;
-
-        const left = doc.createElement('button');
-        left.type = 'button';
-        left.className = 'bgm-star-half bgm-star-half--left';
-        left.setAttribute('aria-label', `${leftVal} / 5`);
-        left.setAttribute('aria-checked', String(currentValue === leftVal));
-        left.setAttribute('role', 'radio');
-        left.addEventListener('mouseenter', () => {
-          hoverValue = leftVal;
-          renderStars();
-        });
-        left.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const next = currentValue === leftVal ? 0 : leftVal;
-          currentValue = next;
-          hoverValue = null;
-          renderStars();
-          onRate(next);
-        });
-
-        const right = doc.createElement('button');
-        right.type = 'button';
-        right.className = 'bgm-star-half bgm-star-half--right';
-        right.setAttribute('aria-label', `${rightVal} / 5`);
-        right.setAttribute('aria-checked', String(currentValue === rightVal));
-        right.setAttribute('role', 'radio');
-        right.addEventListener('mouseenter', () => {
-          hoverValue = rightVal;
-          renderStars();
-        });
-        right.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const next = currentValue === rightVal ? 0 : rightVal;
-          currentValue = next;
-          hoverValue = null;
-          renderStars();
-          onRate(next);
-        });
-
-        const fillType = displayVal >= rightVal ? 'full' : displayVal >= leftVal ? 'half' : 'empty';
-        slot.appendChild(left);
-        slot.appendChild(right);
-        slot.appendChild(createStarSvg(doc, fillType, size));
-        wrap.appendChild(slot);
+    function updateRovingTabindex(activeBtn) {
+      let targetIdx = radios.findIndex((r) => r.value === currentValue);
+      if (targetIdx === -1 && activeBtn) {
+        targetIdx = radios.findIndex((r) => r.btn === activeBtn);
       }
+      if (targetIdx === -1) targetIdx = 0;
+      radios.forEach((entry, idx) => {
+        entry.btn.setAttribute('tabindex', idx === targetIdx ? '0' : '-1');
+      });
+    }
+
+    function updateVisuals(activeBtn = null) {
+      const displayVal = hoverValue != null ? hoverValue : currentValue;
+      radios.forEach((entry) => {
+        entry.btn.setAttribute('aria-checked', String(currentValue === entry.value));
+      });
+      updateRovingTabindex(activeBtn);
+      slots.forEach((entry) => {
+        const fillType =
+          displayVal >= entry.rightVal ? 'full' : displayVal >= entry.leftVal ? 'half' : 'empty';
+        if (entry.fillType === fillType) return;
+        entry.fillType = fillType;
+        const nextSvg = createStarSvg(doc, fillType, size);
+        entry.svg.replaceWith(nextSvg);
+        entry.svg = nextSvg;
+      });
+    }
+
+    function selectRadioAt(idx) {
+      const target = radios[idx];
+      if (!target) return;
+      currentValue = target.value;
+      hoverValue = null;
+      updateVisuals(target.btn);
+      target.btn.focus();
+      onRate(currentValue);
+    }
+
+    function handleRadioKeydown(idx, e) {
+      let nextIdx = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        nextIdx = (idx + 1) % radios.length;
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        nextIdx = (idx - 1 + radios.length) % radios.length;
+      } else if (e.key === 'Home') {
+        nextIdx = 0;
+      } else if (e.key === 'End') {
+        nextIdx = radios.length - 1;
+      } else if (e.key === 'Delete' || e.key === 'Backspace' || e.key === '0') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (currentValue !== 0) {
+          currentValue = 0;
+          hoverValue = null;
+          updateVisuals(radios[idx].btn);
+          onRate(0);
+        }
+        return;
+      }
+      if (nextIdx === null) return;
+      e.preventDefault();
+      e.stopPropagation();
+      selectRadioAt(nextIdx);
+    }
+
+    function createHalfButton(val) {
+      const idx = radios.length;
+      const isLeft = val % 1 !== 0;
+      const btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = `bgm-star-half ${isLeft ? 'bgm-star-half--left' : 'bgm-star-half--right'}`;
+      btn.setAttribute('aria-label', `${val} / 5`);
+      btn.setAttribute('role', 'radio');
+      btn.addEventListener('mouseenter', () => {
+        hoverValue = val;
+        updateVisuals(doc.activeElement);
+      });
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const next = currentValue === val ? 0 : val;
+        currentValue = next;
+        hoverValue = null;
+        updateVisuals(btn);
+        onRate(next);
+      });
+      btn.addEventListener('keydown', (e) => handleRadioKeydown(idx, e));
+      radios.push({ btn, value: val });
+      return btn;
+    }
+
+    for (let i = 1; i <= 5; i += 1) {
+      const slot = doc.createElement('span');
+      slot.className = 'bgm-star-slot';
+      slot.style.width = `${Math.max(24, size)}px`;
+      slot.style.height = `${Math.max(24, size)}px`;
+
+      const leftVal = i - 0.5;
+      const rightVal = i;
+      const left = createHalfButton(leftVal);
+      const right = createHalfButton(rightVal);
+      const svg = createStarSvg(doc, 'empty', size);
+
+      slot.appendChild(left);
+      slot.appendChild(right);
+      slot.appendChild(svg);
+      slots.push({ slot, svg, leftVal, rightVal, fillType: 'empty' });
+      wrap.appendChild(slot);
     }
 
     wrap.addEventListener('mouseleave', () => {
       if (hoverValue !== null) {
         hoverValue = null;
-        renderStars();
+        updateVisuals(doc.activeElement);
       }
     });
 
-    renderStars();
+    updateVisuals();
     wrap.setValue = (nextVal) => {
       currentValue = normalizeFiveStar(nextVal);
       hoverValue = null;
-      renderStars();
+      updateVisuals();
     };
     return wrap;
   }

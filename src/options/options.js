@@ -1,6 +1,7 @@
 // Options page controller
 let customPatterns = [];
 let editingIndex = null;
+let modalTriggerEl = null;
 
 // Initialize
 document.addEventListener('DOMContentLoaded', async () => {
@@ -62,11 +63,15 @@ async function loadDevMode() {
     const customPanel = document.getElementById('custom-tab');
     if (customBtn && customBtn.classList.contains('active')) {
       customBtn.classList.remove('active');
+      customBtn.setAttribute('aria-selected', 'false');
+      customBtn.setAttribute('tabindex', '-1');
       customPanel.classList.remove('active');
       const notifBtn = document.querySelector('.tab-btn[data-tab="notifications"]');
       const notifPanel = document.getElementById('notifications-tab');
       if (notifBtn && notifPanel) {
         notifBtn.classList.add('active');
+        notifBtn.setAttribute('aria-selected', 'true');
+        notifBtn.setAttribute('tabindex', '0');
         notifPanel.classList.add('active');
       }
     }
@@ -75,19 +80,43 @@ async function loadDevMode() {
 
 // Setup tab switching
 function setupTabs() {
-  const tabButtons = document.querySelectorAll('.tab-btn');
-  const tabContents = document.querySelectorAll('.tab-content');
+  const tabButtons = [...document.querySelectorAll('.tab-btn')];
+  const tabContents = [...document.querySelectorAll('.tab-content')];
+
+  function activateTab(button, { focus = false } = {}) {
+    const tabName = button.dataset.tab;
+    tabButtons.forEach((btn) => {
+      const isActive = btn === button;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-selected', String(isActive));
+      btn.setAttribute('tabindex', isActive ? '0' : '-1');
+    });
+    tabContents.forEach((content) => content.classList.remove('active'));
+    document.getElementById(`${tabName}-tab`)?.classList.add('active');
+    if (focus) button.focus();
+  }
 
   tabButtons.forEach((button) => {
-    button.addEventListener('click', () => {
-      const tabName = button.dataset.tab;
-
-      // Update active states
-      tabButtons.forEach((btn) => btn.classList.remove('active'));
-      tabContents.forEach((content) => content.classList.remove('active'));
-
-      button.classList.add('active');
-      document.getElementById(`${tabName}-tab`).classList.add('active');
+    button.addEventListener('click', () => activateTab(button));
+    button.addEventListener('keydown', (e) => {
+      const visibleTabs = tabButtons.filter(
+        (btn) => !btn.classList.contains('dev-only') || document.body.classList.contains('dev-mode')
+      );
+      const idx = visibleTabs.indexOf(button);
+      if (idx === -1) return;
+      let nextIdx = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        nextIdx = (idx + 1) % visibleTabs.length;
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        nextIdx = (idx - 1 + visibleTabs.length) % visibleTabs.length;
+      } else if (e.key === 'Home') {
+        nextIdx = 0;
+      } else if (e.key === 'End') {
+        nextIdx = visibleTabs.length - 1;
+      }
+      if (nextIdx === null) return;
+      e.preventDefault();
+      activateTab(visibleTabs[nextIdx], { focus: true });
     });
   });
 }
@@ -362,14 +391,21 @@ function createPatternCard(pattern, index) {
   const actions = document.createElement('div');
   actions.className = 'pattern-actions';
 
+  const editLabel = chrome.i18n.getMessage('optionsCardEdit') || 'Edit';
+  const deleteLabel = chrome.i18n.getMessage('optionsCardDelete') || 'Delete';
+
   const editBtn = document.createElement('button');
+  editBtn.type = 'button';
   editBtn.className = 'icon-btn';
-  editBtn.textContent = chrome.i18n.getMessage('optionsCardEdit');
+  editBtn.textContent = editLabel;
+  editBtn.setAttribute('aria-label', `${editLabel} ${pattern.name}`);
   editBtn.addEventListener('click', () => editPattern(index));
 
   const deleteBtn = document.createElement('button');
+  deleteBtn.type = 'button';
   deleteBtn.className = 'icon-btn delete';
-  deleteBtn.textContent = chrome.i18n.getMessage('optionsCardDelete');
+  deleteBtn.textContent = deleteLabel;
+  deleteBtn.setAttribute('aria-label', `${deleteLabel} ${pattern.name}`);
   deleteBtn.addEventListener('click', () => deletePattern(index));
 
   actions.appendChild(editBtn);
@@ -428,11 +464,46 @@ function createPatternCard(pattern, index) {
 }
 
 // Modal management
+function getModalFocusables(modal) {
+  return [
+    ...modal.querySelectorAll(
+      'button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+    ),
+  ].filter((el) => {
+    if (el.getAttribute('aria-hidden') === 'true') return false;
+    const style = typeof getComputedStyle === 'function' ? getComputedStyle(el) : null;
+    return !style || (style.display !== 'none' && style.visibility !== 'hidden');
+  });
+}
+
+function handleModalKeydown(e) {
+  const modal = document.getElementById('pattern-modal');
+  if (!modal || modal.classList.contains('hidden')) return;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    closeModal();
+    return;
+  }
+  if (e.key === 'Tab') {
+    const focusables = getModalFocusables(modal);
+    if (!focusables.length) return;
+    const idx = focusables.indexOf(document.activeElement);
+    if (e.shiftKey && (idx <= 0 || idx === -1)) {
+      e.preventDefault();
+      focusables[focusables.length - 1].focus();
+    } else if (!e.shiftKey && (idx === focusables.length - 1 || idx === -1)) {
+      e.preventDefault();
+      focusables[0].focus();
+    }
+  }
+}
+
 function openModal(index = null) {
   const modal = document.getElementById('pattern-modal');
   const title = document.getElementById('modal-title');
   const form = document.getElementById('pattern-form');
 
+  modalTriggerEl = document.activeElement;
   editingIndex = index;
 
   if (index !== null) {
@@ -449,12 +520,23 @@ function openModal(index = null) {
   }
 
   modal.classList.remove('hidden');
+  document.addEventListener('keydown', handleModalKeydown);
+  const firstInput = document.getElementById('domain-input') || getModalFocusables(modal)[0];
+  firstInput?.focus?.();
 }
 
 function closeModal() {
   const modal = document.getElementById('pattern-modal');
   modal.classList.add('hidden');
+  document.removeEventListener('keydown', handleModalKeydown);
   editingIndex = null;
+  const trigger = modalTriggerEl;
+  modalTriggerEl = null;
+  if (trigger && typeof trigger.focus === 'function' && trigger.isConnected) {
+    trigger.focus();
+  } else {
+    document.getElementById('add-pattern-btn')?.focus?.();
+  }
 }
 
 // Populate form with pattern data

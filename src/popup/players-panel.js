@@ -342,6 +342,8 @@
     let activeSubTab = 'activity'; // 'activity' | 'affinities' | 'messages'
     let activeThread = null; // { username, displayName, preview, messages: [] }
     let activeInvite = null; // { recipientId, username, displayName, gameQuery, selectedGame, searchResults, playPace, message, platformAlias, aliasRequiredPlatform, sending, error }
+    let lastThreadTrigger = null;
+    let lastInviteTrigger = null;
     let inviteSearchTimer = null;
 
     let unreadSenders = []; // [{ username, displayName, preview, unread: true }]
@@ -399,6 +401,7 @@
 
     function openThread({ username, displayName, preview = '', prefill = '' }) {
       if (!username) return;
+      lastThreadTrigger = doc?.activeElement || null;
       activeInvite = null;
       const existing = sentHistoryByUser.get(username) || [];
       activeThread = {
@@ -412,15 +415,30 @@
       };
       render();
       const input = doc?.getElementById('players-thread-input');
-      if (input && prefill) {
-        input.value = prefill;
+      if (input) {
+        if (prefill) input.value = prefill;
         input.focus();
       }
     }
 
     function closeThread() {
+      const prevUsername = activeThread?.username;
       activeThread = null;
       render();
+      const trigger = lastThreadTrigger;
+      lastThreadTrigger = null;
+      if (trigger && typeof trigger.focus === 'function' && trigger.isConnected) {
+        trigger.focus();
+      } else if (prevUsername) {
+        const safeUser =
+          typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+            ? CSS.escape(prevUsername)
+            : String(prevUsername).replace(/["\\]/g, '\\$&');
+        const row =
+          doc?.querySelector(`[data-thread-username="${safeUser}"]`) ||
+          doc?.querySelector(`[data-username="${safeUser}"]`);
+        (row || doc?.getElementById(`players-tab-${activeSubTab}`))?.focus?.();
+      }
     }
 
     async function searchGamesForInvite(query, { autoSelectExact = false } = {}) {
@@ -471,6 +489,7 @@
         openThread({ username, displayName, prefill });
         return;
       }
+      lastInviteTrigger = doc?.activeElement || null;
       activeThread = null;
       activeInvite = {
         recipientId,
@@ -488,6 +507,11 @@
         error: '',
       };
       render();
+      const initialFocus =
+        doc?.getElementById('players-invite-game-input') ||
+        doc?.getElementById('players-invite-message') ||
+        doc?.getElementById('players-invite-back');
+      initialFocus?.focus?.();
       if (gameName && !boardgameId) {
         searchGamesForInvite(gameName, { autoSelectExact: true });
       }
@@ -497,6 +521,13 @@
       clearTimeout(inviteSearchTimer);
       activeInvite = null;
       render();
+      const trigger = lastInviteTrigger;
+      lastInviteTrigger = null;
+      if (trigger && typeof trigger.focus === 'function' && trigger.isConnected) {
+        trigger.focus();
+      } else {
+        doc?.getElementById(`players-tab-${activeSubTab}`)?.focus?.();
+      }
     }
 
     async function handleSendPlayInvitation() {
@@ -733,6 +764,20 @@
       }
     }
 
+    function createUnreadDot(isUnread) {
+      const dot = doc.createElement('span');
+      dot.className = isUnread ? 'pl-unread-dot' : 'pl-unread-dot pl-unread-dot--read';
+      if (isUnread) {
+        const sr = doc.createElement('span');
+        sr.className = 'sr-only';
+        sr.textContent = t('popupUnreadIndicator', [], 'Unread');
+        dot.appendChild(sr);
+      } else {
+        dot.setAttribute('aria-hidden', 'true');
+      }
+      return dot;
+    }
+
     function renderActivityView(container) {
       const hasUnreadMsgs = unreadSenders.some((s) => s.unread);
       if (hasUnreadMsgs) {
@@ -744,13 +789,12 @@
         unreadSenders
           .filter((s) => s.unread)
           .forEach((sender) => {
-            const row = doc.createElement('div');
-            row.className = 'pl-row pl-row--clickable';
+            const row = doc.createElement('button');
+            row.type = 'button';
+            row.className = 'pl-row pl-row--clickable pl-row--btn';
             row.dataset.username = sender.username;
 
-            const dot = doc.createElement('span');
-            dot.className = 'pl-unread-dot';
-            row.appendChild(dot);
+            row.appendChild(createUnreadDot(true));
 
             row.appendChild(createAvatarNode(sender.displayName || sender.username));
 
@@ -767,11 +811,10 @@
             body.appendChild(sub);
             row.appendChild(body);
 
-            const replyBtn = doc.createElement('button');
-            replyBtn.type = 'button';
-            replyBtn.className = 'ed-text-action pl-inline-btn';
-            replyBtn.textContent = t('popupPlayersReplyCta', [], 'Reply');
-            row.appendChild(replyBtn);
+            const replyLabel = doc.createElement('span');
+            replyLabel.className = 'ed-text-action pl-inline-btn';
+            replyLabel.textContent = t('popupPlayersReplyCta', [], 'Reply');
+            row.appendChild(replyLabel);
 
             row.addEventListener('click', () => {
               openThread({
@@ -825,17 +868,25 @@
         const row = doc.createElement('div');
         row.className = `pl-row ${n.is_read ? 'pl-row--read' : 'pl-row--unread'}`;
 
-        const dot = doc.createElement('span');
-        dot.className = n.is_read ? 'pl-unread-dot pl-unread-dot--read' : 'pl-unread-dot';
-        row.appendChild(dot);
+        row.appendChild(createUnreadDot(!n.is_read));
 
         const body = doc.createElement('div');
         body.className = 'pl-body';
 
         const top = doc.createElement('div');
         top.className = 'pl-notif-head';
-        const titleEl = doc.createElement('span');
-        titleEl.className = 'pl-title';
+        const titleEl =
+          n.url || !n.is_read ? doc.createElement('button') : doc.createElement('span');
+        if (titleEl.tagName === 'BUTTON') {
+          titleEl.type = 'button';
+          titleEl.className = 'pl-title pl-title-link';
+          titleEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            handleNotificationOpen(n);
+          });
+        } else {
+          titleEl.className = 'pl-title';
+        }
         titleEl.textContent = n.title;
         top.appendChild(titleEl);
         if (n.time) {
@@ -902,7 +953,9 @@
           const openBtn = doc.createElement('button');
           openBtn.type = 'button';
           openBtn.className = 'ed-text-action pl-inline-btn';
-          openBtn.textContent = t('popupPlayersOpenTarget', [], 'View ↗');
+          const viewText = t('popupPlayersOpenTarget', [], 'View ↗');
+          openBtn.textContent = viewText;
+          if (n.title) openBtn.setAttribute('aria-label', `${n.title} — ${viewText}`);
           openBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             handleNotificationOpen(n);
@@ -1190,13 +1243,12 @@
         container.appendChild(empty);
       } else {
         list.forEach((item) => {
-          const row = doc.createElement('div');
-          row.className = 'pl-row pl-row--clickable';
+          const row = doc.createElement('button');
+          row.type = 'button';
+          row.className = 'pl-row pl-row--clickable pl-row--btn';
           row.dataset.threadUsername = item.username;
 
-          const dot = doc.createElement('span');
-          dot.className = item.unread ? 'pl-unread-dot' : 'pl-unread-dot pl-unread-dot--read';
-          row.appendChild(dot);
+          row.appendChild(createUnreadDot(Boolean(item.unread)));
 
           row.appendChild(createAvatarNode(item.displayName || item.username));
 
@@ -1215,6 +1267,7 @@
 
           const chevron = doc.createElement('span');
           chevron.className = 'ed-muted-arrow';
+          chevron.setAttribute('aria-hidden', 'true');
           chevron.textContent = '›';
           row.appendChild(chevron);
 
@@ -1324,6 +1377,7 @@
       if (activeThread.error) {
         const errEl = doc.createElement('div');
         errEl.className = 'pl-thread-error';
+        errEl.setAttribute('role', 'alert');
         errEl.textContent = activeThread.error;
         container.appendChild(errEl);
       }
@@ -1336,7 +1390,9 @@
       input.type = 'text';
       input.id = 'players-thread-input';
       input.className = 'ed-search-input pl-composer-input';
-      input.placeholder = t('popupPlayersReplyPlaceholder', [], 'Write a quick reply…');
+      const replyPh = t('popupPlayersReplyPlaceholder', [], 'Write a quick reply…');
+      input.placeholder = replyPh;
+      input.setAttribute('aria-label', replyPh);
       if (activeThread.prefill) input.value = activeThread.prefill;
       input.disabled = activeThread.sending;
 
@@ -1415,6 +1471,9 @@
         clearBtn.type = 'button';
         clearBtn.id = 'players-invite-clear-game';
         clearBtn.className = 'ed-ghost-icon';
+        const clearLabel = t('popupPlayersInviteClearGame', [], 'Clear selected game');
+        clearBtn.setAttribute('aria-label', clearLabel);
+        clearBtn.title = clearLabel;
         clearBtn.textContent = '✕';
         clearBtn.addEventListener('click', () => {
           activeInvite.selectedGame = null;
@@ -1529,11 +1588,13 @@
       msgInput.type = 'text';
       msgInput.id = 'players-invite-message';
       msgInput.className = 'ed-search-input';
-      msgInput.placeholder = t(
+      const msgPh = t(
         'popupPlayersInviteMessagePlaceholder',
         [],
         'Optional note (e.g. Free tonight?)…'
       );
+      msgInput.placeholder = msgPh;
+      msgInput.setAttribute('aria-label', msgPh);
       msgInput.value = activeInvite.message || '';
       msgInput.disabled = activeInvite.sending;
       msgInput.addEventListener('input', (e) => {
@@ -1545,6 +1606,7 @@
       if (activeInvite.error) {
         const errEl = doc.createElement('div');
         errEl.className = 'pl-thread-error';
+        errEl.setAttribute('role', 'alert');
         errEl.textContent = activeInvite.error;
         form.appendChild(errEl);
       }
@@ -1582,8 +1644,27 @@
       if (subbar) {
         subbar.style.display = activeThread || activeInvite ? 'none' : '';
         subbar.querySelectorAll('.f-tab').forEach((btn) => {
-          btn.classList.toggle('active', btn.dataset.subtab === activeSubTab);
+          const isActive = btn.dataset.subtab === activeSubTab;
+          btn.classList.toggle('active', isActive);
+          btn.setAttribute('aria-selected', String(isActive));
+          btn.setAttribute('tabindex', isActive ? '0' : '-1');
         });
+      }
+      if (activeThread || activeInvite) {
+        body.setAttribute('role', 'dialog');
+        body.setAttribute('aria-modal', 'true');
+        body.setAttribute(
+          'aria-label',
+          (activeThread || activeInvite).displayName ||
+            (activeThread || activeInvite).username ||
+            ''
+        );
+        body.removeAttribute('aria-labelledby');
+      } else {
+        body.setAttribute('role', 'tabpanel');
+        body.setAttribute('aria-labelledby', `players-tab-${activeSubTab}`);
+        body.removeAttribute('aria-modal');
+        body.removeAttribute('aria-label');
       }
 
       body.textContent = '';
@@ -1720,15 +1801,41 @@
       }
     }
 
+    function handleBodyKeydown(e) {
+      if (e.key === 'Tab' && (activeThread || activeInvite)) {
+        helpers?.trapFocusTab?.(doc?.getElementById('players-content'), e, doc);
+        return;
+      }
+      if (e.key !== 'Escape') return;
+      if (activeInvite) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeInviteComposer();
+      } else if (activeThread) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeThread();
+      }
+    }
+
     function init() {
       if (initialized || !doc) return;
       initialized = true;
 
-      doc.querySelectorAll('#players-subbar .f-tab').forEach((btn) => {
+      const subTabs = [...doc.querySelectorAll('#players-subbar .f-tab')];
+      subTabs.forEach((btn, idx) => {
         btn.addEventListener('click', () => {
           setSubTab(btn.dataset.subtab || 'activity');
         });
+        btn.addEventListener('keydown', (e) => {
+          helpers?.handleTablistKeydown?.(subTabs, idx, e, (_nextIdx, target) => {
+            setSubTab(target.dataset.subtab || 'activity');
+            target.focus();
+          });
+        });
       });
+
+      doc.getElementById('players-content')?.addEventListener('keydown', handleBodyKeydown);
 
       if (state && typeof state.subscribe === 'function') {
         unsubscribe = state.subscribe(onStateChange);
@@ -1738,6 +1845,7 @@
 
     function destroy() {
       clearTimeout(inviteSearchTimer);
+      doc?.getElementById('players-content')?.removeEventListener('keydown', handleBodyKeydown);
       if (unsubscribe) {
         unsubscribe();
         unsubscribe = null;

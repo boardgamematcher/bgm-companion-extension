@@ -333,6 +333,10 @@
     cssTexts = [],
     onMouseEnter,
     onMouseLeave,
+    onFocus,
+    onBlur,
+    onClick,
+    onKeyDown,
   } = {}) {
     const corner = VALID_CORNERS.has(badgeCorner) ? badgeCorner : 'top-right';
     const host = document.createElement('span');
@@ -344,19 +348,29 @@
       cssTexts,
       theme,
       themeController,
-      innerHtml: `<button type="button" class="bgm-cat-badge bgm-badge bgm-badge--compact" aria-label="BoardGameMatcher: ${escapeAttr(gameName)}"><span>BGM</span></button>`,
+      innerHtml: `<button type="button" class="bgm-cat-badge bgm-badge bgm-badge--compact" aria-label="BoardGameMatcher: ${escapeAttr(gameName)}" aria-haspopup="dialog" aria-expanded="false"><span>BGM</span></button>`,
     });
 
     const btn = root.querySelector('.bgm-cat-badge');
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      if (typeof onClick === 'function') onClick(host, btn, e);
     });
     if (typeof onMouseEnter === 'function') {
-      btn.addEventListener('mouseenter', () => onMouseEnter(host, btn));
+      btn.addEventListener('mouseenter', (e) => onMouseEnter(host, btn, e));
     }
     if (typeof onMouseLeave === 'function') {
-      btn.addEventListener('mouseleave', () => onMouseLeave(host, btn));
+      btn.addEventListener('mouseleave', (e) => onMouseLeave(host, btn, e));
+    }
+    if (typeof onFocus === 'function') {
+      btn.addEventListener('focus', (e) => onFocus(host, btn, e));
+    }
+    if (typeof onBlur === 'function') {
+      btn.addEventListener('blur', (e) => onBlur(host, btn, e));
+    }
+    if (typeof onKeyDown === 'function') {
+      btn.addEventListener('keydown', (e) => onKeyDown(host, btn, e));
     }
 
     return host;

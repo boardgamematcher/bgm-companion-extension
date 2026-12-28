@@ -505,4 +505,71 @@ describe('BGA post-game prompt UI flow & consent (BGM-1675)', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(storage.data.postGamePromptEnabled).toBe(false);
   });
+
+  test('keyboard rating supports whole stars (1-5), half-star arrow preview, ARIA alerts/status, and Escape dismiss', async () => {
+    setupEndgameDom();
+    const calls = [];
+    const sendMock = async (msg) => {
+      calls.push(msg);
+      if (msg.action === 'resolvePostGamePrompt') {
+        return {
+          authenticated: true,
+          user: { username: 'julien', ratings_count: 5 },
+          game: BASE_GAME,
+          userRating: null,
+          coverInjected: false,
+        };
+      }
+      if (msg.action === 'setGameRating') return { success: true };
+      return {};
+    };
+
+    await BgmPostGamePrompt.runPostGamePromptFlow({
+      doc: document,
+      loc: TABLE_LOC,
+      storageLocal: storage,
+      sendMessage: sendMock,
+      now: () => NOW,
+    });
+
+    const host = document.getElementById('bgm-post-game-prompt');
+    const shadow = host.shadowRoot;
+    expect(shadow.querySelector('.bgm-pg-error').getAttribute('role')).toBe('alert');
+
+    const star4 = shadow.querySelector('.bgm-pg-star-btn[data-value="4"]');
+    Object.defineProperty(star4, 'offsetWidth', { value: 24 });
+    star4.focus();
+
+    // ArrowLeft from star 4 previews 3.5★ before submitting
+    star4.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    expect(shadow.querySelector('.bgm-pg-scale').textContent).toBe('3.5 ★');
+    // ArrowRight restores 4.0★
+    star4.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(shadow.querySelector('.bgm-pg-scale').textContent).toBe('4.0 ★');
+
+    // Keyboard click with offsetX === 0 submits 4 (or previewed 4.0), NOT 3.5
+    const kbClick = new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      detail: 0,
+      clientX: 0,
+      clientY: 0,
+    });
+    Object.defineProperty(kbClick, 'offsetX', { value: 0 });
+    star4.dispatchEvent(kbClick);
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(calls.find((c) => c.action === 'setGameRating')).toEqual({
+      action: 'setGameRating',
+      gameId: 'game-uuid-1',
+      rating: 4,
+    });
+    expect(shadow.querySelector('.bgm-pg-done').getAttribute('role')).toBe('status');
+
+    // Escape dismisses the prompt
+    shadow.querySelector('.bgm-pg-done-close').dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+    );
+    expect(host.classList.contains('bgm-hidden')).toBe(true);
+  });
 });

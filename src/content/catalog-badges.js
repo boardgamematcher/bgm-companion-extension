@@ -384,13 +384,22 @@ function createTooltip({
     ${footerHtml}
   `;
   const badgeApi = getBgmBadge();
-  return badgeApi.createDetailSurface({
+  const surface = badgeApi.createDetailSurface({
     id,
     hostClass,
     innerHtml,
     themeController,
     cssFiles: [badgeApi.TOKENS_CSS_FILE, badgeApi.BASE_CSS_FILE, ...CATALOG_CSS_FILES],
   });
+  const wrap = tooltipRoot(surface).querySelector('.bgm-shadow-root');
+  if (wrap) {
+    wrap.setAttribute('role', showDisplayModeControl ? 'dialog' : 'region');
+    if (showDisplayModeControl) {
+      wrap.setAttribute('aria-modal', 'true');
+    }
+    wrap.setAttribute('aria-label', 'BoardGameMatcher');
+  }
+  return surface;
 }
 
 function tooltipRoot(tooltip) {
@@ -412,7 +421,7 @@ function positionTooltip(tooltip, badge) {
 
 function setLoading(tooltip) {
   tooltipRoot(tooltip).querySelector('.bgm-ct-body').innerHTML =
-    '<div class="bgm-ct-loading"><div class="bgm-ct-spinner"></div></div>';
+    `<div class="bgm-ct-loading" role="status" aria-live="polite" aria-label="${esc(msg('cardLoading', 'Loading…'))}"><div class="bgm-ct-spinner" aria-hidden="true"></div></div>`;
 }
 
 function formatTooltipError(code) {
@@ -427,7 +436,7 @@ function formatTooltipError(code) {
 
 function setError(tooltip, code) {
   tooltipRoot(tooltip).querySelector('.bgm-ct-body').innerHTML =
-    `<div class="bgm-ct-error">${esc(formatTooltipError(code))}</div>`;
+    `<div class="bgm-ct-error" role="alert">${esc(formatTooltipError(code))}</div>`;
 }
 
 function renderGame(
@@ -625,24 +634,107 @@ function injectBadges(getTargets, deps = {}) {
   let hideTimer = null;
   let currentGame = null;
   let activeMode = null;
+  let activeBadgeBtn = null;
+  let suppressFocusOpenBtn = null;
+  let pendingFocusTooltip = false;
+  let focusEnteredTooltip = false;
+
+  function getTooltipFocusable() {
+    return [
+      ...tooltipRoot(tooltip).querySelectorAll(
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      ),
+    ];
+  }
+
+  function focusFirstInTooltip() {
+    const focusables = getTooltipFocusable();
+    if (focusables.length > 0) {
+      focusEnteredTooltip = true;
+      focusables[0].focus();
+    }
+    pendingFocusTooltip = false;
+  }
+
+  function hideNow({ restoreFocus = false } = {}) {
+    clearTimeout(hideTimer);
+    tooltip.classList.add('bgm-ct-hidden');
+    currentGame = null;
+    pendingFocusTooltip = false;
+    focusEnteredTooltip = false;
+    const prevBtn = activeBadgeBtn;
+    activeBadgeBtn = null;
+    if (prevBtn) {
+      prevBtn.setAttribute('aria-expanded', 'false');
+      if (restoreFocus && typeof prevBtn.focus === 'function') {
+        suppressFocusOpenBtn = prevBtn;
+        prevBtn.focus();
+        setTimeout(() => {
+          if (suppressFocusOpenBtn === prevBtn) suppressFocusOpenBtn = null;
+        }, 0);
+      }
+    }
+  }
 
   function keepTooltip() {
     clearTimeout(hideTimer);
   }
   function scheduleHide() {
+    clearTimeout(hideTimer);
     hideTimer = setTimeout(() => {
-      tooltip.classList.add('bgm-ct-hidden');
-      currentGame = null;
+      if (focusEnteredTooltip || tooltipRoot(tooltip).activeElement) return;
+      hideNow({ restoreFocus: false });
     }, 200);
   }
 
+  const tooltipSurface =
+    tooltipRoot(tooltip).querySelector('.bgm-shadow-root') || tooltipRoot(tooltip);
   tooltip.addEventListener('mouseenter', keepTooltip);
   tooltip.addEventListener('mouseleave', scheduleHide);
+  tooltipSurface.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      hideNow({ restoreFocus: true });
+      return;
+    }
+    if (e.key === 'Tab' && focusEnteredTooltip) {
+      const focusables = getTooltipFocusable();
+      if (!focusables.length) return;
+      const active = tooltipRoot(tooltip).activeElement;
+      const idx = focusables.indexOf(active);
+      if (e.shiftKey && (idx <= 0 || idx === -1)) {
+        e.preventDefault();
+        focusables[focusables.length - 1].focus();
+      } else if (!e.shiftKey && idx === focusables.length - 1) {
+        e.preventDefault();
+        focusables[0].focus();
+      }
+    }
+  });
+  tooltipSurface.addEventListener('focusin', () => {
+    focusEnteredTooltip = true;
+    keepTooltip();
+  });
+  tooltipSurface.addEventListener('focusout', () => {
+    setTimeout(() => {
+      if (
+        focusEnteredTooltip &&
+        !tooltipRoot(tooltip).activeElement &&
+        document.activeElement !== tooltip
+      ) {
+        hideNow({ restoreFocus: false });
+      }
+    }, 0);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !tooltip.classList.contains('bgm-ct-hidden')) {
+      hideNow({ restoreFocus: activeBadgeBtn != null });
+    }
+  });
 
   function resetBadgedElements() {
-    clearTimeout(hideTimer);
-    tooltip.classList.add('bgm-ct-hidden');
-    currentGame = null;
+    hideNow({ restoreFocus: false });
     document
       .querySelectorAll(
         '.bgm-badge-host--compact, .bgm-badge-host--inline, .bgm-cat-badge, .bgm-cat-inline'
@@ -675,13 +767,24 @@ function injectBadges(getTargets, deps = {}) {
       ).catch(() => {});
     });
 
-  function showFor(badge, gameName, targetKey = gameName) {
+  function showFor(badge, gameName, targetKey = gameName, { moveFocus = false } = {}) {
     keepTooltip();
     tooltip.classList.remove('bgm-ct-hidden');
     positionTooltip(tooltip, badge);
 
-    if (currentGame === targetKey) return;
+    const nextBtn = badge?.shadowRoot?.querySelector('.bgm-cat-badge') || null;
+    if (activeBadgeBtn && activeBadgeBtn !== nextBtn) {
+      activeBadgeBtn.setAttribute('aria-expanded', 'false');
+    }
+    activeBadgeBtn = nextBtn;
+    activeBadgeBtn?.setAttribute('aria-expanded', 'true');
+
+    if (currentGame === targetKey) {
+      if (moveFocus) focusFirstInTooltip();
+      return;
+    }
     currentGame = targetKey;
+    pendingFocusTooltip = moveFocus;
     setLoading(tooltip);
 
     const meta = titleMetadata.get(targetKey) || titleMetadata.get(gameName);
@@ -707,6 +810,7 @@ function injectBadges(getTargets, deps = {}) {
         if (currentGame !== targetKey) return;
         if (!res?.game) {
           setError(tooltip, res?.error || 'not_found');
+          if (pendingFocusTooltip) focusFirstInTooltip();
           return;
         }
         renderGame(tooltip, {
@@ -719,9 +823,13 @@ function injectBadges(getTargets, deps = {}) {
           },
         });
         positionTooltip(tooltip, badge);
+        if (pendingFocusTooltip) focusFirstInTooltip();
       })
       .catch(() => {
-        if (currentGame === targetKey) setError(tooltip, 'error');
+        if (currentGame === targetKey) {
+          setError(tooltip, 'error');
+          if (pendingFocusTooltip) focusFirstInTooltip();
+        }
       });
   }
 
@@ -768,6 +876,30 @@ function injectBadges(getTargets, deps = {}) {
         cssFiles,
         onMouseEnter: (host) => showFor(host, gameName, lookupKey),
         onMouseLeave: scheduleHide,
+        onFocus: (host, btn) => {
+          if (suppressFocusOpenBtn === btn) {
+            suppressFocusOpenBtn = null;
+            return;
+          }
+          showFor(host, gameName, lookupKey);
+        },
+        onBlur: (_host, _btn, e) => {
+          if (e?.relatedTarget !== tooltip && !pendingFocusTooltip && !focusEnteredTooltip) {
+            scheduleHide();
+          }
+        },
+        onClick: (host) => showFor(host, gameName, lookupKey, { moveFocus: true }),
+        onKeyDown: (host, _btn, e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            hideNow({ restoreFocus: true });
+          } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            e.stopPropagation();
+            showFor(host, gameName, lookupKey, { moveFocus: true });
+          }
+        },
       });
       (wrap || img.parentElement).appendChild(badge);
     }

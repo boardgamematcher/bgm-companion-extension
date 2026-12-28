@@ -233,6 +233,8 @@ describe('BgmGameCard', () => {
 
     const wishlistBtn = container.querySelector('.bgm-collection-pill[data-type="wishlist"]');
     const ownBtn = container.querySelector('.bgm-collection-pill[data-type="own"]');
+    expect(ownBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(wishlistBtn.getAttribute('aria-pressed')).toBe('false');
 
     wishlistBtn.click();
     expect(wishlistBtn.classList.contains('bgm-loading')).toBe(true);
@@ -248,6 +250,7 @@ describe('BgmGameCard', () => {
 
     expect(wishlistBtn.classList.contains('bgm-loading')).toBe(false);
     expect(wishlistBtn.classList.contains('bgm-active')).toBe(true);
+    expect(wishlistBtn.getAttribute('aria-pressed')).toBe('true');
 
     // Unsuccessful response keeps active state unchanged and removes loading class
     ownBtn.click();
@@ -348,6 +351,68 @@ describe('BgmGameCard', () => {
     expect(sendMessage).toHaveBeenNthCalledWith(5, {
       action: 'openTab',
       url: 'https://boardgamematcher.com/game/ark-nova',
+    });
+  });
+
+  test('keyboard rating selects whole stars (1-5) on Enter/Space and half-stars via ArrowLeft/ArrowRight', async () => {
+    const sendMessage = jest.fn().mockResolvedValue({ success: true });
+
+    BgmGameCard.mount(container, {
+      variant: 'overlay',
+      game: sampleGame,
+      collectionTypes: [],
+      userRating: null,
+      hasCover: false,
+      showReviewLink: false,
+      sendMessage,
+    });
+    mockStarWidths(container, 'bgm-my-star', 20);
+
+    const group = container.querySelector('.bgm-my-stars');
+    expect(group.getAttribute('aria-label')).toBe('Your rating');
+
+    const stars = [...container.querySelectorAll('.bgm-my-star')];
+    expect(stars[3].getAttribute('aria-label')).toBe('4 / 5');
+
+    // Keyboard activation (detail === 0, offsetX === 0, clientX === 0) must submit whole star 4, NOT 3.5
+    stars[3].focus();
+    const kbClick = new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      detail: 0,
+      clientX: 0,
+      clientY: 0,
+    });
+    Object.defineProperty(kbClick, 'offsetX', { value: 0, configurable: true });
+    stars[3].dispatchEvent(kbClick);
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(sendMessage).toHaveBeenNthCalledWith(1, {
+      action: 'setGameRating',
+      gameId: 42,
+      rating: 4,
+    });
+
+    // ArrowLeft from star 4 (rating 4) previews 3.5, then keyboard click submits 3.5
+    stars[3].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    expect(stars[2].classList.contains('bgm-my-star-on')).toBe(true);
+    expect(stars[3].classList.contains('bgm-my-star-half')).toBe(true);
+
+    const kbHalfClick = new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      detail: 0,
+      clientX: 0,
+      clientY: 0,
+    });
+    Object.defineProperty(kbHalfClick, 'offsetX', { value: 0, configurable: true });
+    stars[3].dispatchEvent(kbHalfClick);
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(sendMessage).toHaveBeenNthCalledWith(2, {
+      action: 'setGameRating',
+      gameId: 42,
+      rating: 3.5,
     });
   });
 

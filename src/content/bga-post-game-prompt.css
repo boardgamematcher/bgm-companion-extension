@@ -87,6 +87,11 @@
   border: none;
   color: var(--bgm-text-muted);
   cursor: pointer;
+  min-width: 24px;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 2px 4px;
   font-size: 15px;
   line-height: 1;
@@ -178,11 +183,16 @@
 .bgm-pg-star-btn {
   background: none;
   border: none;
+  min-width: 24px;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 0 1px;
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
-  color: color-mix(in srgb, var(--bgm-text-muted) 35%, transparent);
+  color: var(--bgm-border-active);
   transition: color var(--bgm-duration-fast) var(--bgm-ease);
 }
 
@@ -191,11 +201,7 @@
 }
 
 .bgm-pg-star-btn.bgm-pg-star-half {
-  background: linear-gradient(
-    to right,
-    var(--bgm-amber) 50%,
-    color-mix(in srgb, var(--bgm-text-muted) 35%, transparent) 50%
-  );
+  background: linear-gradient(to right, var(--bgm-amber) 50%, var(--bgm-border-active) 50%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -243,6 +249,9 @@
   background: none;
   border: none;
   padding: 0;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
   color: var(--bgm-text-muted);
   cursor: pointer;
   text-decoration: underline;
@@ -258,6 +267,9 @@
   background: none;
   border: none;
   padding: 0;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
   color: var(--bgm-text-secondary);
   font-weight: 600;
   cursor: pointer;
@@ -326,6 +338,9 @@
   background: none;
   border: none;
   padding: 0;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
   color: var(--bgm-text-muted);
   font-size: 10.5px;
   cursor: pointer;

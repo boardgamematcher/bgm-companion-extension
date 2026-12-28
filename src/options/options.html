@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <title data-i18n="optionsTitle">BGM Companion Settings</title>
@@ -16,19 +16,56 @@
         </div>
       </header>
 
-      <nav class="tabs">
-        <button class="tab-btn dev-only" data-tab="custom" data-i18n="optionsTabCustom">
+      <nav
+        class="tabs"
+        role="tablist"
+        aria-label="Settings sections"
+        data-i18n-aria-label="optionsTabsAriaLabel"
+      >
+        <button
+          type="button"
+          id="tab-btn-custom"
+          class="tab-btn dev-only"
+          role="tab"
+          aria-selected="false"
+          aria-controls="custom-tab"
+          tabindex="-1"
+          data-tab="custom"
+          data-i18n="optionsTabCustom"
+        >
           Custom Patterns
         </button>
-        <button class="tab-btn active" data-tab="notifications" data-i18n="optionsTabNotifications">
+        <button
+          type="button"
+          id="tab-btn-notifications"
+          class="tab-btn active"
+          role="tab"
+          aria-selected="true"
+          aria-controls="notifications-tab"
+          tabindex="0"
+          data-tab="notifications"
+          data-i18n="optionsTabNotifications"
+        >
           General
         </button>
-        <button class="tab-btn" data-tab="help" data-i18n="optionsTabHelp">Help</button>
+        <button
+          type="button"
+          id="tab-btn-help"
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="help-tab"
+          tabindex="-1"
+          data-tab="help"
+          data-i18n="optionsTabHelp"
+        >
+          Help
+        </button>
       </nav>
 
       <main>
         <!-- Custom Patterns Tab -->
-        <div id="custom-tab" class="tab-content">
+        <div id="custom-tab" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-custom">
           <div id="custom-patterns" class="section-header">
             <h2 data-i18n="optionsCustomTitle">Custom Patterns</h2>
             <p class="subtitle" data-i18n="optionsCustomSubtitle">
@@ -61,7 +98,12 @@
         </div>
 
         <!-- Notifications Tab -->
-        <div id="notifications-tab" class="tab-content active">
+        <div
+          id="notifications-tab"
+          class="tab-content active"
+          role="tabpanel"
+          aria-labelledby="tab-btn-notifications"
+        >
           <div class="section-header">
             <h2 data-i18n="optionsLangTitle">Language</h2>
             <p class="subtitle" data-i18n="optionsLangSubtitle">
@@ -242,7 +284,7 @@
         </div>
 
         <!-- Help Tab -->
-        <div id="help-tab" class="tab-content">
+        <div id="help-tab" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-help">
           <div class="section-header">
             <h2 data-i18n="optionsHelpTitle">Help &amp; Documentation</h2>
           </div>
@@ -305,18 +347,34 @@
     </div>
 
     <!-- Pattern Editor Modal -->
-    <div id="pattern-modal" class="modal hidden">
+    <div
+      id="pattern-modal"
+      class="modal hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title"
+    >
       <div class="modal-content">
         <div class="modal-header">
           <h2 id="modal-title" data-i18n="optionsModalAddTitle">Add Pattern</h2>
-          <button id="modal-close" class="close-btn" aria-label="Close">&times;</button>
+          <button type="button" id="modal-close" class="close-btn" aria-label="Close">
+            &times;
+          </button>
         </div>
 
         <form id="pattern-form">
           <div class="form-group">
             <label for="domain-input" data-i18n="optionsFieldDomain">Domain *</label>
-            <input type="text" id="domain-input" placeholder="example.com" required />
-            <span class="hint" data-i18n="optionsFieldDomainHint">Without http:// or www</span>
+            <input
+              type="text"
+              id="domain-input"
+              placeholder="example.com"
+              aria-describedby="domain-hint"
+              required
+            />
+            <span id="domain-hint" class="hint" data-i18n="optionsFieldDomainHint"
+              >Without http:// or www</span
+            >
           </div>
 
           <div class="form-group">
@@ -326,8 +384,14 @@
 
           <div class="form-group">
             <label for="selector-input" data-i18n="optionsFieldSelector">CSS Selector *</label>
-            <input type="text" id="selector-input" placeholder=".product-name" required />
-            <span class="hint" data-i18n="optionsFieldSelectorHint"
+            <input
+              type="text"
+              id="selector-input"
+              placeholder=".product-name"
+              aria-describedby="selector-hint"
+              required
+            />
+            <span id="selector-hint" class="hint" data-i18n="optionsFieldSelectorHint"
               >CSS selector to find game names</span
             >
           </div>

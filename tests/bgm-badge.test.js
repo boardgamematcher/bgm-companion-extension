@@ -90,12 +90,33 @@ describe('BgmBadge unified Shadow DOM component (BGM-1560)', () => {
     const btn = root.querySelector('.bgm-cat-badge');
     expect(btn).not.toBeNull();
     expect(btn.getAttribute('aria-label')).toBe('BoardGameMatcher: Ark Nova');
+    expect(btn.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
 
     // Switching to follow-system on light OS toggles .light inside ShadowRoot
     for (const fn of listeners) {
       fn({ shopTheme: { oldValue: 'dark', newValue: 'follow-system' } }, 'local');
     }
     expect(root.classList.contains('light')).toBe(true);
+  });
+
+  test('compact badge invokes focus, blur, click, and keydown callbacks', () => {
+    const events = [];
+    const host = BgmBadge.createCompactBadge({
+      gameName: 'Cascadia',
+      cssTexts: [''],
+      onFocus: () => events.push('focus'),
+      onBlur: () => events.push('blur'),
+      onClick: () => events.push('click'),
+      onKeyDown: (_h, _b, e) => events.push(`keydown:${e.key}`),
+    });
+    document.body.appendChild(host);
+    const btn = host.shadowRoot.querySelector('.bgm-cat-badge');
+    btn.dispatchEvent(new FocusEvent('focus'));
+    btn.click();
+    btn.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    btn.dispatchEvent(new FocusEvent('blur'));
+    expect(events).toEqual(['focus', 'click', 'keydown:Escape', 'blur']);
   });
 
   test('inline badge renders catalog and wishlist variants inside open Shadow DOM', () => {

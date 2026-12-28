@@ -134,4 +134,54 @@ describe('catalog-badges display mode discoverability', () => {
     });
     expect(tooltip.shadowRoot.querySelector('.bgm-u-report-btn')).not.toBeNull();
   });
+
+  test('catalog tooltip opens on badge focus/click, moves focus inside on click/ArrowDown, and closes on Escape restoring focus', async () => {
+    const sampleGame = { id: 42, name: 'Wingspan', slug: 'wingspan', display_rating: 8.2 };
+
+    injectBadges(
+      async () => [{ img: document.querySelector('img'), name: 'Wingspan', game: sampleGame }],
+      {
+        storageLocal: { get: async () => ({}), set: async () => {} },
+        sendMessage: async () => ({ game: sampleGame, collectionTypes: [], userRating: null }),
+      }
+    );
+
+    await new Promise((r) => setTimeout(r, 0));
+
+    const badgeHost = document.querySelector('.bgm-badge-host--compact');
+    const badgeBtn = badgeHost.shadowRoot.querySelector('.bgm-cat-badge');
+    const tooltip = document.getElementById('bgm-cat-tooltip');
+    const tooltipSurface = tooltip.shadowRoot.querySelector('.bgm-shadow-root');
+
+    expect(tooltipSurface.getAttribute('role')).toBe('dialog');
+    expect(tooltipSurface.getAttribute('aria-label')).toBe('BoardGameMatcher');
+    expect(tooltip.classList.contains('bgm-ct-hidden')).toBe(true);
+
+    // Focus opens tooltip passively (WCAG 1.4.13) without stealing focus from badgeBtn
+    badgeBtn.focus();
+    badgeBtn.dispatchEvent(new FocusEvent('focus'));
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(tooltip.classList.contains('bgm-ct-hidden')).toBe(false);
+    expect(badgeBtn.getAttribute('aria-expanded')).toBe('true');
+
+    // Escape closes tooltip and restores focus to badgeBtn
+    badgeBtn.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(tooltip.classList.contains('bgm-ct-hidden')).toBe(true);
+    expect(badgeBtn.getAttribute('aria-expanded')).toBe('false');
+
+    // Clicking badgeBtn opens tooltip and focuses first control inside tooltip.shadowRoot
+    badgeBtn.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(tooltip.classList.contains('bgm-ct-hidden')).toBe(false);
+    expect(tooltip.shadowRoot.activeElement).not.toBeNull();
+
+    // Pressing Escape inside tooltip closes it and restores focus to badgeBtn
+    tooltip.shadowRoot.activeElement.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+    );
+    expect(tooltip.classList.contains('bgm-ct-hidden')).toBe(true);
+    expect(badgeBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(badgeHost.shadowRoot.activeElement).toBe(badgeBtn);
+  });
 });

@@ -41,6 +41,8 @@
     let reviewGames = null;
     let reviewDomain = null;
     let origExtractLabel = null;
+    let reviewTriggerEl = null;
+    let bulkTriggerEl = null;
     let bulkCancelRequested = false;
     let activeTabLoadCanceller = null;
     let countedKey = null;
@@ -176,13 +178,33 @@
         : t('popupReviewConfirm', [], 'Add to BGM');
     }
 
+    function handleReviewKeydown(e) {
+      const card = doc?.getElementById('card-review');
+      if (!card || card.style.display === 'none') return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        hideReviewPanel();
+        return;
+      }
+      if (e.key === 'Tab') {
+        helpers?.trapFocusTab?.(card, e, doc);
+      }
+    }
+
     function hideReviewPanel() {
       if (!doc) return;
       const card = doc.getElementById('card-review');
       const panes = doc.getElementById('tab-panes');
       if (card) card.style.display = 'none';
       if (panes) panes.style.display = '';
+      doc.removeEventListener('keydown', handleReviewKeydown);
       restoreExtractButton();
+      const trigger = reviewTriggerEl;
+      reviewTriggerEl = null;
+      if (trigger && typeof trigger.focus === 'function' && trigger.isConnected) {
+        trigger.focus();
+      }
     }
 
     async function showReviewPanel(games, ctx = {}) {
@@ -226,9 +248,12 @@
       const loading = doc.getElementById('review-loading');
       const gameList = doc.getElementById('review-game-list');
 
+      if (!reviewTriggerEl) reviewTriggerEl = doc.activeElement;
       if (domainEl) domainEl.textContent = reviewDomain || snap.domain || '';
       if (panes) panes.style.display = 'none';
       if (cardReview) cardReview.style.display = '';
+      doc.addEventListener('keydown', handleReviewKeydown);
+      doc.getElementById('review-back')?.focus?.();
       if (loading) loading.style.display = '';
       if (gameList) gameList.innerHTML = '';
 
@@ -497,6 +522,20 @@
       });
     }
 
+    function handleBulkKeydown(e) {
+      const bulkCard = doc?.getElementById('card-bulk-progress');
+      if (!bulkCard || bulkCard.style.display === 'none') return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        cancelBulkExtract();
+        return;
+      }
+      if (e.key === 'Tab') {
+        helpers?.trapFocusTab?.(bulkCard, e, doc);
+      }
+    }
+
     function showBulkProgress(page, maxPages, statusText) {
       if (!doc) return;
       const panes = doc.getElementById('tab-panes');
@@ -505,12 +544,20 @@
       const bulkBar = doc.getElementById('bulk-bar');
       const bulkStatus = doc.getElementById('bulk-status');
 
+      const wasHidden = !bulkCard || bulkCard.style.display === 'none';
+      if (wasHidden) {
+        bulkTriggerEl = doc.activeElement || null;
+      }
       if (panes) panes.style.display = 'none';
       if (cardReview) cardReview.style.display = 'none';
       if (bulkCard) bulkCard.style.display = '';
       const pct = maxPages > 0 ? Math.round(((page - 1) / maxPages) * 100) : 0;
       if (bulkBar) bulkBar.style.width = `${pct}%`;
       if (bulkStatus) bulkStatus.textContent = statusText;
+      if (wasHidden && bulkCard) {
+        doc.addEventListener('keydown', handleBulkKeydown);
+        doc.getElementById('bulk-cancel-btn')?.focus?.();
+      }
     }
 
     function hideBulkProgress() {
@@ -519,6 +566,12 @@
       const panes = doc.getElementById('tab-panes');
       if (bulkCard) bulkCard.style.display = 'none';
       if (panes) panes.style.display = '';
+      doc.removeEventListener('keydown', handleBulkKeydown);
+      const trigger = bulkTriggerEl;
+      bulkTriggerEl = null;
+      if (trigger && typeof trigger.focus === 'function' && trigger.isConnected) {
+        trigger.focus();
+      }
     }
 
     function cancelBulkExtract() {
@@ -804,6 +857,8 @@
 
     function destroy() {
       cancelBulkExtract();
+      doc?.removeEventListener('keydown', handleReviewKeydown);
+      doc?.removeEventListener('keydown', handleBulkKeydown);
       if (unsubscribe) {
         unsubscribe();
         unsubscribe = null;

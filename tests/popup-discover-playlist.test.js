@@ -77,6 +77,59 @@ describe('BgmStarRating (0.5★–5.0★ Letterboxd widget)', () => {
     widget.querySelectorAll('button.bgm-star-half')[8].click();
     expect(calls).toEqual([4.5, 0]);
   });
+
+  test('implements ARIA radiogroup with roving tabindex, arrow keys, and preserves focused button node', () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+
+    const calls = [];
+    const widget = createStarRatingWidget({
+      doc: document,
+      value: 2,
+      onRate: (v) => calls.push(v),
+    });
+    container.appendChild(widget);
+
+    expect(widget.getAttribute('role')).toBe('radiogroup');
+    const buttons = [...widget.querySelectorAll('button.bgm-star-half')];
+    expect(buttons).toHaveLength(10);
+
+    // Value 2.0 => index 3 (4th half-star) is checked and tabbable; others have tabindex="-1"
+    expect(buttons[3].getAttribute('aria-checked')).toBe('true');
+    expect(buttons[3].getAttribute('tabindex')).toBe('0');
+    expect(buttons[0].getAttribute('tabindex')).toBe('-1');
+
+    // Focus button 3 and click it to toggle off -> button DOM node must NOT be replaced
+    buttons[3].focus();
+    const focusedBefore = document.activeElement;
+    buttons[3].click();
+    expect(calls).toEqual([0]);
+    expect(document.activeElement).toBe(focusedBefore);
+    expect([...widget.querySelectorAll('button.bgm-star-half')][3]).toBe(buttons[3]);
+
+    // ArrowRight moves focus to next half-star (0.5 -> 1.0 ...) and invokes onRate
+    buttons[0].focus();
+    buttons[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(document.activeElement).toBe(buttons[1]);
+    expect(buttons[1].getAttribute('tabindex')).toBe('0');
+    expect(buttons[1].getAttribute('aria-checked')).toBe('true');
+    expect(buttons[0].getAttribute('tabindex')).toBe('-1');
+    expect(calls).toEqual([0, 1]);
+
+    // ArrowLeft moves focus back to buttons[0] (0.5★)
+    buttons[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    expect(document.activeElement).toBe(buttons[0]);
+    expect(calls).toEqual([0, 1, 0.5]);
+
+    // End jumps to 5.0★ (index 9), Delete clears to 0 without losing focus
+    buttons[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    expect(document.activeElement).toBe(buttons[9]);
+    expect(calls).toEqual([0, 1, 0.5, 5]);
+
+    buttons[9].dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+    expect(document.activeElement).toBe(buttons[9]);
+    expect(calls).toEqual([0, 1, 0.5, 5, 0]);
+  });
 });
 
 describe('Direction A Discover, Playlist, Settings & Account workflow (BGM-1578)', () => {

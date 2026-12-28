@@ -2529,5 +2529,44 @@
   },
   "cardWrongGameSent": {
     "message": "¡Reportado, gracias!"
+  },
+  "optionsTabsAriaLabel": {
+    "message": "Secciones de configuración"
+  },
+  "popupNavAriaLabel": {
+    "message": "Navegación principal"
+  },
+  "popupReviewBack": {
+    "message": "Volver"
+  },
+  "popupPrevPage": {
+    "message": "Página anterior"
+  },
+  "popupNextPage": {
+    "message": "Siguiente página"
+  },
+  "popupClearSearch": {
+    "message": "Borrar búsqueda"
+  },
+  "popupPlayersTabsAriaLabel": {
+    "message": "Secciones sociales"
+  },
+  "popupPlayersInviteClearGame": {
+    "message": "Quitar juego seleccionado"
+  },
+  "popupBgaShareExpand": {
+    "message": "Expandir"
+  },
+  "popupBgaShareCollapse": {
+    "message": "Contraer"
+  },
+  "popupCompatibleSiteIndicator": {
+    "message": "Sitio compatible detectado"
+  },
+  "popupUnreadIndicator": {
+    "message": "No leído"
+  },
+  "popupSortAriaLabel": {
+    "message": "Ordenar"
   }
 }

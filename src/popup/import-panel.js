@@ -349,6 +349,8 @@
 
       const statusEl = doc.createElement('div');
       statusEl.className = statusClassFor(job);
+      statusEl.setAttribute('role', job.status === 'error' ? 'alert' : 'status');
+      statusEl.setAttribute('aria-live', 'polite');
       statusEl.textContent =
         !job.status || job.status === 'idle'
           ? t(
@@ -451,6 +453,8 @@
 
       const statusEl = doc.createElement('div');
       statusEl.className = statusClassFor(job);
+      statusEl.setAttribute('role', job.status === 'error' ? 'alert' : 'status');
+      statusEl.setAttribute('aria-live', 'polite');
       statusEl.textContent = formatStatusLine(platform, job);
       info.appendChild(statusEl);
 
