@@ -321,6 +321,7 @@ function hydrateResolvedGame(res) {
     playing_time: res.playing_time ?? null,
     weight_average: res.weight_average ?? null,
     item_type: res.item_type ?? null,
+    digital_platforms: Array.isArray(res.digital_platforms) ? res.digital_platforms : [],
   };
   return {
     game,

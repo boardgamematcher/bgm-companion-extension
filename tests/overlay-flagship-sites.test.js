@@ -80,11 +80,16 @@ describe('Flagship in-page overlays (BGA, Yucata, Philibert, BGG — BGM-1581)',
     expect(container.querySelector('.bgm-rating-value').textContent).toBe('4.1/5');
   });
 
-  test('buildContextHint returns player hint on BGA/Yucata and online playability on shops/BGG', () => {
+  test('buildContextHint returns player hint on BGA/Yucata and online playability or Tabletop only on shops/BGG', () => {
     expect(buildContextHint('bga', {})).toContain('BGM');
     expect(buildContextHint('yucata', {})).toContain('BGM');
     expect(
       buildContextHint('bgg', { digital_platforms: [{ name: 'BGA' }, { name: 'Steam' }] })
-    ).toContain('BGA');
+    ).toBe('Playable online: BGA, Steam');
+    expect(
+      buildContextHint('philibertnet.com', { digital_platforms: ['board-game-arena', 'yucata'] })
+    ).toBe('Playable online: BGA, Yucata');
+    expect(buildContextHint('philibertnet.com', { digital_platforms: [] })).toBe('Tabletop only');
+    expect(buildContextHint('bgg', {})).toBe('Tabletop only');
   });
 });

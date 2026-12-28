@@ -288,28 +288,35 @@ function resolveFlagshipPlacement(rootDoc, adapter, overlayCfg, hostname = '') {
   return { ...fallback, isInline: fallback.anchor !== rootDoc.body };
 }
 
-function buildContextHint(adapterId, game) {
+function getGameCardApi() {
+  if (typeof BgmGameCard !== 'undefined') return BgmGameCard;
+  if (typeof module !== 'undefined' && typeof module.require === 'function') {
+    return module.require('./bgm-game-card.js');
+  }
+  return null;
+}
+
+function buildContextHintMeta(adapterId, game) {
   if (adapterId === 'bga' || adapterId === 'yucata') {
-    return overlayMsg('overlayHintPlayers', 'Find BGM players for this game');
+    return {
+      text: overlayMsg('overlayHintPlayers', 'Find BGM players for this game'),
+      tone: 'neutral',
+      title: '',
+    };
   }
-  const platforms = Array.isArray(game?.digital_platforms) ? game.digital_platforms : [];
-  if (platforms.length > 0) {
-    const names = platforms
-      .slice(0, 2)
-      .map((p) => (typeof p === 'string' ? p : p?.name || p?.slug || ''))
-      .filter(Boolean)
-      .join(', ');
-    if (names) {
-      return overlayMsg('overlayHintPlayableOn', `Playable online: ${names}`);
-    }
+  const cardApi = getGameCardApi();
+  if (cardApi && typeof cardApi.buildPlayabilityHint === 'function') {
+    return cardApi.buildPlayabilityHint(game);
   }
-  if (adapterId && adapterId !== 'bga' && adapterId !== 'yucata' && adapterId !== 'bgg') {
-    return overlayMsg(
-      'overlayHintRetail',
-      'Rate or bookmark to sync your BGM stats and player matches.'
-    );
-  }
-  return '';
+  return {
+    text: overlayMsg('overlayHintTabletopOnly', 'Tabletop only'),
+    tone: 'tabletop',
+    title: '',
+  };
+}
+
+function buildContextHint(adapterId, game) {
+  return buildContextHintMeta(adapterId, game).text;
 }
 
 function extractRetailOverlayPayload(rootDoc, url, profile, engine = getOverlayProfileEngine()) {
@@ -577,6 +584,7 @@ async function bgmGameOverlay() {
   contentSlot.className = 'bgm-overlay-content';
   loadingEl.replaceWith(contentSlot);
 
+  const hintMeta = buildContextHintMeta(activeAdapter?.id || hostname, game);
   BgmGameCard.mount(contentSlot, {
     variant: 'strip',
     game,
@@ -585,7 +593,9 @@ async function bgmGameOverlay() {
     hasCover: Boolean(coverInjected ?? imageFetched),
     showReviewLink: false,
     hideWishlist: true,
-    contextHint: buildContextHint(activeAdapter?.id || hostname, game),
+    contextHint: hintMeta.text,
+    contextTone: hintMeta.tone,
+    contextTitle: hintMeta.title,
     reportContext: activeAdapter
       ? null
       : {
@@ -611,6 +621,7 @@ if (typeof module !== 'undefined' && module.exports) {
     resolveFlagshipPlacement,
     findRetailInlineAnchor,
     buildContextHint,
+    buildContextHintMeta,
     BGA_ADAPTER,
     YUCATA_ADAPTER,
     BGG_ADAPTER,

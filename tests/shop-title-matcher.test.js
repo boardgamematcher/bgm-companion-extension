@@ -42,6 +42,7 @@ describe('ShopTitleMatcher', () => {
                   name: 'Azul',
                   display_rating: 3.9,
                   users_rated: 90000,
+                  digital_platforms: ['board-game-arena', 'steam'],
                   resolved_by: 'store_link',
                   confidence: 0.95,
                   gtin_matched: true,
@@ -93,7 +94,12 @@ describe('ShopTitleMatcher', () => {
     expect(calls[0].items[1].is_expansion).toBe(true);
 
     expect(results[0]).toMatchObject({
-      game: { id: 'bg-azul', slug: 'azul', name: 'Azul' },
+      game: {
+        id: 'bg-azul',
+        slug: 'azul',
+        name: 'Azul',
+        digital_platforms: ['board-game-arena', 'steam'],
+      },
       resolvedBy: 'store_link',
       gtinKnown: true,
     });
@@ -138,8 +144,16 @@ describe('ShopTitleMatcher', () => {
 
     await matcher.match('カタン', { shopDomain: 'amazon.co.jp' });
     await matcher.match('ウイングスパン', { shopDomain: 'amazon.co.jp' });
-    await matcher.match('Game A', { shopDomain: 'philibertnet.com', sku: '123', publisher: 'PubA' });
-    await matcher.match('Game B', { shopDomain: 'philibertnet.com', sku: '123', publisher: 'PubB' });
+    await matcher.match('Game A', {
+      shopDomain: 'philibertnet.com',
+      sku: '123',
+      publisher: 'PubA',
+    });
+    await matcher.match('Game B', {
+      shopDomain: 'philibertnet.com',
+      sku: '123',
+      publisher: 'PubB',
+    });
 
     expect(calls).toHaveLength(4);
     expect(Object.keys(cache)).toContain('bgmResolve:title:base:any:カタン');

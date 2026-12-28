@@ -9,7 +9,13 @@ test('Philibert product page renders the BGM overlay (BGM-976)', async ({ contex
     'shops/philibert-product.html'
   );
 
-  await mockResolve(context, { id: 13, name: 'Catan', slug: 'catan', display_rating: 7.2 });
+  await mockResolve(context, {
+    id: 13,
+    name: 'Catan',
+    slug: 'catan',
+    display_rating: 7.2,
+    digital_platforms: ['board-game-arena', 'steam'],
+  });
   await mockJson(context, 'https://boardgamematcher.com/api/collections/13', {
     collection_types: ['wanttoplay'],
   });
@@ -21,6 +27,9 @@ test('Philibert product page renders the BGM overlay (BGM-976)', async ({ contex
   await expect(overlay).toBeVisible({ timeout: 8000 });
   await expect(overlay.locator('.bgm-strip-card')).toBeVisible();
   await expect(overlay.locator('.bgm-strip-comm')).toHaveText('★ 3.6');
+  await expect(overlay.locator('.bgm-u-hint--online')).toHaveText(
+    /^(?:Playable online|Jouable en ligne|Online spielbar|Jugable en línea|Giocabile online)\s*:\s*BGA, Steam$/
+  );
   await expect(overlay.locator('.bgm-strip-pl[data-type="wanttoplay"].bgm-active')).toHaveCount(1);
   await expect(overlay.locator('[data-type="wishlist"]')).toHaveCount(0);
   await expect(overlay.locator('.bgm-overlay-open-link')).toHaveAttribute(
@@ -66,11 +75,7 @@ test('Philibert Heat uses player counts for both the overlay and popup', async (
   const profiles = JSON.parse(
     await readFile(new URL('../patterns/built-in.json', import.meta.url), 'utf8')
   );
-  await mockJson(
-    context,
-    /boardgamematcher\.com\/api\/companion\/profiles\.json/,
-    profiles
-  );
+  await mockJson(context, /boardgamematcher\.com\/api\/companion\/profiles\.json/, profiles);
   const worker = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));
   await worker.evaluate(() => refreshProfiles());
   await context.route(url, (route) =>
@@ -87,6 +92,7 @@ test('Philibert Heat uses player counts for both the overlay and popup', async (
           slug: 'heat-pedal-to-the-metal',
           min_players: 1,
           max_players: 6,
+          digital_platforms: [],
         }
       : null
   );
@@ -109,4 +115,7 @@ test('Philibert Heat uses player counts for both the overlay and popup', async (
   await expect(page.locator('#bgm-overlay .bgm-my-star-on')).toHaveCount(4);
   await expect(page.locator('#bgm-overlay [data-type="wishlist"]')).toHaveCount(0);
   await expect(page.locator('#bgm-overlay [data-type="wanttoplay"].bgm-active')).toHaveCount(1);
+  await expect(page.locator('#bgm-overlay .bgm-u-hint--tabletop')).toHaveText(
+    /^(?:Tabletop only|Jeu physique uniquement|Nur als Brettspiel|Solo juego físico|Solo gioco fisico)$/
+  );
 });

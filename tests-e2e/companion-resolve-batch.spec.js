@@ -42,6 +42,7 @@ test('Philibert catalog grid sends 1 single POST /api/companion/resolve batch (0
             name: it.name,
             display_rating: 4.1,
             users_rated: 500,
+            digital_platforms: idx === 0 ? ['board-game-arena', 'yucata'] : [],
             resolved_by: 'title_exact',
             confidence: 0.94,
             gtin_matched: false,
@@ -69,6 +70,19 @@ test('Philibert catalog grid sends 1 single POST /api/companion/resolve batch (0
   expect(resolveCalls[0].body.items).toHaveLength(8);
   expect(resolveCalls[0].body.items[0].external_id).toBe('1001');
   expect(resolveCalls[0].body.items[0].gtins).toEqual(['03770023051064']);
+
+  // Hovering catalog badges shows Playable online / Tabletop only inside the popover card
+  const badges = page.locator('.bgm-badge-host--compact');
+  await badges.nth(0).locator('.bgm-cat-badge').hover();
+  const tooltip = page.locator('#bgm-cat-tooltip');
+  await expect(tooltip.locator('.bgm-u-hint--online')).toHaveText(
+    /^(?:Playable online|Jouable en ligne|Online spielbar|Jugable en línea|Giocabile online)\s*:\s*BGA, Yucata$/
+  );
+
+  await badges.nth(1).locator('.bgm-cat-badge').hover();
+  await expect(tooltip.locator('.bgm-u-hint--tabletop')).toHaveText(
+    /^(?:Tabletop only|Jeu physique uniquement|Nur als Brettspiel|Solo juego físico|Solo gioco fisico)$/
+  );
 });
 
 test('Amazon /dp/ PDP resolves via ASIN+GTINs, fires 0-PII store-link observation, and submits 1-click Wrong game? report', async ({
@@ -133,23 +147,29 @@ test('Amazon /dp/ PDP resolves via ASIN+GTINs, fires 0-PII store-link observatio
     });
   });
 
-  await context.route('https://boardgamematcher.com/api/store-links/observations', (route, request) => {
-    storeObservations.push({ body: request.postDataJSON(), headers: request.headers() });
-    return route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ status: 'promoted' }),
-    });
-  });
+  await context.route(
+    'https://boardgamematcher.com/api/store-links/observations',
+    (route, request) => {
+      storeObservations.push({ body: request.postDataJSON(), headers: request.headers() });
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ status: 'promoted' }),
+      });
+    }
+  );
 
-  await context.route('https://boardgamematcher.com/api/companion/match-reports', (route, request) => {
-    matchReports.push({ body: request.postDataJSON(), headers: request.headers() });
-    return route.fulfill({
-      status: 201,
-      contentType: 'application/json',
-      body: JSON.stringify({ status: 'reported', distinct_reports: 1, quarantined: false }),
-    });
-  });
+  await context.route(
+    'https://boardgamematcher.com/api/companion/match-reports',
+    (route, request) => {
+      matchReports.push({ body: request.postDataJSON(), headers: request.headers() });
+      return route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({ status: 'reported', distinct_reports: 1, quarantined: false }),
+      });
+    }
+  );
 
   await mockJson(context, 'https://boardgamematcher.com/api/collections/**', {
     collection_types: ['wanttoplay'],

@@ -1988,7 +1988,17 @@
     "message": "Find BGM players for this game"
   },
   "overlayHintPlayableOn": {
-    "message": "Playable online"
+    "message": "Playable online: $PLATFORMS$",
+    "placeholders": {
+      "platforms": {
+        "content": "$1",
+        "example": "BGA, Steam"
+      }
+    }
+  },
+  "overlayHintTabletopOnly": {
+    "message": "Tabletop only",
+    "description": "Context hint on companion cards when a game has no digital adaptation."
   },
   "cardViewOnBgm": {
     "message": "View on BGM ↗"
