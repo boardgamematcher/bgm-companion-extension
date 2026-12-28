@@ -32,7 +32,8 @@ function makeI18n() {
             const idx = parseInt(n, 10) - 1;
             return idx >= 0 && idx < args.length ? args[idx] : '';
           });
-          out = out.replace(new RegExp(`\\$${name}\\$`, 'gi'), () => resolved);
+          const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          out = out.replace(new RegExp(`\\$${escaped}\\$`, 'gi'), () => resolved);
         }
       }
       return out.replace(/\$(\d+)/g, (_, n) => {
@@ -303,11 +304,28 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
     wf.init();
     await new Promise((r) => setTimeout(r, 0));
 
-    // Collapsible notice (zero emojis)
-    expect(document.getElementById('import-notice-body')).toBeNull();
-    document.getElementById('import-notice-toggle').click();
-    expect(document.getElementById('import-notice-body')).not.toBeNull();
+    // Pedagogical header + (i) info tooltip replace legacy double accordion (BGM-1815)
+    expect(document.getElementById('import-notice-toggle')).toBeNull();
+    expect(document.getElementById('import-more-platforms-toggle')).toBeNull();
+    const infoBtn = document.getElementById('import-info-btn');
+    const infoTip = document.getElementById('import-info-tooltip');
+    expect(infoBtn).not.toBeNull();
+    expect(infoTip).not.toBeNull();
+    expect(infoBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(infoTip.hidden).toBe(true);
+    infoBtn.click();
+    expect(infoBtn.getAttribute('aria-expanded')).toBe('true');
+    expect(infoTip.hidden).toBe(false);
+    infoBtn.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(infoBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(infoTip.hidden).toBe(true);
     expect(document.getElementById('import-panel').textContent).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
+
+    // Unified Plays card exposes all 5 platforms directly without hidden drawer
+    const playsCard = document.getElementById('import-plays-card');
+    expect(playsCard).not.toBeNull();
+    expect(playsCard.querySelector('[data-import-action="tabletopia"]')).not.toBeNull();
+    expect(playsCard.querySelector('[data-import-action="ludopedia"]')).not.toBeNull();
 
     // Expired BGA session has actionable Open BGA ↗ + Retry
     const openBgaBtn = document.querySelector('[data-open-login="bga"]');
@@ -389,11 +407,11 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
     wf.init();
     await new Promise((r) => setTimeout(r, 0));
 
-    // Dedicated BGA 1-click button appears once (no duplicate BGA row)
+    // Dedicated BGA 1-click button appears once inside the unified Plays card
     expect(document.querySelectorAll('[data-import-platform="bga"]')).toHaveLength(1);
     const bgaHeroBtn = document.getElementById('import-bga-hero-btn');
     expect(bgaHeroBtn).not.toBeNull();
-    expect(bgaHeroBtn.textContent).toBe('Import my BGA plays');
+    expect(bgaHeroBtn.textContent).toBe('Import');
 
     bgaHeroBtn.click();
     await new Promise((r) => setTimeout(r, 0));
@@ -894,6 +912,244 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
     });
     expect(s9.inline).toBe('Could not reach the BGA tab — reload the page and retry');
     expect(s9.disabled).toBe(false);
+    wf.destroy();
+  });
+
+  test('renders contextual BGA group/tournament card on *.boardgamearena.com with single primary amber CTA and localized sync states (BGM-1815)', async () => {
+    document.documentElement.innerHTML = popupHtml;
+
+    const createdTabs = [];
+    const toasts = [];
+    let nextSyncResponse = { success: true, reason: 'synced', syncedCount: 14 };
+
+    const state = createPopupState({
+      user: { id: 1, username: 'julien' },
+      activeTab: {
+        id: 77,
+        url: 'https://fr.boardgamearena.com/group?id=17757439',
+        title: 'Alexia Tournaments • Board Game Arena',
+      },
+    });
+    const bgmClient = createBgmClient({ defaultBaseUrl: 'https://boardgamematcher.com' });
+
+    const chromeApi = {
+      i18n: makeI18n(),
+      tabs: {
+        create: (opts) => createdTabs.push(opts),
+        sendMessage: (_tabId, msg, cb) => {
+          if (msg.action === 'forceSyncBgaTournaments') {
+            setTimeout(() => cb?.(nextSyncResponse), 10);
+          }
+        },
+      },
+      runtime: { sendMessage: (_m, cb) => cb?.({ accepted: true }) },
+      storage: {
+        local: { get: async () => ({}), set: async () => {} },
+        onChanged: { addListener: () => {}, removeListener: () => {} },
+      },
+    };
+
+    const wf = createImportPanelWorkflow({
+      state,
+      bgmClient,
+      doc: document,
+      chromeApi,
+      showToast: (text, type) => toasts.push({ text, type }),
+    });
+    wf.init();
+    await new Promise((r) => setTimeout(r, 0));
+
+    // Contextual card appears at top with clean group title and single primary amber CTA
+    const tournCard = document.getElementById('import-tournament-card');
+    expect(tournCard).not.toBeNull();
+    expect(tournCard.textContent).toContain('Alexia Tournaments');
+    const tournBtn = document.getElementById('sync-bga-tournaments-btn');
+    expect(tournBtn).not.toBeNull();
+    expect(tournBtn.classList.contains('imp-btn-primary')).toBe(true);
+    expect(document.getElementById('import-sync-all-btn').classList.contains('imp-btn-primary')).toBe(
+      false
+    );
+    expect(document.querySelectorAll('#import-panel .imp-btn-primary')).toHaveLength(1);
+
+    // Clicking sync shows progress bar, then synced count
+    tournBtn.click();
+    expect(
+      document.getElementById('import-tournament-card').querySelector('.imp-bar-fill')
+    ).not.toBeNull();
+    expect(document.getElementById('sync-bga-tournaments-btn').disabled).toBe(true);
+    await new Promise((r) => setTimeout(r, 25));
+    expect(document.getElementById('import-tournament-card').textContent).toContain('14');
+    expect(toasts[0].type).toBe('success');
+
+    // Group not allowed state
+    nextSyncResponse = { success: false, reason: 'group_not_allowed', syncedCount: 0 };
+    document.getElementById('sync-bga-tournaments-btn').click();
+    await new Promise((r) => setTimeout(r, 25));
+    expect(document.getElementById('import-tournament-card').textContent).toMatch(/approved|listed/i);
+
+    // Auth required state shows login CTA
+    nextSyncResponse = { success: false, reason: 'auth_required', syncedCount: 0 };
+    document.getElementById('sync-bga-tournaments-btn').click();
+    await new Promise((r) => setTimeout(r, 25));
+    const tournLoginBtn = document.querySelector('[data-open-tourn-login="bga"]');
+    expect(tournLoginBtn).not.toBeNull();
+    tournLoginBtn.click();
+    expect(createdTabs.some((t) => t.url.includes('boardgamearena.com'))).toBe(true);
+
+    // Leaving BGA group page hides contextual card and promotes Sync All to primary amber CTA
+    state.setSiteContext({
+      context: 'neutral',
+      tab: { id: 88, url: 'https://boardgamematcher.com/', title: 'BGM' },
+    });
+    expect(document.getElementById('import-tournament-card')).toBeNull();
+    expect(document.getElementById('import-sync-all-btn').classList.contains('imp-btn-primary')).toBe(
+      true
+    );
+
+    // Bare /group without ?id= does not trigger contextual tournament card
+    state.setSiteContext({
+      context: 'bga',
+      tab: { id: 89, url: 'https://boardgamearena.com/group', title: 'Groups' },
+    });
+    expect(document.getElementById('import-tournament-card')).toBeNull();
+
+    wf.destroy();
+  });
+
+  test('falls back to scripting.executeScript when tournament content script is missing and localizes HOST_PERMISSION_DENIED (BGM-1814/1815)', async () => {
+    document.documentElement.innerHTML = popupHtml;
+
+    const injected = [];
+    let sendAttempt = 0;
+
+    const state = createPopupState({
+      user: { id: 1, username: 'julien' },
+      activeTab: {
+        id: 77,
+        url: 'https://fr.boardgamearena.com/group?id=17757439',
+        title: 'Alexia Tournaments • Board Game Arena',
+      },
+    });
+    const bgmClient = createBgmClient({ defaultBaseUrl: 'https://boardgamematcher.com' });
+
+    const chromeApi = {
+      i18n: makeI18n(),
+      tabs: {
+        create: () => {},
+        sendMessage: (_tabId, msg, cb) => {
+          if (msg.action === 'forceSyncBgaTournaments') {
+            sendAttempt += 1;
+            if (sendAttempt === 1) {
+              return Promise.reject(
+                new Error('Could not establish connection. Receiving end does not exist.')
+              );
+            }
+            cb?.({ success: true, reason: 'synced', syncedCount: 2 });
+          }
+          return undefined;
+        },
+      },
+      scripting: {
+        executeScript: async (opts) => {
+          injected.push(opts);
+        },
+      },
+      runtime: { sendMessage: (_m, cb) => cb?.({ accepted: true }) },
+      storage: {
+        local: { get: async () => ({}), set: async () => {} },
+        onChanged: { addListener: () => {}, removeListener: () => {} },
+      },
+    };
+
+    const wf = createImportPanelWorkflow({
+      state,
+      bgmClient,
+      doc: document,
+      chromeApi,
+    });
+    wf.init();
+    await new Promise((r) => setTimeout(r, 0));
+
+    document.getElementById('sync-bga-tournaments-btn').click();
+    await new Promise((r) => setTimeout(r, 25));
+
+    expect(injected).toEqual([
+      { target: { tabId: 77 }, files: ['src/content/bga-tournament-scraper.js'] },
+    ]);
+    expect(document.getElementById('import-tournament-card').textContent).toContain('2');
+
+    // Simulate raw Chromium host_permissions error on next click -> never leaked in UI
+    chromeApi.tabs.sendMessage = () =>
+      Promise.reject(
+        new Error('Cannot access contents of the page. Extension manifest must request permission.')
+      );
+    document.getElementById('sync-bga-tournaments-btn').click();
+    await new Promise((r) => setTimeout(r, 25));
+    const cardText = document.getElementById('import-tournament-card').textContent;
+    expect(cardText).not.toContain('Cannot access contents');
+    expect(cardText).toMatch(/permission/i);
+
+    wf.destroy();
+  });
+
+  test('renders status dots, localized errorCode messages without leaking raw Chromium errors, and 5-star quick-rate readout (BGM-1815)', async () => {
+    document.documentElement.innerHTML = popupHtml;
+
+    const initialJobs = {
+      bga: { status: 'done', imported: 3, duplicates: 1, importedGames: [{ id: 10, name: 'Ark Nova', user_rating: 4.5 }] },
+      bgg: {
+        status: 'error',
+        errorCode: 'HOST_PERMISSION_DENIED',
+        errorMessage: 'Cannot access contents of the page. Extension manifest must request permission to access the respective host.',
+        needsLogin: false,
+      },
+      yucata: {
+        status: 'error',
+        errorCode: 'NOT_LOGGED_IN_YUCATA',
+        errorMessage: 'Not logged in',
+        needsLogin: true,
+      },
+    };
+
+    const state = createPopupState({ user: { id: 1, username: 'julien', ratings_count: 3 } });
+    const bgmClient = createBgmClient({ defaultBaseUrl: 'https://boardgamematcher.com' });
+    const chromeApi = {
+      i18n: makeI18n(),
+      tabs: { create: () => {} },
+      runtime: { sendMessage: (_m, cb) => cb?.({ accepted: true }) },
+      storage: {
+        local: { get: async () => ({ [JOBS_STORAGE_KEY]: initialJobs }), set: async () => {} },
+        onChanged: { addListener: () => {}, removeListener: () => {} },
+      },
+    };
+
+    const wf = createImportPanelWorkflow({
+      state,
+      bgmClient,
+      doc: document,
+      chromeApi,
+    });
+    wf.init();
+    await new Promise((r) => setTimeout(r, 0));
+
+    // Never leak raw Chromium exception text
+    const panelText = document.getElementById('import-panel').textContent;
+    expect(panelText).not.toContain('Cannot access contents');
+    expect(panelText).not.toContain('Extension manifest');
+
+    // Status dots per platform
+    expect(document.querySelector('[data-import-platform="bga"] .imp-dot--done')).not.toBeNull();
+    expect(document.querySelector('[data-import-platform="bgg"] .imp-dot--error')).not.toBeNull();
+    expect(document.querySelector('[data-import-platform="yucata"] .imp-dot--warn')).not.toBeNull();
+
+    // Post-import 5-star strip is placed above Plays card and shows 4.5/5 readout (never /10)
+    const rateStrip = document.getElementById('import-post-rate-strip');
+    const playsCard = document.getElementById('import-plays-card');
+    expect(
+      rateStrip.compareDocumentPosition(playsCard) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(rateStrip.textContent).toContain('4.5');
+    expect(rateStrip.textContent).not.toContain('/10');
 
     wf.destroy();
   });

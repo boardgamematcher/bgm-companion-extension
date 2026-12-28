@@ -1934,46 +1934,19 @@
     }
   },
   "popupImportRateRecentTitle": {
-    "message": "Rate your newly imported games"
+    "message": "Newly played games — rate on 5★"
   },
   "popupImportNoticeTitle": {
     "message": "How background sync works"
   },
-  "popupImportNoticeBody": {
-    "message": "Companion briefly opens an inactive tab on the platform using your existing browser session, imports your play history to BGM, and closes the tab automatically. You can close this popup at any time."
-  },
-  "popupImportPlatformsLabel": {
-    "message": "Play platforms"
-  },
-  "popupImportHideOthers": {
-    "message": "Hide other platforms"
-  },
-  "popupImportShowOthers": {
-    "message": "Other platforms (Tabletopia, Ludopedia)"
-  },
-  "popupImportSyncingAll": {
-    "message": "Syncing in background…"
-  },
-  "popupImportSyncAllCta": {
-    "message": "Sync all in background"
-  },
   "popupImportMyBgmPlays": {
-    "message": "View my plays on BoardGameMatcher ↗"
+    "message": "View my diary ↗"
   },
   "popupImportBgmSessionExpired": {
     "message": "BoardGameMatcher session expired"
   },
   "popupImportSignInBgmCta": {
     "message": "Sign in to BGM ↗"
-  },
-  "popupImportBgaHeroSub": {
-    "message": "Reuses your open BGA tab or opens BGA in the background"
-  },
-  "popupImportBgaHeroCta": {
-    "message": "Import my BGA plays"
-  },
-  "popupImportBgaRetryCta": {
-    "message": "Retry BGA import"
   },
   "popupImportSignedOutTitle": {
     "message": "1-click BGA play import"
@@ -2112,10 +2085,10 @@
     "message": "Track BGM notifications, discover top player matches by shared taste, and invite them to play directly."
   },
   "popupImportCatch": {
-    "message": "Import all your plays here to keep them in one place."
+    "message": "Gather your plays in 1 click to enrich your diary, H-index, and matches."
   },
   "popupImportCatchTip": {
-    "message": "Unlock unified play history on BGM: detailed stats, win rate, H-index, badges & sharper recommendations — sync runs silently in the background."
+    "message": "100% local via your browser session: no third-party passwords needed. Powers your H-index, Taste Card, and BGM badges."
   },
   "popupRecoTierStrong": {
     "message": "Strong match"
@@ -2906,5 +2879,62 @@
   },
   "optionsShopThemeAuto": {
     "message": "Match site background (recommended)"
+  },
+  "popupImportRateBadge": {
+    "message": "+$count$ plays",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportRateHint": {
+    "message": "Rate"
+  },
+  "popupRatedToast": {
+    "message": "Rated $rating$★",
+    "placeholders": {
+      "rating": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupActionError": {
+    "message": "Could not save rating"
+  },
+  "popupImportPlaysCardTitle": {
+    "message": "My played games"
+  },
+  "popupImportPlaysCardSub": {
+    "message": "$count$ platforms supported",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportSyncAllShort": {
+    "message": "Sync all"
+  },
+  "popupImportFooterHint": {
+    "message": "100% local · no passwords"
+  },
+  "popupImportConnectCta": {
+    "message": "Sign in ↗"
+  },
+  "popupTournamentGroupDetected": {
+    "message": "BGA Group page detected"
+  },
+  "popupTournamentPageDetected": {
+    "message": "BGA Tournament page detected"
+  },
+  "popupTournamentApprovedBadge": {
+    "message": "Synced"
+  },
+  "popupTournamentDefaultTitle": {
+    "message": "BGA Tournaments"
+  },
+  "popupTournamentCardSub": {
+    "message": "Publish tournaments on this page to the BGM Tournaments Hub."
   }
 }

@@ -1717,46 +1717,19 @@
     }
   },
   "popupImportRateRecentTitle": {
-    "message": "Puntúa tus nuevos juegos importados"
+    "message": "Nuevos juegos jugados — valóralos en 5★"
   },
   "popupImportNoticeTitle": {
     "message": "¿Cómo funciona la importación en segundo plano?"
   },
-  "popupImportNoticeBody": {
-    "message": "Companion abre brevemente una pestaña inactiva en la plataforma con tu sesión del navegador, importa tus partidas a BGM y cierra la pestaña automáticamente. Puedes cerrar esta ventana en cualquier momento."
-  },
-  "popupImportPlatformsLabel": {
-    "message": "Plataformas de juego"
-  },
-  "popupImportHideOthers": {
-    "message": "Ocultar otras plataformas"
-  },
-  "popupImportShowOthers": {
-    "message": "Otras plataformas (Tabletopia, Ludopedia)"
-  },
-  "popupImportSyncingAll": {
-    "message": "Sincronizando en segundo plano…"
-  },
-  "popupImportSyncAllCta": {
-    "message": "Sincronizar todo en segundo plano"
-  },
   "popupImportMyBgmPlays": {
-    "message": "Ver mis partidas en BoardGameMatcher ↗"
+    "message": "Ver mi diario ↗"
   },
   "popupImportBgmSessionExpired": {
     "message": "Sesión de BoardGameMatcher expirada"
   },
   "popupImportSignInBgmCta": {
     "message": "Iniciar sesión en BGM ↗"
-  },
-  "popupImportBgaHeroSub": {
-    "message": "Reutiliza tu pestaña de BGA o abre BGA en segundo plano"
-  },
-  "popupImportBgaHeroCta": {
-    "message": "Importar mis partidas de BGA"
-  },
-  "popupImportBgaRetryCta": {
-    "message": "Reintentar importación de BGA"
   },
   "popupImportSignedOutTitle": {
     "message": "Importar partidas de BGA en 1 clic"
@@ -1800,7 +1773,7 @@
     "message": "Torneos al día"
   },
   "popupTournamentSyncNotAllowed": {
-    "message": "Este grupo de BGA no está aprobado en BGM"
+    "message": "Este grupo de BGA no está listado en BGM"
   },
   "popupTournamentSyncFailed": {
     "message": "Error al sincronizar torneos"
@@ -1809,16 +1782,16 @@
     "message": "No se encontraron torneos en esta página"
   },
   "popupTournamentSyncAuthRequired": {
-    "message": "Inicia sesión en BGA para sincronizar torneos"
+    "message": "Inicio de sesión en BGA necesario para sincronizar"
   },
   "popupTournamentSyncAlreadyRunning": {
-    "message": "Sincronización de torneos ya en curso"
+    "message": "La sincronización de torneos ya está en curso"
   },
   "popupTournamentSyncTimeout": {
-    "message": "Tiempo de espera agotado en torneos — inténtalo de nuevo"
+    "message": "Se agotó el tiempo al sincronizar torneos — vuelve a intentarlo"
   },
   "popupImportErrPermission": {
-    "message": "Falta permiso de sitio para $platform$ — recarga la extensión",
+    "message": "Falta permiso para $platform$ — recarga la extensión",
     "placeholders": {
       "platform": {
         "content": "$1"
@@ -1826,7 +1799,7 @@
     }
   },
   "popupImportErrTabClosed": {
-    "message": "La pestaña de $platform$ se cerró antes de completar la sincronización",
+    "message": "La pestaña de $platform$ se cerró antes de terminar",
     "placeholders": {
       "platform": {
         "content": "$1"
@@ -1834,7 +1807,7 @@
     }
   },
   "popupImportErrTimeout": {
-    "message": "$platform$ tardó demasiado en responder — inténtalo de nuevo",
+    "message": "$platform$ tardó demasiado en responder — vuelve a intentarlo",
     "placeholders": {
       "platform": {
         "content": "$1"
@@ -1842,7 +1815,7 @@
     }
   },
   "popupImportErrReloadTab": {
-    "message": "No se pudo conectar con la pestaña de $platform$ — recarga la página",
+    "message": "No se pudo conectar con $platform$ — recarga la página",
     "placeholders": {
       "platform": {
         "content": "$1"
@@ -1894,10 +1867,10 @@
     "message": "Sigue tus notificaciones BGM, descubre tus mejores matches por afinidad y envíales invitaciones directas."
   },
   "popupImportCatch": {
-    "message": "Importa aquí todas tus partidas para tenerlas en un solo lugar."
+    "message": "Reúne tus partidas en 1 clic para enriquecer tu diario, tu H-index y tus afinidades."
   },
   "popupImportCatchTip": {
-    "message": "Historial unificado en BGM: estadísticas detalladas, porcentaje de victorias, índice H, insignias y recomendaciones más precisas."
+    "message": "100 % local mediante tu sesión del navegador: sin contraseñas externas. Alimenta tu H-index, tu Taste Card y tus insignias BGM."
   },
   "popupRecoTierStrong": {
     "message": "Gran coincidencia"
@@ -2635,5 +2608,62 @@
   },
   "optionsShopThemeAuto": {
     "message": "Adaptar al sitio (recomendado)"
+  },
+  "popupImportRateBadge": {
+    "message": "+$count$ partidas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportRateHint": {
+    "message": "Valorar"
+  },
+  "popupRatedToast": {
+    "message": "Valorado con $rating$★",
+    "placeholders": {
+      "rating": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupActionError": {
+    "message": "No se pudo guardar la valoración"
+  },
+  "popupImportPlaysCardTitle": {
+    "message": "Mis partidas jugadas"
+  },
+  "popupImportPlaysCardSub": {
+    "message": "$count$ plataformas compatibles",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportSyncAllShort": {
+    "message": "Sincronizar todo"
+  },
+  "popupImportFooterHint": {
+    "message": "100 % local · sin contraseñas"
+  },
+  "popupImportConnectCta": {
+    "message": "Conectar ↗"
+  },
+  "popupTournamentGroupDetected": {
+    "message": "Página de grupo BGA detectada"
+  },
+  "popupTournamentPageDetected": {
+    "message": "Página de torneo BGA detectada"
+  },
+  "popupTournamentApprovedBadge": {
+    "message": "Sincronizado"
+  },
+  "popupTournamentDefaultTitle": {
+    "message": "Torneos BGA"
+  },
+  "popupTournamentCardSub": {
+    "message": "Publica los torneos de esta página en el Hub de Torneos BGM."
   }
 }
