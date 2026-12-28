@@ -611,6 +611,10 @@
 
 .bgm-u-report-hint {
   color: var(--bgm-text-muted);
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  line-height: 1;
 }
 
 .bgm-u-report-btn {
@@ -620,8 +624,10 @@
   min-height: 24px;
   display: inline-flex;
   align-items: center;
+  font-family: inherit;
   font-size: 10px;
   font-weight: 500;
+  line-height: 1;
   color: var(--bgm-text-secondary);
   cursor: pointer;
   text-decoration: underline;
