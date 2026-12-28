@@ -394,6 +394,7 @@
       titleWrap.className = 'bga-share-title-wrap';
       const dot = doc.createElement('span');
       dot.className = 'bga-share-dot';
+      dot.setAttribute('aria-hidden', 'true');
       const title = doc.createElement('span');
       title.className = 'bga-share-title';
       title.textContent = detectedGameName
@@ -407,6 +408,12 @@
       collapseBtn.id = 'bga-share-collapse-btn';
       collapseBtn.className = 'ed-ghost-icon';
       collapseBtn.setAttribute('aria-expanded', String(!collapsed));
+      collapseBtn.setAttribute(
+        'aria-label',
+        collapsed
+          ? t('popupBgaShareExpand', [], 'Expand')
+          : t('popupBgaShareCollapse', [], 'Collapse')
+      );
       collapseBtn.textContent = collapsed ? '+' : '−';
       collapseBtn.addEventListener('click', () => {
         collapsed = !collapsed;
@@ -518,11 +525,13 @@
         input.type = 'url';
         input.id = 'bga-share-url-input';
         input.className = 'ed-search-input bga-share-input';
-        input.placeholder = t(
+        const inputLabel = t(
           'popupBgaShareInputPlaceholder',
           [],
           'Paste https://bga.li/t/… or table URL'
         );
+        input.placeholder = inputLabel;
+        input.setAttribute('aria-label', inputLabel);
         input.value = manualUrl;
         input.addEventListener('input', (e) => {
           manualUrl = e.target.value || '';
@@ -538,6 +547,7 @@
       if (errorMsg) {
         const errEl = doc.createElement('div');
         errEl.className = 'pl-thread-error bga-share-error';
+        errEl.setAttribute('role', 'alert');
         errEl.textContent = errorMsg;
         body.appendChild(errEl);
       }

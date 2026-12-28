@@ -4,9 +4,13 @@
 function createTabSwitcher(doc = document) {
   return function switchTab(tabId) {
     doc.querySelectorAll('.tab-pane').forEach((p) => p.classList.remove('active'));
-    doc.querySelectorAll('.bn-item').forEach((b) => b.classList.remove('active'));
+    doc.querySelectorAll('.bn-item').forEach((b) => {
+      const active = b.id === `bn-${tabId}`;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', String(active));
+      b.setAttribute('tabindex', active ? '0' : '-1');
+    });
     doc.getElementById(`tab-${tabId}`)?.classList.add('active');
-    doc.getElementById(`bn-${tabId}`)?.classList.add('active');
   };
 }
 
@@ -18,6 +22,8 @@ function createToastMessenger(doc = document) {
     clearTimeout(hideTimer);
     message.textContent = text;
     message.className = `message ${type}`;
+    message.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    message.setAttribute('aria-live', type === 'error' ? 'assertive' : 'polite');
     hideTimer = setTimeout(() => {
       message.className = 'message hidden';
     }, 3000);
@@ -140,6 +146,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     },
     true
   );
+
+  const navTabs = [...document.querySelectorAll('#bottom-nav .bn-item')];
+  navTabs.forEach((btn, idx) => {
+    btn.addEventListener('keydown', (e) => {
+      globalThis.BgmPopupHelpers?.handleTablistKeydown?.(navTabs, idx, e, (nextIdx, nextBtn) => {
+        nextBtn.click();
+        nextBtn.focus();
+      });
+    });
+  });
 
   if (discoverPlaylist) {
     document.getElementById('settings-btn')?.addEventListener(

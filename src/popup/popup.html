@@ -12,8 +12,8 @@
       <!-- ── Header ── -->
       <header class="header">
         <div class="brand">
-          <div class="logo">BGM</div>
-          <div class="name">Board<span>Game</span>Matcher</div>
+          <div class="logo" aria-hidden="true">BGM</div>
+          <h1 class="name">Board<span>Game</span>Matcher</h1>
         </div>
         <div class="header-right">
           <button
@@ -21,7 +21,9 @@
             id="theme-toggle-btn"
             class="icon-btn"
             style="display: none"
+            aria-label="Toggle light/dark theme"
             data-i18n-title="popupThemeTooltip"
+            data-i18n-aria-label="popupThemeTooltip"
           >
             <span id="theme-icon" aria-hidden="true">
               <svg
@@ -42,7 +44,9 @@
             type="button"
             id="settings-btn"
             class="icon-btn"
+            aria-label="Settings"
             data-i18n-title="popupSettingsTooltip"
+            data-i18n-aria-label="popupSettingsTooltip"
           >
             <svg
               width="15"
@@ -66,7 +70,9 @@
             id="user-avatar"
             class="avatar"
             style="display: none"
+            aria-label="My account"
             data-i18n-title="popupAvatarTooltip"
+            data-i18n-aria-label="popupAvatarTooltip"
           ></button>
         </div>
       </header>
@@ -88,10 +94,24 @@
       <!-- ── Main content ── -->
       <main class="main" id="main">
         <!-- Review card — overlays tab panes during review -->
-        <div id="card-review" style="display: none">
+        <div
+          id="card-review"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="review-domain"
+          style="display: none"
+        >
           <div class="review-header">
-            <button class="btn-back" id="review-back">&#8592;</button>
-            <span class="review-ctx" id="review-domain"></span>
+            <button
+              type="button"
+              class="btn-back"
+              id="review-back"
+              aria-label="Back"
+              data-i18n-aria-label="popupReviewBack"
+            >
+              &#8592;
+            </button>
+            <h2 class="review-ctx" id="review-domain"></h2>
           </div>
           <div class="review-toggles">
             <button class="btn-link" id="review-select-all" data-i18n="popupReviewSelectAll">
@@ -134,15 +154,21 @@
         </div>
 
         <!-- Bulk progress card — overlays tab panes during paginated crawl -->
-        <div id="card-bulk-progress" style="display: none">
+        <div
+          id="card-bulk-progress"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="bulk-progress-title"
+          style="display: none"
+        >
           <div class="bulk-header">
-            <span class="bulk-spinner">⟳</span>
-            <span class="bulk-title" data-i18n="popupBulkTitle"></span>
+            <span class="bulk-spinner" aria-hidden="true">⟳</span>
+            <h2 id="bulk-progress-title" class="bulk-title" data-i18n="popupBulkTitle"></h2>
           </div>
           <div class="bulk-bar-wrap">
             <div class="bulk-bar" id="bulk-bar"></div>
           </div>
-          <p class="bulk-status" id="bulk-status"></p>
+          <p class="bulk-status" id="bulk-status" role="status" aria-live="polite"></p>
           <button
             class="btn-outline btn-sm"
             id="bulk-cancel-btn"
@@ -152,8 +178,16 @@
         </div>
 
         <!-- ── In-popup Settings view (Panel 5, BGM-1578) ── -->
-        <section id="view-settings" class="inpopup-view" style="display: none">
+        <section
+          id="view-settings"
+          class="inpopup-view"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="settings-view-heading"
+          style="display: none"
+        >
           <div class="inpopup-hdr">
+            <h2 id="settings-view-heading" class="sr-only" data-i18n="moreSettings">Settings</h2>
             <button
               type="button"
               id="settings-back-btn"
@@ -170,11 +204,17 @@
                 <div class="ed-setting-title" data-i18n="popupSettingsThemeTitle">Theme</div>
                 <div class="ed-setting-sub" data-i18n="popupSettingsThemeSub">Popup appearance</div>
               </div>
-              <div class="ed-seg">
+              <div
+                class="ed-seg"
+                role="group"
+                data-i18n-aria-label="popupSettingsThemeTitle"
+                aria-label="Theme"
+              >
                 <button
                   type="button"
                   id="setting-theme-dark"
                   class="ed-seg-btn active"
+                  aria-pressed="true"
                   data-i18n="popupSettingsThemeDark"
                 >
                   Dark
@@ -183,6 +223,7 @@
                   type="button"
                   id="setting-theme-light"
                   class="ed-seg-btn"
+                  aria-pressed="false"
                   data-i18n="popupSettingsThemeLight"
                 >
                   Light
@@ -206,6 +247,8 @@
                 id="setting-toggle-overlays"
                 class="ed-toggle"
                 aria-pressed="true"
+                aria-label="BGM info on your sites"
+                data-i18n-aria-label="popupSettingsSitesTitle"
               ></button>
             </div>
             <div class="ed-setting-row">
@@ -222,9 +265,11 @@
                 id="setting-toggle-notifs"
                 class="ed-toggle"
                 aria-pressed="true"
+                aria-label="Chrome notifications"
+                data-i18n-aria-label="popupSettingsNotifsTitle"
               ></button>
             </div>
-            <div class="ed-sec-head" data-i18n="popupSettingsHelpLabel">Help</div>
+            <h3 class="ed-sec-head" data-i18n="popupSettingsHelpLabel">Help</h3>
             <a
               class="ed-setting-row ed-setting-link"
               href="https://boardgamematcher.com/contact?subject=%5BCompanion%5D+Feedback"
@@ -249,7 +294,14 @@
         </section>
 
         <!-- ── In-popup Account view (Panel 6 / Avatar J, BGM-1578) ── -->
-        <section id="view-account" class="inpopup-view" style="display: none">
+        <section
+          id="view-account"
+          class="inpopup-view"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="account-display-name"
+          style="display: none"
+        >
           <div class="inpopup-hdr">
             <button
               type="button"
@@ -263,9 +315,9 @@
           </div>
           <div class="inpopup-scroll">
             <div class="ed-account-id">
-              <div id="account-avatar" class="ed-account-avatar">?</div>
+              <div id="account-avatar" class="ed-account-avatar" aria-hidden="true">?</div>
               <div>
-                <div id="account-display-name" class="ed-account-name"></div>
+                <h2 id="account-display-name" class="ed-account-name"></h2>
                 <div id="account-meta" class="ed-setting-sub"></div>
               </div>
             </div>
@@ -335,7 +387,9 @@
               </div>
             </div>
             <div class="ed-sec-head">
-              <span data-i18n="popupAccountPrefsLabel">Your BGM preferences</span>
+              <h3 class="ed-sec-head-title" data-i18n="popupAccountPrefsLabel">
+                Your BGM preferences
+              </h3>
               <a
                 id="account-edit-prefs"
                 class="ed-text-action"
@@ -382,17 +436,29 @@
         <section
           id="bga-table-share-banner"
           class="bga-share-banner"
+          role="region"
+          aria-label="BGA Table"
           style="display: none"
         ></section>
 
         <!-- ── Tab panes ── -->
         <div id="tab-panes">
           <!-- ══ NEW THIS WEEK TAB (Panel 1) ══ -->
-          <div id="tab-discover" class="tab-pane active">
+          <div
+            id="tab-discover"
+            class="tab-pane active"
+            role="tabpanel"
+            aria-labelledby="bn-discover"
+          >
             <div class="ed-subbar">
               <div class="ed-pane-head">
-                <span data-i18n="popupDiscoverArrivals">New this week</span>
-                <div class="ed-sort-seg" role="group">
+                <h2 class="ed-pane-heading" data-i18n="popupDiscoverArrivals">New this week</h2>
+                <div
+                  class="ed-sort-seg"
+                  role="group"
+                  aria-label="Sort order"
+                  data-i18n-aria-label="popupSortAriaLabel"
+                >
                   <button
                     type="button"
                     id="discover-sort-date"
@@ -427,11 +493,16 @@
           </div>
 
           <!-- ══ FOR ME TAB (Panel 2) ══ -->
-          <div id="tab-reco" class="tab-pane">
+          <div id="tab-reco" class="tab-pane" role="tabpanel" aria-labelledby="bn-reco">
             <div class="ed-subbar">
               <div class="ed-pane-head">
-                <span data-i18n="popupDiscoverForMe">For me</span>
-                <div class="ed-sort-seg" role="group">
+                <h2 class="ed-pane-heading" data-i18n="popupDiscoverForMe">For me</h2>
+                <div
+                  class="ed-sort-seg"
+                  role="group"
+                  aria-label="Sort order"
+                  data-i18n-aria-label="popupSortAriaLabel"
+                >
                   <button
                     type="button"
                     id="reco-sort-match"
@@ -466,7 +537,8 @@
           </div>
 
           <!-- ══ TO PLAY TAB (Panel 3) ══ -->
-          <div id="tab-playlist" class="tab-pane">
+          <div id="tab-playlist" class="tab-pane" role="tabpanel" aria-labelledby="bn-playlist">
+            <h2 class="sr-only" data-i18n="popupTabPlaylist">To play</h2>
             <div class="ed-subbar">
               <p
                 class="ed-pane-sub"
@@ -481,6 +553,8 @@
                   type="text"
                   id="playlist-search-input"
                   class="ed-search-input"
+                  aria-label="Add a game to To play…"
+                  data-i18n-aria-label="popupPlaylistSearchPlaceholder"
                   data-i18n-placeholder="popupPlaylistSearchPlaceholder"
                   placeholder="Add a BGM game to my playlist…"
                 />
@@ -489,7 +563,8 @@
                   id="playlist-search-clear"
                   class="ed-search-clear"
                   style="display: none"
-                  aria-label="Clear"
+                  aria-label="Clear search"
+                  data-i18n-aria-label="popupClearSearch"
                 >
                   ✕
                 </button>
@@ -497,11 +572,18 @@
               <div id="playlist-filters" class="f-tabs"></div>
             </div>
             <div id="playlist-list" class="ed-list"></div>
-            <div id="playlist-undo-toast" class="ed-undo-toast" style="display: none"></div>
+            <div
+              id="playlist-undo-toast"
+              class="ed-undo-toast"
+              role="status"
+              aria-live="polite"
+              style="display: none"
+            ></div>
           </div>
 
           <!-- ══ EXTRACT / IMPORT TAB ══ -->
-          <div id="tab-extract" class="tab-pane">
+          <div id="tab-extract" class="tab-pane" role="tabpanel" aria-labelledby="bn-extract">
+            <h2 class="sr-only" data-i18n="popupTabImport">Import</h2>
             <!-- Panel 4: Fire-and-forget Import (Direction A, BGM-1580) -->
             <div id="import-panel" class="import-panel" style="display: none"></div>
 
@@ -626,7 +708,7 @@
                 <button id="bgaImportBtn" class="btn-primary" data-i18n="popupBgaButton">
                   Import BGA Plays
                 </button>
-                <div id="bgaStatus" class="import-status"></div>
+                <div id="bgaStatus" class="import-status" role="status" aria-live="polite"></div>
                 <a
                   id="bgaSigninCta"
                   class="btn-primary bga-signin-cta"
@@ -654,7 +736,7 @@
                 <button id="yucataImportBtn" class="btn-primary" data-i18n="popupYucataButton">
                   Import Yucata Plays
                 </button>
-                <div id="yucataStatus" class="import-status"></div>
+                <div id="yucataStatus" class="import-status" role="status" aria-live="polite"></div>
                 <a
                   id="yucataSigninCta"
                   class="btn-primary bga-signin-cta"
@@ -682,7 +764,7 @@
                 <button id="bggImportBtn" class="btn-primary" data-i18n="popupBggButton">
                   Import BGG Plays
                 </button>
-                <div id="bggStatus" class="import-status"></div>
+                <div id="bggStatus" class="import-status" role="status" aria-live="polite"></div>
                 <a
                   id="bggSigninCta"
                   class="btn-primary bga-signin-cta"
@@ -714,7 +796,12 @@
                 >
                   Import Tabletopia Plays
                 </button>
-                <div id="tabletopiaStatus" class="import-status"></div>
+                <div
+                  id="tabletopiaStatus"
+                  class="import-status"
+                  role="status"
+                  aria-live="polite"
+                ></div>
                 <a
                   id="tabletopiaSigninCta"
                   class="btn-primary bga-signin-cta"
@@ -746,7 +833,12 @@
                 >
                   Import Ludopedia Plays
                 </button>
-                <div id="ludopediaStatus" class="import-status"></div>
+                <div
+                  id="ludopediaStatus"
+                  class="import-status"
+                  role="status"
+                  aria-live="polite"
+                ></div>
                 <a
                   id="ludopediaSigninCta"
                   class="btn-primary bga-signin-cta"
@@ -929,6 +1021,7 @@
 
           <!-- ══ GAMES TAB ══ -->
           <div id="tab-games" class="tab-pane">
+            <h2 class="sr-only">Games</h2>
             <!-- Login card -->
             <div id="card-login" style="display: none">
               <p class="login-tagline" data-i18n="popupLoginTagline">Your board game assistant</p>
@@ -967,6 +1060,8 @@
                 <input
                   id="wishlist-input"
                   type="text"
+                  aria-label="Search a board game…"
+                  data-i18n-aria-label="popupWishlistPlaceholder"
                   data-i18n-placeholder="popupWishlistPlaceholder"
                   placeholder="Search a board game…"
                   autocomplete="off"
@@ -979,6 +1074,8 @@
               <div
                 class="wl-loading"
                 id="wl-loading"
+                role="status"
+                aria-live="polite"
                 style="display: none"
                 data-i18n="popupSearching"
               >
@@ -989,30 +1086,54 @@
               <div id="wl-search-view">
                 <div class="wl-results" id="wishlist-results"></div>
                 <div class="wl-pagination" id="wl-pagination" style="display: none">
-                  <button class="wl-page-btn" id="wl-prev">&#8592;</button>
+                  <button
+                    type="button"
+                    class="wl-page-btn"
+                    id="wl-prev"
+                    aria-label="Previous page"
+                    data-i18n-aria-label="popupPrevPage"
+                  >
+                    &#8592;
+                  </button>
                   <span class="wl-page-info" id="wl-page-info"></span>
-                  <button class="wl-page-btn" id="wl-next">&#8594;</button>
+                  <button
+                    type="button"
+                    class="wl-page-btn"
+                    id="wl-next"
+                    aria-label="Next page"
+                    data-i18n-aria-label="popupNextPage"
+                  >
+                    &#8594;
+                  </button>
                 </div>
               </div>
 
               <!-- Game detail card (shown after selection) -->
-              <div id="gd-card" style="display: none">
+              <div
+                id="gd-card"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="gd-name"
+                style="display: none"
+              >
                 <div class="gd-nav" id="gd-nav">
                   <button
+                    type="button"
                     class="gd-nav-btn"
                     id="gd-prev"
                     aria-label="Previous game"
-                    data-i18n-aria="popupPrevGame"
+                    data-i18n-aria-label="popupPrevGame"
                     disabled
                   >
                     &#8592;
                   </button>
                   <span class="gd-nav-pos" id="gd-nav-pos"></span>
                   <button
+                    type="button"
                     class="gd-nav-btn"
                     id="gd-next"
                     aria-label="Next game"
-                    data-i18n-aria="popupNextGame"
+                    data-i18n-aria-label="popupNextGame"
                     disabled
                   >
                     &#8594;
@@ -1021,7 +1142,7 @@
                 <div class="gd-cover-row">
                   <img class="gd-cover" id="gd-cover" src="" alt="" />
                   <div class="gd-meta">
-                    <div class="gd-name" id="gd-name"></div>
+                    <h3 class="gd-name" id="gd-name"></h3>
                     <div class="gd-year-line" id="gd-year-line"></div>
                     <div class="gd-specs" id="gd-specs" style="display: none"></div>
                     <div class="gd-rating" id="gd-rating" style="display: none">
@@ -1090,7 +1211,8 @@
           <!-- /tab-games -->
 
           <!-- ══ DASHBOARD / PLAYERS TAB ══ -->
-          <div id="tab-dashboard" class="tab-pane">
+          <div id="tab-dashboard" class="tab-pane" role="tabpanel" aria-labelledby="bn-dashboard">
+            <h2 class="sr-only" data-i18n="popupTabPlayers">Social</h2>
             <!-- Logged out: BGM autopromo + sign in + quick platform access -->
             <div id="dash-logged-out" style="display: none">
               <div class="dash-welcome-card">
@@ -1176,10 +1298,19 @@
                   >
                     Your activity, players with matching tastes, and messages in one place.
                   </p>
-                  <div class="f-tabs">
+                  <div
+                    class="f-tabs"
+                    role="tablist"
+                    aria-label="Social sections"
+                    data-i18n-aria-label="popupPlayersTabsAriaLabel"
+                  >
                     <button
                       type="button"
                       class="f-tab active"
+                      role="tab"
+                      aria-selected="true"
+                      aria-controls="players-content"
+                      tabindex="0"
                       data-subtab="activity"
                       id="players-tab-activity"
                     >
@@ -1193,6 +1324,10 @@
                     <button
                       type="button"
                       class="f-tab"
+                      role="tab"
+                      aria-selected="false"
+                      aria-controls="players-content"
+                      tabindex="-1"
                       data-subtab="affinities"
                       id="players-tab-affinities"
                     >
@@ -1206,6 +1341,10 @@
                     <button
                       type="button"
                       class="f-tab"
+                      role="tab"
+                      aria-selected="false"
+                      aria-controls="players-content"
+                      tabindex="-1"
                       data-subtab="messages"
                       id="players-tab-messages"
                     >
@@ -1218,7 +1357,12 @@
                     </button>
                   </div>
                 </div>
-                <div id="players-content" class="ed-list"></div>
+                <div
+                  id="players-content"
+                  class="ed-list"
+                  role="tabpanel"
+                  aria-labelledby="players-tab-activity"
+                ></div>
               </div>
 
               <!-- Legacy dashboard DOM hooks kept hidden for dashboard-more.js compatibility -->
@@ -1440,6 +1584,7 @@
 
           <!-- ══ MORE TAB ══ -->
           <div id="tab-more" class="tab-pane">
+            <h2 class="sr-only">More</h2>
             <div class="more-section">
               <div class="more-section-label" data-i18n="moreSectionGetMore">
                 Get more out of BGM
@@ -1633,9 +1778,23 @@
       </main>
 
       <!-- ── Bottom nav (5 pillar tabs) ── -->
-      <nav id="bottom-nav" class="bottom-nav">
-        <button class="bn-item active" id="bn-discover">
-          <span class="bn-icon">
+      <nav
+        id="bottom-nav"
+        class="bottom-nav"
+        role="tablist"
+        aria-label="Main navigation"
+        data-i18n-aria-label="popupNavAriaLabel"
+      >
+        <button
+          type="button"
+          class="bn-item active"
+          id="bn-discover"
+          role="tab"
+          aria-selected="true"
+          aria-controls="tab-discover"
+          tabindex="0"
+        >
+          <span class="bn-icon" aria-hidden="true">
             <svg
               width="17"
               height="17"
@@ -1654,8 +1813,16 @@
           </span>
           <span data-i18n="popupTabDiscover">New</span>
         </button>
-        <button class="bn-item" id="bn-reco">
-          <span class="bn-icon">
+        <button
+          type="button"
+          class="bn-item"
+          id="bn-reco"
+          role="tab"
+          aria-selected="false"
+          aria-controls="tab-reco"
+          tabindex="-1"
+        >
+          <span class="bn-icon" aria-hidden="true">
             <svg
               width="17"
               height="17"
@@ -1674,8 +1841,16 @@
           </span>
           <span data-i18n="popupTabForMe">For me</span>
         </button>
-        <button class="bn-item" id="bn-playlist">
-          <span class="bn-icon">
+        <button
+          type="button"
+          class="bn-item"
+          id="bn-playlist"
+          role="tab"
+          aria-selected="false"
+          aria-controls="tab-playlist"
+          tabindex="-1"
+        >
+          <span class="bn-icon" aria-hidden="true">
             <svg
               width="17"
               height="17"
@@ -1695,8 +1870,16 @@
           </span>
           <span data-i18n="popupTabPlaylist">To play</span>
         </button>
-        <button class="bn-item" id="bn-dashboard">
-          <span class="bn-icon">
+        <button
+          type="button"
+          class="bn-item"
+          id="bn-dashboard"
+          role="tab"
+          aria-selected="false"
+          aria-controls="tab-dashboard"
+          tabindex="-1"
+        >
+          <span class="bn-icon" aria-hidden="true">
             <svg
               width="17"
               height="17"
@@ -1716,8 +1899,16 @@
           </span>
           <span data-i18n="popupTabPlayers">Social</span>
         </button>
-        <button class="bn-item" id="bn-extract">
-          <span class="bn-icon">
+        <button
+          type="button"
+          class="bn-item"
+          id="bn-extract"
+          role="tab"
+          aria-selected="false"
+          aria-controls="tab-extract"
+          tabindex="-1"
+        >
+          <span class="bn-icon" aria-hidden="true">
             <svg
               width="17"
               height="17"
@@ -1735,12 +1926,16 @@
             </svg>
           </span>
           <span data-i18n="popupTabImport">Import</span>
-          <span class="bn-dot"></span>
+          <span class="bn-dot">
+            <span class="sr-only" data-i18n="popupCompatibleSiteIndicator">
+              Supported site detected
+            </span>
+          </span>
         </button>
       </nav>
 
       <!-- ── Message toast ── -->
-      <div id="message" class="message hidden"></div>
+      <div id="message" class="message hidden" role="status" aria-live="polite"></div>
     </div>
 
     <script src="../lib/i18n.js"></script>

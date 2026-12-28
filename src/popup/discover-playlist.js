@@ -177,6 +177,7 @@
     let searchTimer = null;
     let lastRemoved = null; // { item, index }
     let activeOverlayView = null; // null | 'settings' | 'account'
+    let overlayTriggerEl = null;
 
     function t(key, substitutions, fallback = '') {
       if (helpers && typeof helpers.translateMessage === 'function') {
@@ -404,6 +405,8 @@
       const coverLink = doc.createElement('a');
       coverLink.href = bgmClient ? bgmClient.gameUrl(item.slug, `popup-${mode}`) : '#';
       coverLink.className = 'ed-cover-link';
+      coverLink.tabIndex = -1;
+      coverLink.setAttribute('aria-hidden', 'true');
       coverLink.addEventListener('click', (e) => {
         e.preventDefault();
         openUrl(coverLink.href);
@@ -455,7 +458,9 @@
           upBtn.type = 'button';
           upBtn.className = 'ed-ghost-icon';
           upBtn.textContent = '↑';
-          upBtn.title = t('popupPlaylistMoveUp', null, 'Move up');
+          const upLabel = t('popupPlaylistMoveUp', null, 'Move up');
+          upBtn.title = upLabel;
+          upBtn.setAttribute('aria-label', item.name ? `${upLabel}: ${item.name}` : upLabel);
           upBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             movePlaylistItemUp(item.boardgame_id);
@@ -466,7 +471,9 @@
         rmBtn.type = 'button';
         rmBtn.className = 'ed-ghost-icon';
         rmBtn.textContent = '✕';
-        rmBtn.title = t('popupPlaylistRemove', null, 'Remove from playlist');
+        const rmLabel = t('popupPlaylistRemove', null, 'Remove from playlist');
+        rmBtn.title = rmLabel;
+        rmBtn.setAttribute('aria-label', item.name ? `${rmLabel}: ${item.name}` : rmLabel);
         rmBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           removePlaylistItem(item.boardgame_id);
@@ -608,7 +615,9 @@
       for (const tab of tabs) {
         const btn = doc.createElement('button');
         btn.type = 'button';
-        btn.className = `f-tab${activeKey === tab.key ? ' active' : ''}`;
+        const isActive = activeKey === tab.key;
+        btn.className = `f-tab${isActive ? ' active' : ''}`;
+        btn.setAttribute('aria-pressed', String(isActive));
         btn.textContent = tab.label;
         btn.addEventListener('click', () => onSelect(tab.key));
         container.appendChild(btn);
@@ -1074,8 +1083,29 @@
       }
     }
 
+    function handleOverlayKeydown(e) {
+      if (!activeOverlayView || !doc) return;
+      const overlayEl = doc.getElementById(
+        activeOverlayView === 'settings' ? 'view-settings' : 'view-account'
+      );
+      if (!overlayEl || overlayEl.style.display === 'none') return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setOverlayView(null);
+        return;
+      }
+      if (e.key === 'Tab') {
+        helpers?.trapFocusTab?.(overlayEl, e, doc);
+      }
+    }
+
     function setOverlayView(viewName) {
+      const prevView = activeOverlayView;
       activeOverlayView = activeOverlayView === viewName ? null : viewName;
+      if (prevView === null && activeOverlayView !== null) {
+        overlayTriggerEl = doc?.activeElement || null;
+      }
       const settingsEl = doc?.getElementById('view-settings');
       const accountEl = doc?.getElementById('view-account');
       const panesEl = doc?.getElementById('tab-panes');
@@ -1091,6 +1121,19 @@
       }
       doc?.getElementById('settings-btn')?.classList.toggle('active', isSettings);
       doc?.getElementById('user-avatar')?.classList.toggle('active', isAccount);
+
+      if (activeOverlayView) {
+        doc?.addEventListener('keydown', handleOverlayKeydown);
+        const backBtn = doc?.getElementById(isSettings ? 'settings-back-btn' : 'account-back-btn');
+        backBtn?.focus?.();
+      } else {
+        doc?.removeEventListener('keydown', handleOverlayKeydown);
+        const trigger = overlayTriggerEl;
+        overlayTriggerEl = null;
+        if (trigger && typeof trigger.focus === 'function' && trigger.isConnected) {
+          trigger.focus();
+        }
+      }
     }
 
     function renderAccountSummary(user) {
@@ -1170,8 +1213,12 @@
         ntBtn.setAttribute('aria-pressed', String(on));
       }
       const isLight = res?.theme === 'light';
-      doc.getElementById('setting-theme-dark')?.classList.toggle('active', !isLight);
-      doc.getElementById('setting-theme-light')?.classList.toggle('active', isLight);
+      const darkBtn = doc.getElementById('setting-theme-dark');
+      const lightBtn = doc.getElementById('setting-theme-light');
+      darkBtn?.classList.toggle('active', !isLight);
+      darkBtn?.setAttribute('aria-pressed', String(!isLight));
+      lightBtn?.classList.toggle('active', isLight);
+      lightBtn?.setAttribute('aria-pressed', String(isLight));
     }
 
     function init() {
@@ -1244,14 +1291,22 @@
       });
       doc.getElementById('setting-theme-dark')?.addEventListener('click', async () => {
         doc.body.classList.remove('light');
-        doc.getElementById('setting-theme-dark')?.classList.add('active');
-        doc.getElementById('setting-theme-light')?.classList.remove('active');
+        const darkBtn = doc.getElementById('setting-theme-dark');
+        const lightBtn = doc.getElementById('setting-theme-light');
+        darkBtn?.classList.add('active');
+        darkBtn?.setAttribute('aria-pressed', 'true');
+        lightBtn?.classList.remove('active');
+        lightBtn?.setAttribute('aria-pressed', 'false');
         await storageLocal?.set({ theme: 'dark' }).catch(() => {});
       });
       doc.getElementById('setting-theme-light')?.addEventListener('click', async () => {
         doc.body.classList.add('light');
-        doc.getElementById('setting-theme-light')?.classList.add('active');
-        doc.getElementById('setting-theme-dark')?.classList.remove('active');
+        const lightBtn = doc.getElementById('setting-theme-light');
+        const darkBtn = doc.getElementById('setting-theme-dark');
+        lightBtn?.classList.add('active');
+        lightBtn?.setAttribute('aria-pressed', 'true');
+        darkBtn?.classList.remove('active');
+        darkBtn?.setAttribute('aria-pressed', 'false');
         await storageLocal?.set({ theme: 'light' }).catch(() => {});
       });
       doc.getElementById('account-rate-btn')?.addEventListener('click', () => {
@@ -1317,6 +1372,7 @@
 
     function destroy() {
       if (typeof unsubscribe === 'function') unsubscribe();
+      doc?.removeEventListener('keydown', handleOverlayKeydown);
       clearTimeout(searchTimer);
       initialized = false;
     }

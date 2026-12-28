@@ -1,3 +1,4 @@
+/* global isKeyboardStarClick, starValueFromPointer, stepStarKeyboardPreview */
 // Shared interactive in-page BGM game card (BGM-1484).
 // Consumes src/lib/rating.js and BgmClient.gameUrl; mounted by both
 // game-overlay.js ('overlay') and catalog-badges.js ('tooltip').
@@ -7,6 +8,16 @@
       module.exports = global.BgmGameCard;
     }
     return;
+  }
+
+  function getRatings() {
+    if (typeof isKeyboardStarClick === 'function') {
+      return { isKeyboardStarClick, starValueFromPointer, stepStarKeyboardPreview };
+    }
+    if (typeof module !== 'undefined' && typeof module.require === 'function') {
+      return module.require('../lib/rating.js');
+    }
+    return null;
   }
 
   function tr(key, subs, fallback) {
@@ -262,7 +273,7 @@
       .map(({ type, key, fallback }) => {
         const activeCls = activeTypes.has(type) ? ` ${v.pillActiveClass}` : '';
         const label = escapeHtml(tr(key, [], fallback));
-        return `<button type="button" class="${v.pillClass}${activeCls}" data-type="${type}">${label}</button>`;
+        return `<button type="button" class="${v.pillClass}${activeCls}" data-type="${type}" aria-pressed="${activeTypes.has(type)}">${label}</button>`;
       })
       .join('');
 
@@ -274,7 +285,8 @@
             : currentRating > n - 1
               ? `${v.myStarClass} ${v.myStarHalfClass}`
               : v.myStarClass;
-        return `<button type="button" class="${cls}" data-value="${n}" title="${n} star${n > 1 ? 's' : ''}">★</button>`;
+        const pressed = currentRating > n - 1 && currentRating <= n;
+        return `<button type="button" class="${cls}" data-value="${n}" aria-label="${n} / 5" aria-pressed="${pressed}" title="${n} / 5">★</button>`;
       })
       .join('');
 
@@ -305,7 +317,8 @@
       <div class="${v.pillsWrapClass}">${pillsHtml}</div>
       <div class="${v.myRatingWrapClass}">
         <span class="${v.myRatingLabelClass}">${escapeHtml(tr('cardYourRating', [], 'Your rating'))}</span>
-        <div class="${v.myStarsClass}" role="group">${myStarsHtml}</div>
+        <div class="${v.myStarsClass}" role="group" aria-label="${escapeAttr(tr('cardYourRating', [], 'Your rating'))}">${myStarsHtml}</div>
+        <span class="bgm-stars-live bgm-sr-only" aria-live="polite"></span>
       </div>
     `;
 
@@ -320,25 +333,6 @@
     }
 
     return `${bodyInner}${openLinkHtml}${reviewLinkHtml}${reportHtml}`;
-  }
-
-  function starValueFromPointer(btn, starIndex, event) {
-    const offsetWidth = btn.offsetWidth;
-    if (offsetWidth > 0 && typeof event.offsetX === 'number') {
-      return event.offsetX < offsetWidth / 2 ? starIndex - 0.5 : starIndex;
-    }
-    const rect =
-      typeof btn.getBoundingClientRect === 'function' ? btn.getBoundingClientRect() : null;
-    if (rect && rect.width > 0) {
-      const localX =
-        typeof event.clientX === 'number' && event.clientX !== 0
-          ? event.clientX - rect.left
-          : event.offsetX;
-      if (typeof localX === 'number') {
-        return localX < rect.width / 2 ? starIndex - 0.5 : starIndex;
-      }
-    }
-    return starIndex;
   }
 
   function bindCollectionPills(container, v, gameId, send) {
@@ -360,6 +354,7 @@
           });
           if (res && res.success) {
             btn.classList.toggle(v.pillActiveClass, adding);
+            btn.setAttribute('aria-pressed', String(adding));
           }
         } catch (_) {
           // ignore
@@ -371,31 +366,63 @@
   }
 
   function bindRatingStars(container, v, gameId, initialRating, gameUrl, send) {
+    const ratings = getRatings();
     let currentRating = initialRating;
+    let keyboardPreview = null;
     const starBtns = [...container.querySelectorAll(`.${v.myStarClass}`)];
+    const liveEl = container.querySelector('.bgm-stars-live');
 
-    function applyStarVisual(upTo) {
+    function applyStarVisual(upTo, committed = currentRating, previewVal = null) {
       starBtns.forEach((s) => {
         const n = Number(s.dataset.value);
         s.classList.remove(v.myStarOnClass, v.myStarHalfClass);
         if (upTo >= n) s.classList.add(v.myStarOnClass);
         else if (upTo > n - 1) s.classList.add(v.myStarHalfClass);
+        s.setAttribute('aria-pressed', String(committed > n - 1 && committed <= n));
+        const activePreview = previewVal != null && Math.ceil(previewVal) === n;
+        s.setAttribute('aria-label', `${activePreview ? previewVal : n} / 5`);
       });
+      if (liveEl) {
+        liveEl.textContent = previewVal != null ? `${previewVal} / 5` : '';
+      }
     }
 
     starBtns.forEach((btn) => {
       const n = Number(btn.dataset.value);
       btn.addEventListener('mousemove', (e) => {
-        applyStarVisual(starValueFromPointer(btn, n, e));
+        keyboardPreview = null;
+        applyStarVisual(ratings.starValueFromPointer(btn, n, e));
       });
-      btn.addEventListener('mouseleave', () => applyStarVisual(currentRating));
+      btn.addEventListener('mouseleave', () => {
+        if (keyboardPreview == null) applyStarVisual(currentRating);
+      });
+      btn.addEventListener('keydown', (e) => {
+        const next = ratings.stepStarKeyboardPreview(e, keyboardPreview, n);
+        if (next === null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        keyboardPreview = next;
+        applyStarVisual(next, currentRating, next);
+        const target = starBtns[Math.ceil(next) - 1];
+        if (target && target !== btn) target.focus();
+      });
+      btn.addEventListener('blur', (e) => {
+        if (!starBtns.includes(e.relatedTarget)) {
+          keyboardPreview = null;
+          applyStarVisual(currentRating);
+        }
+      });
       btn.addEventListener('click', async (e) => {
         e.stopPropagation();
-        const value = starValueFromPointer(btn, n, e);
+        const value =
+          ratings.isKeyboardStarClick(e) && keyboardPreview != null
+            ? keyboardPreview
+            : ratings.starValueFromPointer(btn, n, e);
+        keyboardPreview = null;
         const prevRating = currentRating;
         const newRating = value === currentRating ? 0 : value;
-        applyStarVisual(newRating);
         currentRating = newRating;
+        applyStarVisual(newRating, newRating);
 
         try {
           const res = await send({
@@ -405,7 +432,7 @@
           });
           if (!res || !res.success) {
             currentRating = prevRating;
-            applyStarVisual(prevRating);
+            applyStarVisual(prevRating, prevRating);
             if (res?.status === 401) {
               Promise.resolve()
                 .then(() => send({ action: 'openTab', url: gameUrl }))
@@ -414,7 +441,7 @@
           }
         } catch (_) {
           currentRating = prevRating;
-          applyStarVisual(prevRating);
+          applyStarVisual(prevRating, prevRating);
         }
       });
     });
@@ -550,7 +577,8 @@
             : currentRating > n - 1
               ? 'bgm-my-star bgm-my-star-half'
               : 'bgm-my-star';
-        return `<button type="button" class="${cls}" data-value="${n}" title="${n} / 5">★</button>`;
+        const pressed = currentRating > n - 1 && currentRating <= n;
+        return `<button type="button" class="${cls}" data-value="${n}" aria-label="${n} / 5" aria-pressed="${pressed}" title="${n} / 5">★</button>`;
       })
       .join('');
 
@@ -575,6 +603,7 @@
             <div class="bgm-u-stars-row">
               <div class="bgm-my-stars" role="group" aria-label="${escapeAttr(tr('cardYourRating', [], 'Your rating'))}">${myStarsHtml}</div>
               <span class="bgm-u-rate-lbl">${escapeHtml(tr('cardYourRating', [], 'Your rating'))}</span>
+              <span class="bgm-stars-live bgm-sr-only" aria-live="polite"></span>
             </div>
             ${hintHtml}
           </div>

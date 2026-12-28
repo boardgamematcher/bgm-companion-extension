@@ -41,9 +41,13 @@
     function defaultSwitchTab(tabId) {
       if (!doc) return;
       doc.querySelectorAll('.tab-pane').forEach((p) => p.classList.remove('active'));
-      doc.querySelectorAll('.bn-item').forEach((b) => b.classList.remove('active'));
+      doc.querySelectorAll('.bn-item').forEach((b) => {
+        const active = b.id === `bn-${tabId}`;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', String(active));
+        b.setAttribute('tabindex', active ? '0' : '-1');
+      });
       doc.getElementById(`tab-${tabId}`)?.classList.add('active');
-      doc.getElementById(`bn-${tabId}`)?.classList.add('active');
     }
 
     const activeSwitchTab = typeof switchTab === 'function' ? switchTab : defaultSwitchTab;
@@ -226,7 +230,9 @@
         avatar.textContent = initial;
       }
 
-      avatar.title = t('popupAvatarUserTooltip', [displayName], displayName);
+      const avatarLabel = t('popupAvatarUserTooltip', [displayName], displayName);
+      avatar.title = avatarLabel;
+      avatar.setAttribute('aria-label', avatarLabel);
       avatar.style.display = '';
       if (user.username) {
         avatar.dataset.profileUrl = bgmClient.userProfileUrl(user.username, 'profile');

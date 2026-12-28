@@ -27,6 +27,7 @@
   z-index: 2147483647;
   width: 240px;
   pointer-events: auto;
+  visibility: visible;
   transition:
     opacity var(--bgm-duration-fast) var(--bgm-ease),
     transform var(--bgm-duration-fast) var(--bgm-ease);
@@ -35,6 +36,7 @@
 :host(#bgm-cat-tooltip.bgm-ct-hidden) {
   opacity: 0;
   pointer-events: none;
+  visibility: hidden;
   transform: translateY(4px);
 }
 
@@ -99,6 +101,9 @@
   background: none;
   border: none;
   padding: 0;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
   font-size: 10.5px;
   font-weight: 600;
   color: var(--bgm-amber);
@@ -119,6 +124,8 @@
   justify-content: center;
   background: none;
   border: none;
+  min-width: 24px;
+  min-height: 24px;
   padding: 2px;
   color: var(--bgm-text-muted);
   cursor: pointer;
@@ -303,10 +310,15 @@
 .bgm-my-star {
   background: none;
   border: none;
+  min-width: 24px;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 0 1px;
   font-size: 14px;
   line-height: 1;
-  color: var(--bgm-text-muted);
+  color: var(--bgm-border-active);
   cursor: pointer;
 }
 
@@ -376,7 +388,7 @@
 }
 
 .bgm-ct-s-empty {
-  color: color-mix(in srgb, var(--bgm-amber) 22%, transparent);
+  color: var(--bgm-border-active);
 }
 
 .bgm-ct-s-fill {
@@ -425,9 +437,12 @@
   color: var(--bgm-text-secondary);
   font-size: 10px;
   font-weight: 500;
+  min-height: 24px;
   padding: 2px 7px;
   border-radius: var(--bgm-radius-pill);
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
   transition: all var(--bgm-duration-fast) var(--bgm-ease);
   white-space: nowrap;
   line-height: 1.5;
@@ -491,11 +506,16 @@
 .bgm-ct-my-star {
   background: none;
   border: none;
+  min-width: 24px;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 0 1px;
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
-  color: color-mix(in srgb, var(--bgm-amber) 22%, transparent);
+  color: var(--bgm-border-active);
   transition: color var(--bgm-duration-fast) var(--bgm-ease);
 }
 
@@ -504,11 +524,7 @@
 }
 
 .bgm-ct-my-star.bgm-ct-my-star-half {
-  background: linear-gradient(
-    to right,
-    var(--bgm-amber) 50%,
-    color-mix(in srgb, var(--bgm-amber) 22%, transparent) 50%
-  );
+  background: linear-gradient(to right, var(--bgm-amber) 50%, var(--bgm-border-active) 50%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -534,6 +550,9 @@
   background: none;
   border: none;
   padding: 0;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
   font-size: 10px;
   font-weight: 500;
   color: var(--bgm-text-secondary);
@@ -555,6 +574,18 @@
 .bgm-u-report-done {
   color: var(--bgm-green);
   font-weight: 600;
+}
+
+.bgm-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

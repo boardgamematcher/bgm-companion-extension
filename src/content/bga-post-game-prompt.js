@@ -1,3 +1,4 @@
+/* global isKeyboardStarClick, starValueFromPointer, stepStarKeyboardPreview */
 // Lightweight post-game BGA rating prompt (Direction A, Prototype A — BGM-1675).
 // Runs on BGA /table* pages; observes end-of-game results without interfering with active play.
 (function (root) {
@@ -31,6 +32,16 @@
     return null;
   }
 
+  function getRatings() {
+    if (typeof isKeyboardStarClick === 'function') {
+      return { isKeyboardStarClick, starValueFromPointer, stepStarKeyboardPreview };
+    }
+    if (typeof module !== 'undefined' && typeof module.require === 'function') {
+      return module.require('../lib/rating.js');
+    }
+    return null;
+  }
+
   function escapeHtml(str) {
     return String(str ?? '')
       .replace(/&/g, '&amp;')
@@ -56,25 +67,6 @@
       return subs.reduce((acc, val, idx) => acc.replace(`$${idx + 1}`, String(val)), fallback);
     }
     return fallback;
-  }
-
-  function starValueFromPointer(btn, starIndex, event) {
-    const offsetWidth = btn.offsetWidth;
-    if (offsetWidth > 0 && typeof event.offsetX === 'number') {
-      return event.offsetX < offsetWidth / 2 ? starIndex - 0.5 : starIndex;
-    }
-    const rect =
-      typeof btn.getBoundingClientRect === 'function' ? btn.getBoundingClientRect() : null;
-    if (rect && rect.width > 0) {
-      const localX =
-        typeof event.clientX === 'number' && event.clientX !== 0
-          ? event.clientX - rect.left
-          : event.offsetX;
-      if (typeof localX === 'number') {
-        return localX < rect.width / 2 ? starIndex - 0.5 : starIndex;
-      }
-    }
-    return starIndex;
   }
 
   function removeHostAnimated(host) {
@@ -138,7 +130,7 @@
     const starsHtml = [1, 2, 3, 4, 5]
       .map(
         (n) =>
-          `<button type="button" class="bgm-pg-star-btn" data-value="${n}" aria-label="${n} / 5" title="${n} / 5">★</button>`
+          `<button type="button" class="bgm-pg-star-btn" data-value="${n}" aria-label="${n} / 5" aria-pressed="false" title="${n} / 5">★</button>`
       )
       .join('');
 
@@ -169,12 +161,12 @@
             ${coverHtml}
             <div class="bgm-pg-info">
               <div class="bgm-pg-top">
-                <p class="bgm-pg-title" title="${escapeAttr(game.name)}">${escapeHtml(game.name)}</p>
-                <span class="bgm-pg-scale">0.5–5★</span>
+                <p id="bgm-pg-title" class="bgm-pg-title" title="${escapeAttr(game.name)}">${escapeHtml(game.name)}</p>
+                <span class="bgm-pg-scale" aria-live="polite">0.5–5★</span>
               </div>
               <p class="bgm-pg-catchphrase">${escapeHtml(catchphrase)}</p>
               <div class="bgm-pg-stars" role="group" aria-label="${escapeAttr(rateAria)}">${starsHtml}</div>
-              <p class="bgm-pg-error" hidden></p>
+              <p class="bgm-pg-error" role="alert" aria-live="assertive" hidden></p>
             </div>
           </div>
           <div class="bgm-pg-foot">
@@ -189,17 +181,31 @@
     });
 
     const shadow = host.shadowRoot;
+    const shadowWrap = shadow.querySelector('.bgm-shadow-root');
+    if (shadowWrap) {
+      shadowWrap.setAttribute('role', 'region');
+      shadowWrap.setAttribute('aria-labelledby', 'bgm-pg-title');
+    }
     const scaleEl = shadow.querySelector('.bgm-pg-scale');
     const errorEl = shadow.querySelector('.bgm-pg-error');
     const starBtns = [...shadow.querySelectorAll('.bgm-pg-star-btn')];
     const logCheckbox = shadow.querySelector('.bgm-pg-log-checkbox');
+    let keyboardPreview = null;
+    let confirmed = false;
 
-    function applyStarVisual(upTo) {
+    const ratings = getRatings();
+    function applyStarVisual(upTo, committed = null, previewVal = null) {
       starBtns.forEach((btn) => {
         const n = Number(btn.dataset.value);
         btn.classList.remove('bgm-pg-star-on', 'bgm-pg-star-half');
         if (upTo >= n) btn.classList.add('bgm-pg-star-on');
         else if (upTo > n - 1) btn.classList.add('bgm-pg-star-half');
+        btn.setAttribute(
+          'aria-pressed',
+          String(committed != null && committed > n - 1 && committed <= n)
+        );
+        const activePreview = previewVal != null && Math.ceil(previewVal) === n;
+        btn.setAttribute('aria-label', `${activePreview ? previewVal : n} / 5`);
       });
       if (scaleEl) {
         scaleEl.textContent = upTo > 0 ? `${upTo.toFixed(1)} ★` : '0.5–5★';
@@ -219,6 +225,14 @@
     shadow.querySelector('.bgm-pg-close')?.addEventListener('click', handleDismiss);
     shadow.querySelector('.bgm-pg-later')?.addEventListener('click', handleDismiss);
     shadow.querySelector('.bgm-pg-optout')?.addEventListener('click', handleOptOut);
+    shadow.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (confirmed) removeHostAnimated(host);
+        else void handleDismiss();
+      }
+    });
 
     let submitting = false;
 
@@ -240,8 +254,9 @@
       const tasteLabel = tr('postGameShareTasteCard', [], 'Share my Taste Card ↗');
       const doneCloseLabel = tr('postGameClose', [], 'Close');
 
+      confirmed = true;
       content.innerHTML = `
-        <div class="bgm-pg-done">
+        <div class="bgm-pg-done" role="status" aria-live="polite">
           <div class="bgm-pg-done-row">
             ${coverHtml}
             <div class="bgm-pg-info">
@@ -260,7 +275,8 @@
         </div>
       `;
 
-      content.querySelector('.bgm-pg-done-close')?.addEventListener('click', () => {
+      const closeBtn = content.querySelector('.bgm-pg-done-close');
+      closeBtn?.addEventListener('click', () => {
         removeHostAnimated(host);
       });
 
@@ -272,24 +288,50 @@
           Promise.resolve(sendMessage({ action: 'openTab', url: tasteCardUrl })).catch(() => {});
         });
       }
+
+      if (closeBtn && typeof closeBtn.focus === 'function') {
+        closeBtn.focus();
+      }
     }
 
     starBtns.forEach((btn) => {
       const n = Number(btn.dataset.value);
       btn.addEventListener('mousemove', (e) => {
         if (submitting) return;
-        applyStarVisual(starValueFromPointer(btn, n, e));
+        keyboardPreview = null;
+        applyStarVisual(ratings.starValueFromPointer(btn, n, e));
       });
       btn.addEventListener('mouseleave', () => {
         if (submitting) return;
-        applyStarVisual(0);
+        if (keyboardPreview == null) applyStarVisual(0);
+      });
+      btn.addEventListener('keydown', (e) => {
+        if (submitting) return;
+        const next = ratings.stepStarKeyboardPreview(e, keyboardPreview, n);
+        if (next === null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        keyboardPreview = next;
+        applyStarVisual(next, null, next);
+        const target = starBtns[Math.ceil(next) - 1];
+        if (target && target !== btn) target.focus();
+      });
+      btn.addEventListener('blur', (e) => {
+        if (!submitting && !starBtns.includes(e.relatedTarget)) {
+          keyboardPreview = null;
+          applyStarVisual(0);
+        }
       });
       btn.addEventListener('click', async (e) => {
         e.stopPropagation();
         if (submitting) return;
-        const score = starValueFromPointer(btn, n, e);
+        const score =
+          ratings.isKeyboardStarClick(e) && keyboardPreview != null
+            ? keyboardPreview
+            : ratings.starValueFromPointer(btn, n, e);
+        keyboardPreview = null;
         submitting = true;
-        applyStarVisual(score);
+        applyStarVisual(score, score);
         starBtns.forEach((s) => {
           s.disabled = true;
         });

@@ -415,12 +415,67 @@
     return snapshot?.user ? 'discover' : 'dashboard';
   }
 
+  function getFocusableElements(container) {
+    if (!container || typeof container.querySelectorAll !== 'function') return [];
+    const selector =
+      'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const win = container.ownerDocument?.defaultView || root;
+    return [...container.querySelectorAll(selector)].filter((el) => {
+      if (el.getAttribute('aria-hidden') === 'true') return false;
+      if (typeof win?.getComputedStyle === 'function') {
+        const style = win.getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden') return false;
+      }
+      return true;
+    });
+  }
+
+  function trapFocusTab(container, event, doc = container?.ownerDocument) {
+    if (!event || event.key !== 'Tab' || !container) return false;
+    const focusables = getFocusableElements(container);
+    if (!focusables.length) return false;
+    const active = doc?.activeElement || null;
+    const idx = focusables.indexOf(active);
+    if (event.shiftKey && (idx <= 0 || idx === -1)) {
+      event.preventDefault();
+      focusables[focusables.length - 1].focus();
+      return true;
+    }
+    if (!event.shiftKey && (idx === focusables.length - 1 || idx === -1)) {
+      event.preventDefault();
+      focusables[0].focus();
+      return true;
+    }
+    return false;
+  }
+
+  function handleTablistKeydown(tabs, idx, event, onSelectIdx) {
+    if (!Array.isArray(tabs) || tabs.length === 0 || !event) return false;
+    let nextIdx = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      nextIdx = (idx + 1) % tabs.length;
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      nextIdx = (idx - 1 + tabs.length) % tabs.length;
+    } else if (event.key === 'Home') {
+      nextIdx = 0;
+    } else if (event.key === 'End') {
+      nextIdx = tabs.length - 1;
+    }
+    if (nextIdx === null) return false;
+    event.preventDefault();
+    onSelectIdx(nextIdx, tabs[nextIdx]);
+    return true;
+  }
+
   const BgmPopupHelpers = {
     translateMessage,
     storageGet,
     storageSet,
     queryActiveTab,
     sendRuntimeMessage,
+    getFocusableElements,
+    trapFocusTab,
+    handleTablistKeydown,
   };
 
   root.SITE_CONTEXTS = SITE_CONTEXTS;

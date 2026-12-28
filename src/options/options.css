@@ -1,7 +1,9 @@
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
-select:focus-visible {
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
   outline: 2px solid var(--bgm-amber);
   outline-offset: 2px;
 }
@@ -154,7 +156,6 @@ body:not(.dev-mode) .dev-only {
 }
 
 .search-box input:focus {
-  outline: none;
   border-color: var(--bgm-amber);
   box-shadow: 0 0 0 2px var(--bgm-amber-glow);
 }
@@ -275,6 +276,7 @@ body:not(.dev-mode) .dev-only {
 }
 
 .icon-btn {
+  min-height: 24px;
   padding: 5px 10px;
   background: none;
   border: 1px solid var(--bgm-border-hover);
@@ -468,7 +470,6 @@ body:not(.dev-mode) .dev-only {
 }
 
 .form-group input[type='text']:focus {
-  outline: none;
   border-color: var(--bgm-amber);
   box-shadow: 0 0 0 2px var(--bgm-amber-glow);
 }
@@ -543,7 +544,6 @@ body:not(.dev-mode) .dev-only {
 .lang-select:hover,
 .lang-select:focus {
   border-color: var(--bgm-amber);
-  outline: none;
 }
 
 /* ── Notifications settings ── */

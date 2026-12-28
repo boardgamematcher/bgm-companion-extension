@@ -2799,5 +2799,44 @@
   "cardWrongGameSent": {
     "message": "Reported, thanks!",
     "description": "Confirmation text shown after reporting an incorrect match."
+  },
+  "optionsTabsAriaLabel": {
+    "message": "Settings sections"
+  },
+  "popupNavAriaLabel": {
+    "message": "Main navigation"
+  },
+  "popupReviewBack": {
+    "message": "Back"
+  },
+  "popupPrevPage": {
+    "message": "Previous page"
+  },
+  "popupNextPage": {
+    "message": "Next page"
+  },
+  "popupClearSearch": {
+    "message": "Clear search"
+  },
+  "popupPlayersTabsAriaLabel": {
+    "message": "Social sections"
+  },
+  "popupPlayersInviteClearGame": {
+    "message": "Clear selected game"
+  },
+  "popupBgaShareExpand": {
+    "message": "Expand"
+  },
+  "popupBgaShareCollapse": {
+    "message": "Collapse"
+  },
+  "popupCompatibleSiteIndicator": {
+    "message": "Supported site detected"
+  },
+  "popupUnreadIndicator": {
+    "message": "Unread"
+  },
+  "popupSortAriaLabel": {
+    "message": "Sort order"
   }
 }

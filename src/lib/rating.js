@@ -60,6 +60,46 @@ function formatVoteCount(n) {
   return count.toLocaleString();
 }
 
+function isKeyboardStarClick(event) {
+  return Boolean(event && event.detail === 0 && !event.clientX && !event.clientY && !event.offsetX);
+}
+
+function starValueFromPointer(btn, starIndex, event) {
+  if (isKeyboardStarClick(event)) {
+    return event.shiftKey ? starIndex - 0.5 : starIndex;
+  }
+  const offsetWidth = btn.offsetWidth;
+  if (offsetWidth > 0 && typeof event.offsetX === 'number') {
+    return event.offsetX < offsetWidth / 2 ? starIndex - 0.5 : starIndex;
+  }
+  const rect = typeof btn.getBoundingClientRect === 'function' ? btn.getBoundingClientRect() : null;
+  if (rect && rect.width > 0) {
+    const localX =
+      typeof event.clientX === 'number' && event.clientX !== 0
+        ? event.clientX - rect.left
+        : event.offsetX;
+    if (typeof localX === 'number') {
+      return localX < rect.width / 2 ? starIndex - 0.5 : starIndex;
+    }
+  }
+  return starIndex;
+}
+
+function stepStarKeyboardPreview(event, currentPreview, starIndex) {
+  if (
+    !event ||
+    (event.key !== 'ArrowLeft' &&
+      event.key !== 'ArrowDown' &&
+      event.key !== 'ArrowRight' &&
+      event.key !== 'ArrowUp')
+  ) {
+    return null;
+  }
+  const base = currentPreview ?? starIndex;
+  const delta = event.key === 'ArrowLeft' || event.key === 'ArrowDown' ? -0.5 : 0.5;
+  return Math.max(0.5, Math.min(5, base + delta));
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     normalizeBgg,
@@ -67,5 +107,8 @@ if (typeof module !== 'undefined' && module.exports) {
     ratingTier,
     ratingFillPercent,
     formatVoteCount,
+    isKeyboardStarClick,
+    starValueFromPointer,
+    stepStarKeyboardPreview,
   };
 }

@@ -335,6 +335,8 @@
   border: none;
   color: var(--bgm-text-muted);
   cursor: pointer;
+  min-width: 24px;
+  min-height: 24px;
   padding: 2px 4px;
   font-size: 16px;
   line-height: 1;
@@ -418,7 +420,7 @@
 }
 
 .bgm-stars-empty {
-  color: color-mix(in srgb, var(--bgm-amber) 22%, transparent);
+  color: var(--bgm-border-active);
 }
 
 .bgm-stars-fill {
@@ -469,9 +471,12 @@
   color: var(--bgm-text-secondary);
   font-size: 11px;
   font-weight: 500;
+  min-height: 24px;
   padding: 3px 9px;
   border-radius: var(--bgm-radius-pill);
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
   transition: all var(--bgm-duration-fast) var(--bgm-ease);
   user-select: none;
   white-space: nowrap;
@@ -588,11 +593,16 @@
 .bgm-my-star {
   background: none;
   border: none;
+  min-width: 24px;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 0 1px;
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
-  color: color-mix(in srgb, var(--bgm-amber) 22%, transparent);
+  color: var(--bgm-border-active);
   transition: color var(--bgm-duration-fast) var(--bgm-ease);
 }
 
@@ -601,11 +611,7 @@
 }
 
 .bgm-my-star.bgm-my-star-half {
-  background: linear-gradient(
-    to right,
-    var(--bgm-amber) 50%,
-    color-mix(in srgb, var(--bgm-amber) 22%, transparent) 50%
-  );
+  background: linear-gradient(to right, var(--bgm-amber) 50%, var(--bgm-border-active) 50%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -631,6 +637,9 @@
   background: none;
   border: none;
   padding: 0;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
   font-size: 10.5px;
   font-weight: 500;
   color: var(--bgm-text-secondary);
@@ -652,6 +661,18 @@
 .bgm-u-report-done {
   color: var(--bgm-green);
   font-weight: 600;
+}
+
+.bgm-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
