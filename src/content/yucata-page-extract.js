@@ -6,6 +6,21 @@
 (function () {
   try {
     /* eslint-disable no-undef */
+    if (
+      typeof window.$ !== 'function' ||
+      !document.getElementById('divPlayerRankingListTable') ||
+      typeof window.$('#divPlayerRankingListTable').DataTable !== 'function'
+    ) {
+      window.postMessage(
+        {
+          type: 'bgm-yucata-data',
+          errorCode: 'NOT_LOGGED_IN_YUCATA',
+          error: 'Not logged in to Yucata or not on Game History page',
+        },
+        '*'
+      );
+      return;
+    }
     var table = $('#divPlayerRankingListTable').DataTable();
     var settings = table.settings()[0];
     var ajaxUrl = settings.ajax.url || settings.ajax;

@@ -1153,4 +1153,60 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
 
     wf.destroy();
   });
+
+  test('importRunner skips hibernated/non-HTTPS tabs and falls back to a fresh tab on reused-tab HOST_PERMISSION_DENIED', async () => {
+    const createdUrls = [];
+    const removedTabIds = [];
+    let scriptCalls = 0;
+
+    const tabsApi = {
+      query: async () => [
+        { id: 10, url: 'https://boardgamegeek.com/user/alice', status: 'unloaded', discarded: true },
+        { id: 11, url: 'http://boardgamegeek.com/', status: 'complete', discarded: false },
+        { id: 12, url: 'https://cf.boardgamegeek.com/', status: 'complete', discarded: false },
+      ],
+      create: async ({ url }) => {
+        createdUrls.push(url);
+        return { id: 99, url, status: 'complete' };
+      },
+      get: async (id) => ({ id, url: 'https://boardgamegeek.com/', status: 'complete' }),
+      remove: async (id) => {
+        removedTabIds.push(id);
+      },
+      onUpdated: { addListener: () => {}, removeListener: () => {} },
+      sendMessage: async (tabId, msg) => {
+        if (msg.action === 'pingPlayImportBridge') return { pong: false, ready: false };
+        if (tabId === 99 && msg.action === 'runPlatformImport') {
+          return { success: true, imported: 3, duplicates: 1, skipped: 0 };
+        }
+        return null;
+      },
+    };
+
+    const scriptingApi = {
+      executeScript: async ({ target }) => {
+        scriptCalls += 1;
+        if (target.tabId === 12) {
+          throw new Error(
+            'Cannot access contents of url "https://cf.boardgamegeek.com/". Extension manifest must request permission to access this host.'
+          );
+        }
+      },
+    };
+
+    const runner = createImportRunner({
+      tabsApi,
+      scriptingApi,
+      storageLocal: { get: async () => ({}), set: async () => {} },
+    });
+
+    const { jobPromise } = await runner.startImport('bgg');
+    const result = await jobPromise;
+
+    expect(result.status).toBe('done');
+    expect(result.imported).toBe(3);
+    expect(scriptCalls).toBe(2);
+    expect(createdUrls).toEqual(['https://boardgamegeek.com/']);
+    expect(removedTabIds).toEqual([99]);
+  });
 });

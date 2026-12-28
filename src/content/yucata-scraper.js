@@ -89,7 +89,9 @@ function YucataScraper() {
             window.removeEventListener('message', handler);
             clearTimeout(timeout);
             if (event.data.error) {
-              reject(new Error(event.data.error));
+              const err = new Error(event.data.error);
+              if (event.data.errorCode) err.code = event.data.errorCode;
+              reject(err);
             } else {
               resolve(this.parseDataTableRows(event.data.plays));
             }
