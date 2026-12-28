@@ -13,16 +13,16 @@
       loginUrl: 'https://en.boardgamearena.com/account',
     },
     {
-      id: 'yucata',
-      name: 'Yucata',
-      shortName: 'Yucata',
-      loginUrl: 'https://www.yucata.de/en/GameHistory',
-    },
-    {
       id: 'bgg',
       name: 'BoardGameGeek',
       shortName: 'BGG',
       loginUrl: 'https://boardgamegeek.com/login',
+    },
+    {
+      id: 'yucata',
+      name: 'Yucata',
+      shortName: 'Yucata',
+      loginUrl: 'https://www.yucata.de/en/GameHistory',
     },
   ];
 
@@ -76,12 +76,30 @@
     let unsubscribeState = null;
     let storageListener = null;
     let jobs = {};
-    let noticeExpanded = false;
-    let morePlatformsExpanded = false;
+    let infoExpanded = false;
     let tournamentSyncing = false;
-    let tournamentSyncStatus = null;
-    let lastTournamentTabUrl = null;
+    let tournamentTabId = null;
+    let tournamentStatus = null;
     const ratedGames = new Map();
+
+    const TAB_ERROR_MESSAGES = {
+      HOST_PERMISSION_DENIED: {
+        key: 'popupImportErrPermission',
+        fallback: (name) => `Missing site permission for ${name} — reload the extension`,
+      },
+      TAB_CLOSED: {
+        key: 'popupImportErrTabClosed',
+        fallback: (name) => `The ${name} tab was closed before sync finished`,
+      },
+      TAB_TIMEOUT: {
+        key: 'popupImportErrTimeout',
+        fallback: (name) => `${name} took too long to respond — please retry`,
+      },
+      CONTENT_SCRIPT_UNAVAILABLE: {
+        key: 'popupImportErrReloadTab',
+        fallback: (name) => `Could not reach the ${name} tab — reload the page and retry`,
+      },
+    };
 
     function isBgaTournamentTabUrl(url) {
       if (typeof url !== 'string' || !url) return false;
@@ -90,11 +108,41 @@
         const host = parsed.hostname.toLowerCase();
         return (
           (host === 'boardgamearena.com' || host.endsWith('.boardgamearena.com')) &&
-          (parsed.pathname === '/group' || parsed.pathname === '/tournament')
+          (parsed.pathname === '/group' || parsed.pathname === '/tournament') &&
+          Boolean(parsed.searchParams.get('id'))
         );
       } catch {
         return false;
       }
+    }
+
+    function extractBgaContextTitle(rawTitle) {
+      if (typeof rawTitle !== 'string') return '';
+      return rawTitle
+        .replace(/\s*[•|\-–—]\s*Board\s*Game\s*Arena\s*$/i, '')
+        .replace(/\s*[•|\-–—]\s*BGA\s*$/i, '')
+        .trim();
+    }
+
+    function getBgaTournamentContext() {
+      const activeTab = state?.getState?.()?.activeTab || null;
+      if (!activeTab || activeTab.id == null || !isBgaTournamentTabUrl(activeTab.url)) {
+        return null;
+      }
+      let kind = 'group';
+      try {
+        const parsed = new URL(activeTab.url);
+        if (parsed.pathname === '/tournament') kind = 'tournament';
+      } catch {
+        // default to group
+      }
+      return {
+        tabId: activeTab.id,
+        kind,
+        title:
+          extractBgaContextTitle(activeTab.title) ||
+          t('popupTournamentDefaultTitle', [], 'BGA Tournaments'),
+      };
     }
 
     function sendTabMessageOnce(tabId, payload, timeoutMs = 30000) {
@@ -104,38 +152,42 @@
           return;
         }
         let settled = false;
-        const finish = (result) => {
+        const finish = ({ response = null, errorCode = null, errorMessage = null }) => {
           if (settled) return;
           settled = true;
           clearTimeout(timer);
-          resolve(result);
+          const resolvedCode =
+            errorCode || (errorMessage ? classifyTabMessagingError(errorMessage) : null);
+          resolve({ response, errorCode: resolvedCode });
         };
-        const timer = setTimeout(
-          () => finish({ response: null, errorCode: 'TAB_TIMEOUT' }),
-          timeoutMs
-        );
+        const timer = setTimeout(() => finish({ errorCode: 'TAB_TIMEOUT' }), timeoutMs);
         timer.unref?.();
         try {
           const maybePromise = tabsApi.sendMessage(tabId, payload, (cbRes) => {
             const lastErrMsg = runtimeApi?.lastError?.message || '';
             if (lastErrMsg) {
-              finish({ response: null, errorMessage: lastErrMsg });
+              finish({ errorMessage: lastErrMsg });
               return;
             }
-            finish({ response: cbRes || null, errorMessage: null });
+            finish({ response: cbRes || null });
           });
           if (maybePromise && typeof maybePromise.then === 'function') {
             maybePromise.then(
-              (r) => finish({ response: r || null, errorMessage: null }),
-              (err) => finish({ response: null, errorMessage: err?.message || String(err || '') })
+              (r) => finish({ response: r || null }),
+              (err) => finish({ errorMessage: err?.message || String(err || '') })
             );
           }
         } catch (err) {
-          finish({ response: null, errorMessage: err?.message || String(err || '') });
+          finish({ errorMessage: err?.message || String(err || '') });
         }
       });
     }
 
+    function formatTabMessagingError(code, targetName) {
+      const cfg = TAB_ERROR_MESSAGES[code];
+      if (!cfg) return null;
+      return t(cfg.key, [targetName], cfg.fallback(targetName));
+    }
     function classifyTabMessagingError(msg) {
       const s = String(msg || '');
       if (/cannot access contents of|manifest must request permission|host permission/i.test(s)) {
@@ -157,111 +209,102 @@
       return 'IMPORT_FAILED';
     }
 
-    function resolveTournamentSyncFeedback(res, errCode) {
+    function mapTournamentSyncResult(res, errCode = null) {
       if (res && res.success) {
         const n = Number(res.syncedCount || 0);
         if (n > 0) {
           return {
-            text: t('popupTournamentSyncDone', [String(n)], `Synced ${n} tournament(s)`),
+            kind: 'done',
             toastType: 'success',
-            tone: 'done',
+            message: t('popupTournamentSyncDone', [String(n)], `Synced ${n} tournament(s)`),
+            needsLogin: false,
           };
         }
         if (res.reason === 'no_tournaments') {
           return {
-            text: t('popupTournamentSyncNoTournaments', [], 'No tournaments found on this page'),
+            kind: 'idle',
             toastType: 'success',
-            tone: 'info',
+            message: t('popupTournamentSyncNoTournaments', [], 'No tournaments found on this page'),
+            needsLogin: false,
           };
         }
         return {
-          text: t('popupTournamentSyncUpToDate', [], 'Tournaments up to date'),
+          kind: 'done',
           toastType: 'success',
-          tone: 'done',
+          message: t('popupTournamentSyncUpToDate', [], 'Tournaments up to date'),
+          needsLogin: false,
         };
       }
-      if (res?.reason === 'group_not_allowed' || res?.reason === 'no_allowed_groups') {
+      if (res?.reason === 'group_not_allowed') {
         return {
-          text: t('popupTournamentSyncNotAllowed', [], 'This BGA group is not approved on BGM'),
+          kind: 'warn',
           toastType: 'error',
-          tone: 'error',
+          message: t('popupTournamentSyncNotAllowed', [], 'This BGA group is not approved on BGM'),
+          needsLogin: false,
         };
       }
-      if (res?.reason === 'auth_required' || res?.reason === 'invalid_request_token') {
+      if (
+        res?.reason === 'auth_required' ||
+        res?.reason === 'bga_auth_required' ||
+        res?.reason === 'invalid_request_token' ||
+        res?.reason === 'no_allowed_groups' ||
+        res?.code === 806
+      ) {
         return {
-          text: t('popupTournamentSyncAuthRequired', [], 'Sign in to BGA to sync tournaments'),
+          kind: 'warn',
           toastType: 'error',
-          tone: 'error',
+          message: t('popupTournamentSyncAuthRequired', [], 'Sign in to BGA to sync tournaments'),
+          needsLogin: true,
         };
       }
       if (res?.reason === 'already_running') {
         return {
-          text: t('popupTournamentSyncAlreadyRunning', [], 'Tournament sync already in progress'),
+          kind: 'idle',
           toastType: 'success',
-          tone: 'info',
-        };
-      }
-      if (errCode === 'HOST_PERMISSION_DENIED') {
-        return {
-          text: t(
-            'popupImportErrPermission',
-            ['BGA'],
-            'Missing site permission for BGA — reload the extension'
+          message: t(
+            'popupTournamentSyncAlreadyRunning',
+            [],
+            'Tournament sync already in progress'
           ),
-          toastType: 'error',
-          tone: 'error',
-        };
-      }
-      if (errCode === 'TAB_CLOSED') {
-        return {
-          text: t(
-            'popupImportErrTabClosed',
-            ['BGA'],
-            'The BGA tab was closed before sync finished'
-          ),
-          toastType: 'error',
-          tone: 'error',
+          needsLogin: false,
         };
       }
       if (errCode === 'TAB_TIMEOUT') {
         return {
-          text: t('popupTournamentSyncTimeout', [], 'Tournament sync timed out — please retry'),
+          kind: 'error',
           toastType: 'error',
-          tone: 'error',
+          message: t('popupTournamentSyncTimeout', [], 'Tournament sync timed out — please retry'),
+          needsLogin: false,
         };
       }
-      if (errCode === 'CONTENT_SCRIPT_UNAVAILABLE') {
+      const tabErrMsg = formatTabMessagingError(errCode, 'BGA');
+      if (tabErrMsg) {
         return {
-          text: t(
-            'popupImportErrReloadTab',
-            ['BGA'],
-            'Could not reach the BGA tab — reload the page and retry'
-          ),
+          kind: 'error',
           toastType: 'error',
-          tone: 'error',
+          message: tabErrMsg,
+          needsLogin: false,
         };
       }
       return {
-        text: t('popupTournamentSyncFailed', [], 'Tournament sync failed'),
+        kind: 'error',
         toastType: 'error',
-        tone: 'error',
+        message: t('popupTournamentSyncFailed', [], 'Tournament sync failed'),
+        needsLogin: false,
       };
     }
 
     async function triggerTournamentSync(tabId) {
       if (tournamentSyncing || !tabsApi || typeof tabsApi.sendMessage !== 'function') return;
       tournamentSyncing = true;
-      tournamentSyncStatus = null;
+      tournamentTabId = tabId;
+      tournamentStatus = null;
       render();
       try {
         let attempt = await sendTabMessageOnce(tabId, { action: 'forceSyncBgaTournaments' });
-        let errCode =
-          attempt.errorCode ||
-          (attempt.errorMessage ? classifyTabMessagingError(attempt.errorMessage) : null);
-
         if (
           !attempt.response &&
-          errCode === 'CONTENT_SCRIPT_UNAVAILABLE' &&
+          attempt.errorCode === 'CONTENT_SCRIPT_UNAVAILABLE' &&
           scriptingApi &&
           typeof scriptingApi.executeScript === 'function'
         ) {
@@ -271,17 +314,21 @@
               files: ['src/content/bga-tournament-scraper.js'],
             });
             attempt = await sendTabMessageOnce(tabId, { action: 'forceSyncBgaTournaments' });
-            errCode =
-              attempt.errorCode ||
-              (attempt.errorMessage ? classifyTabMessagingError(attempt.errorMessage) : null);
           } catch (injectErr) {
-            errCode = classifyTabMessagingError(injectErr?.message || String(injectErr || ''));
+            attempt = {
+              response: null,
+              errorCode: classifyTabMessagingError(injectErr?.message || String(injectErr || '')),
+            };
           }
         }
 
-        const feedback = resolveTournamentSyncFeedback(attempt.response, errCode);
-        tournamentSyncStatus = { text: feedback.text, tone: feedback.tone };
-        showToast(feedback.text, feedback.toastType);
+        const mapped = mapTournamentSyncResult(attempt.response, attempt.errorCode);
+        tournamentStatus = {
+          kind: mapped.kind,
+          message: mapped.message,
+          needsLogin: mapped.needsLogin,
+        };
+        showToast(mapped.message, mapped.toastType);
       } finally {
         tournamentSyncing = false;
         render();
@@ -402,41 +449,16 @@
           `${platform.shortName} session expired`
         );
       }
-      switch (job.errorCode) {
-        case 'HOST_PERMISSION_DENIED':
-          return t(
-            'popupImportErrPermission',
-            [platform.shortName],
-            `Missing site permission for ${platform.shortName} — reload the extension`
-          );
-        case 'TAB_CLOSED':
-          return t(
-            'popupImportErrTabClosed',
-            [platform.shortName],
-            `The ${platform.shortName} tab was closed before sync finished`
-          );
-        case 'TAB_TIMEOUT':
-          return t(
-            'popupImportErrTimeout',
-            [platform.shortName],
-            `${platform.shortName} took too long to respond — please retry`
-          );
-        case 'CONTENT_SCRIPT_UNAVAILABLE':
-          return t(
-            'popupImportErrReloadTab',
-            [platform.shortName],
-            `Could not reach the ${platform.shortName} tab — reload the page and retry`
-          );
-        case 'NO_PLAYS_FOUND':
-        case 'NO_MAPPED_PLAYS':
-          return t(
-            'popupImportErrNoPlays',
-            [platform.shortName],
-            `No importable plays found on ${platform.shortName}`
-          );
-        default:
-          return t('popupImportFailed', [], 'Sync failed');
+      const tabErrMsg = formatTabMessagingError(job.errorCode, platform.shortName);
+      if (tabErrMsg) return tabErrMsg;
+      if (job.errorCode === 'NO_PLAYS_FOUND' || job.errorCode === 'NO_MAPPED_PLAYS') {
+        return t(
+          'popupImportErrNoPlays',
+          [platform.shortName],
+          `No importable plays found on ${platform.shortName}`
+        );
       }
+      return t('popupImportFailed', [], 'Sync failed');
     }
 
     function formatStatusLine(platform, job) {
@@ -467,16 +489,29 @@
       return t('popupImportDoneEmpty', [], 'Synced · no new plays');
     }
 
+    function statusVariantFor(job) {
+      if (!job || !job.status || job.status === 'idle') return 'idle';
+      if (job.status === 'running') return 'running';
+      if (job.status === 'done') return 'done';
+      if (job.status === 'error') {
+        return job.needsLogin || job.needsBgmLogin ? 'warn' : 'error';
+      }
+      return 'idle';
+    }
+
     function statusClassFor(job) {
-      if (job.status === 'error') return 'imp-status imp-status--error';
-      if (job.status === 'done') return 'imp-status imp-status--done';
+      const variant = statusVariantFor(job);
+      if (variant === 'warn') return 'imp-status imp-status--warn';
+      if (variant === 'error') return 'imp-status imp-status--error';
+      if (variant === 'done') return 'imp-status imp-status--done';
+      if (variant === 'running') return 'imp-status imp-status--running';
       return 'imp-status';
     }
 
     function renderErrorActions(platform, job) {
       if (job.status !== 'error') return null;
       let actionCfg = null;
-      if (job.needsBgmLogin) {
+      if (job.needsBgmLogin || job.errorCode === 'BGM_AUTH_REQUIRED') {
         actionCfg = {
           datasetKey: 'openBgmLogin',
           label: t('popupImportSignInBgmCta', [], 'Sign in to BGM ↗'),
@@ -495,7 +530,7 @@
       errActions.className = 'imp-err-actions';
       const btn = doc.createElement('button');
       btn.type = 'button';
-      btn.className = 'ed-text-action pl-inline-btn';
+      btn.className = 'imp-btn-connect';
       btn.dataset[actionCfg.datasetKey] = platform.id;
       btn.textContent = actionCfg.label;
       btn.addEventListener('click', () => openUrl(actionCfg.url));
@@ -527,87 +562,6 @@
       }
     }
 
-    function renderBgaHeroCard(platform) {
-      const job = jobs[platform.id] || { status: 'idle' };
-      const card = doc.createElement('div');
-      card.className = `imp-bga-hero imp-bga-hero--${job.status || 'idle'}`;
-      card.dataset.importPlatform = platform.id;
-
-      const nameEl = doc.createElement('div');
-      nameEl.className = 'imp-name';
-      nameEl.textContent = platform.name;
-      card.appendChild(nameEl);
-
-      const statusEl = doc.createElement('div');
-      statusEl.className = statusClassFor(job);
-      statusEl.setAttribute('role', job.status === 'error' ? 'alert' : 'status');
-      statusEl.setAttribute('aria-live', 'polite');
-      statusEl.textContent =
-        !job.status || job.status === 'idle'
-          ? t(
-              'popupImportBgaHeroSub',
-              [],
-              'Reuses your open BGA tab or opens BGA in the background'
-            )
-          : formatStatusLine(platform, job);
-      card.appendChild(statusEl);
-
-      const cta = doc.createElement('button');
-      cta.type = 'button';
-      cta.id = 'import-bga-hero-btn';
-      cta.className = 'ed-btn-pl ed-btn-pl--add imp-bga-hero-btn';
-      cta.dataset.importAction = platform.id;
-      cta.disabled = job.status === 'running';
-      cta.textContent =
-        job.status === 'running'
-          ? t('popupImportRunningShort', [], 'Syncing…')
-          : job.status === 'error'
-            ? t('popupImportBgaRetryCta', [], 'Retry BGA import')
-            : t('popupImportBgaHeroCta', [], 'Import my BGA plays');
-      cta.addEventListener('click', () => triggerImport(platform.id));
-      card.appendChild(cta);
-
-      const activeTab = state?.getState?.()?.activeTab || null;
-      if (activeTab && activeTab.id != null && isBgaTournamentTabUrl(activeTab.url)) {
-        if (lastTournamentTabUrl !== activeTab.url) {
-          lastTournamentTabUrl = activeTab.url;
-          tournamentSyncStatus = null;
-        }
-        const tBtn = doc.createElement('button');
-        tBtn.type = 'button';
-        tBtn.id = 'sync-bga-tournaments-btn';
-        tBtn.className = 'ed-text-action pl-inline-btn';
-        tBtn.disabled = tournamentSyncing;
-        tBtn.textContent = tournamentSyncing
-          ? t('popupImportRunningShort', [], 'Syncing…')
-          : t('popupTournamentSyncNow', [], 'Sync tournaments now');
-        tBtn.addEventListener('click', () => triggerTournamentSync(activeTab.id));
-        card.appendChild(tBtn);
-
-        if (tournamentSyncStatus?.text) {
-          const tStatus = doc.createElement('div');
-          tStatus.id = 'sync-bga-tournaments-status';
-          tStatus.className =
-            tournamentSyncStatus.tone === 'error'
-              ? 'imp-status imp-status--error'
-              : tournamentSyncStatus.tone === 'done'
-                ? 'imp-status imp-status--done'
-                : 'imp-status';
-          tStatus.setAttribute('role', tournamentSyncStatus.tone === 'error' ? 'alert' : 'status');
-          tStatus.setAttribute('aria-live', 'polite');
-          tStatus.textContent = tournamentSyncStatus.text;
-          card.appendChild(tStatus);
-        }
-      } else {
-        lastTournamentTabUrl = null;
-        tournamentSyncStatus = null;
-      }
-
-      appendJobDetails(card, platform, job);
-
-      return card;
-    }
-
     function renderSignedOutGuidance(container) {
       const card = doc.createElement('div');
       card.id = 'import-signedout-card';
@@ -630,7 +584,7 @@
       const btn = doc.createElement('button');
       btn.type = 'button';
       btn.id = 'import-signedout-bgm-btn';
-      btn.className = 'ed-btn-pl ed-btn-pl--add imp-bga-hero-btn';
+      btn.className = 'imp-btn-primary imp-bga-hero-btn';
       btn.textContent = t('popupLoginButton', [], 'Sign in to BoardGameMatcher');
       btn.addEventListener('click', () => openUrl(resolveBgmLoginUrl('bga')));
       card.appendChild(btn);
@@ -659,10 +613,19 @@
       const info = doc.createElement('div');
       info.className = 'imp-info';
 
+      const nameRow = doc.createElement('div');
+      nameRow.className = 'imp-name-row';
+
+      const dot = doc.createElement('span');
+      dot.className = `imp-dot imp-dot--${statusVariantFor(job)}`;
+      dot.setAttribute('aria-hidden', 'true');
+      nameRow.appendChild(dot);
+
       const nameEl = doc.createElement('div');
       nameEl.className = 'imp-name';
       nameEl.textContent = platform.name;
-      info.appendChild(nameEl);
+      nameRow.appendChild(nameEl);
+      info.appendChild(nameRow);
 
       const statusEl = doc.createElement('div');
       statusEl.className = statusClassFor(job);
@@ -675,7 +638,10 @@
 
       const cta = doc.createElement('button');
       cta.type = 'button';
-      cta.className = 'ed-btn-pl ed-btn-pl--add imp-cta';
+      if (platform.id === 'bga') {
+        cta.id = 'import-bga-hero-btn';
+      }
+      cta.className = 'imp-btn-quiet imp-cta';
       cta.dataset.importAction = platform.id;
       cta.disabled = job.status === 'running';
       cta.textContent =
@@ -708,18 +674,44 @@
       return games.slice(0, 4);
     }
 
+    function collectNewlyImportedCount() {
+      return Object.values(jobs).reduce((sum, job) => {
+        if (job?.status === 'done') return sum + Number(job.imported || 0);
+        return sum;
+      }, 0);
+    }
+
     function renderPostImportRatingStrip(container) {
       const games = collectRecentlyImportedGames();
       if (!games.length) return;
 
-      const hdr = doc.createElement('div');
-      hdr.className = 'ed-sec-head';
-      hdr.textContent = t('popupImportRateRecentTitle', [], 'Rate your newly imported games');
-      container.appendChild(hdr);
+      const card = doc.createElement('section');
+      card.id = 'import-post-rate-strip';
+      card.className = 'imp-rate-card';
 
-      const strip = doc.createElement('div');
-      strip.id = 'import-post-rate-strip';
-      strip.className = 'imp-rate-strip';
+      const hdr = doc.createElement('div');
+      hdr.className = 'imp-rate-head';
+
+      const hdrTitle = doc.createElement('span');
+      hdrTitle.className = 'imp-rate-head-title';
+      hdrTitle.textContent = t('popupImportRateRecentTitle', [], 'Newly played games — rate on 5★');
+      hdr.appendChild(hdrTitle);
+
+      const totalNewPlays = collectNewlyImportedCount();
+      if (totalNewPlays > 0) {
+        const badge = doc.createElement('span');
+        badge.className = 'imp-rate-badge';
+        badge.textContent = t(
+          'popupImportRateBadge',
+          [String(totalNewPlays)],
+          `+${totalNewPlays} plays`
+        );
+        hdr.appendChild(badge);
+      }
+      card.appendChild(hdr);
+
+      const list = doc.createElement('div');
+      list.className = 'imp-rate-list';
 
       games.forEach((game) => {
         const item = doc.createElement('div');
@@ -730,13 +722,19 @@
         title.textContent = game.name;
         item.appendChild(title);
 
+        const controls = doc.createElement('div');
+        controls.className = 'imp-rate-controls';
+
+        const rawRating = ratedGames.has(game.id) ? ratedGames.get(game.id) : game.user_rating || 0;
+        const normalizedRating =
+          starApi && typeof starApi.normalizeFiveStar === 'function'
+            ? starApi.normalizeFiveStar(rawRating)
+            : Number(rawRating || 0);
+
         if (starApi && typeof starApi.createStarRatingWidget === 'function') {
-          const initialRating = ratedGames.has(game.id)
-            ? ratedGames.get(game.id)
-            : game.user_rating || 0;
           const stars = starApi.createStarRatingWidget({
             doc,
-            value: initialRating,
+            value: normalizedRating,
             size: 14,
             ariaLabel: game.name,
             onRate: async (nextVal) => {
@@ -752,20 +750,28 @@
               }
             },
           });
-          item.appendChild(stars);
+          controls.appendChild(stars);
         }
 
-        strip.appendChild(item);
+        const readout = doc.createElement('span');
+        readout.className =
+          normalizedRating > 0 ? 'imp-rate-val imp-rate-val--rated' : 'imp-rate-val';
+        readout.textContent =
+          normalizedRating > 0 ? normalizedRating.toFixed(1) : t('popupImportRateHint', [], 'Rate');
+        controls.appendChild(readout);
+
+        item.appendChild(controls);
+        list.appendChild(item);
       });
 
-      container.appendChild(strip);
+      card.appendChild(list);
 
       const user = state?.getUser?.();
       const totalRatings = Number(user?.ratings_count || 0) + ratedGames.size;
       if (ratedGames.size > 0 && user?.username && totalRatings >= 3 && bgmClient) {
         const reminder = doc.createElement('div');
         reminder.id = 'import-taste-card-reminder';
-        reminder.className = 'ed-tc-reminder';
+        reminder.className = 'ed-tc-reminder imp-tc-reminder';
         const copy = doc.createElement('span');
         copy.textContent = t(
           'popupTasteCardPostRateSub',
@@ -781,8 +787,319 @@
         });
         reminder.appendChild(copy);
         reminder.appendChild(linkBtn);
-        container.appendChild(reminder);
+        card.appendChild(reminder);
       }
+
+      container.appendChild(card);
+    }
+
+    function createSvgIcon(paths, size = 13) {
+      if (typeof doc.createElementNS !== 'function') return null;
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = doc.createElementNS(ns, 'svg');
+      svg.setAttribute('width', String(size));
+      svg.setAttribute('height', String(size));
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+      svg.setAttribute('aria-hidden', 'true');
+      paths.forEach((d) => {
+        const p = doc.createElementNS(ns, 'path');
+        p.setAttribute('d', d);
+        svg.appendChild(p);
+      });
+      return svg;
+    }
+
+    function renderTournamentCard(ctx) {
+      const card = doc.createElement('section');
+      card.id = 'import-tournament-card';
+      card.className = 'imp-tourn-card';
+
+      const top = doc.createElement('div');
+      top.className = 'imp-tourn-top';
+
+      const badge = doc.createElement('span');
+      badge.className = 'imp-tourn-kicker';
+      const trophy = createSvgIcon(
+        [
+          'M6 9H4.5a2.5 2.5 0 0 1 0-5H6',
+          'M18 9h1.5a2.5 2.5 0 0 0 0-5H18',
+          'M4 22h16',
+          'M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22',
+          'M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22',
+          'M18 2H6v7a6 6 0 0 0 12 0V2Z',
+        ],
+        13
+      );
+      if (trophy) badge.appendChild(trophy);
+      const kickerText = doc.createElement('span');
+      kickerText.textContent =
+        ctx.kind === 'tournament'
+          ? t('popupTournamentPageDetected', [], 'BGA Tournament page detected')
+          : t('popupTournamentGroupDetected', [], 'BGA Group page detected');
+      badge.appendChild(kickerText);
+      top.appendChild(badge);
+
+      const statusForTab = tournamentTabId === ctx.tabId ? tournamentStatus : null;
+      if (statusForTab?.kind === 'done') {
+        const pill = doc.createElement('span');
+        pill.className = 'imp-tourn-pill imp-tourn-pill--done';
+        pill.textContent = t('popupTournamentApprovedBadge', [], 'Synced');
+        top.appendChild(pill);
+      }
+      card.appendChild(top);
+
+      const title = doc.createElement('div');
+      title.className = 'imp-tourn-title';
+      title.textContent = ctx.title;
+      card.appendChild(title);
+
+      const sub = doc.createElement('div');
+      if (statusForTab) {
+        sub.id = 'sync-bga-tournaments-status';
+      }
+      sub.className = statusForTab
+        ? `imp-tourn-sub imp-tourn-sub--${statusForTab.kind}`
+        : 'imp-tourn-sub';
+      sub.setAttribute('role', statusForTab?.kind === 'error' ? 'alert' : 'status');
+      sub.setAttribute('aria-live', 'polite');
+      sub.textContent = statusForTab
+        ? statusForTab.message
+        : t(
+            'popupTournamentCardSub',
+            [],
+            'Publish tournaments on this page to the BGM Tournaments Hub.'
+          );
+      card.appendChild(sub);
+
+      if (tournamentSyncing) {
+        card.appendChild(renderProgressBar({ current: 45, total: 100 }));
+      }
+
+      const actions = doc.createElement('div');
+      actions.className = 'imp-tourn-actions';
+
+      const syncBtn = doc.createElement('button');
+      syncBtn.type = 'button';
+      syncBtn.id = 'sync-bga-tournaments-btn';
+      syncBtn.className = 'imp-btn-primary imp-tourn-btn';
+      syncBtn.disabled = tournamentSyncing;
+      const syncIcon = createSvgIcon(
+        [
+          'M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8',
+          'M3 3v5h5',
+          'M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16',
+          'M16 16h5v5',
+        ],
+        13
+      );
+      if (syncIcon) syncBtn.appendChild(syncIcon);
+      const syncLabel = doc.createElement('span');
+      syncLabel.textContent = tournamentSyncing
+        ? t('popupImportRunningShort', [], 'Syncing…')
+        : t('popupTournamentSyncNow', [], 'Sync tournaments');
+      syncBtn.appendChild(syncLabel);
+      syncBtn.addEventListener('click', () => triggerTournamentSync(ctx.tabId));
+      actions.appendChild(syncBtn);
+
+      if (statusForTab?.needsLogin) {
+        const bgaPlatform = PRIMARY_PLATFORMS.find((p) => p.id === 'bga');
+        const loginBtn = doc.createElement('button');
+        loginBtn.type = 'button';
+        loginBtn.className = 'imp-btn-connect';
+        loginBtn.dataset.openTournLogin = 'bga';
+        loginBtn.textContent = t('popupImportConnectCta', [], 'Sign in ↗');
+        loginBtn.addEventListener('click', () => openUrl(bgaPlatform?.loginUrl));
+        actions.appendChild(loginBtn);
+      }
+
+      card.appendChild(actions);
+      return card;
+    }
+
+    function renderHeader(rootEl) {
+      const header = doc.createElement('div');
+      header.className = 'imp-header';
+
+      const catchEl = doc.createElement('p');
+      catchEl.className = 'imp-catch';
+      catchEl.textContent = t(
+        'popupImportCatch',
+        [],
+        'Gather your plays in 1 click to enrich your diary, H-index, and matches.'
+      );
+      header.appendChild(catchEl);
+
+      const infoWrap = doc.createElement('div');
+      infoWrap.className = 'imp-info-tip';
+
+      const infoBtn = doc.createElement('button');
+      infoBtn.type = 'button';
+      infoBtn.id = 'import-info-btn';
+      infoBtn.className = 'imp-info-btn';
+      infoBtn.setAttribute('aria-expanded', String(infoExpanded));
+      infoBtn.setAttribute('aria-controls', 'import-info-tooltip');
+      infoBtn.setAttribute(
+        'aria-label',
+        t('popupImportNoticeTitle', [], 'How background sync works')
+      );
+      infoBtn.textContent = 'i';
+
+      const tipBox = doc.createElement('div');
+      tipBox.id = 'import-info-tooltip';
+      tipBox.className = 'imp-info-tip-box';
+      tipBox.setAttribute('role', 'tooltip');
+      tipBox.hidden = !infoExpanded;
+      tipBox.textContent = t(
+        'popupImportCatchTip',
+        [],
+        '100% local via your browser session: no third-party passwords needed. Powers your H-index, Taste Card, and BGM badges.'
+      );
+
+      infoBtn.addEventListener('click', () => {
+        infoExpanded = !infoExpanded;
+        infoBtn.setAttribute('aria-expanded', String(infoExpanded));
+        tipBox.hidden = !infoExpanded;
+        infoWrap.dataset.dismissed = infoExpanded ? 'false' : 'true';
+      });
+      infoBtn.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          infoExpanded = false;
+          infoBtn.setAttribute('aria-expanded', 'false');
+          tipBox.hidden = true;
+          infoWrap.dataset.dismissed = 'true';
+        }
+      });
+      infoWrap.addEventListener('mouseenter', () => {
+        delete infoWrap.dataset.dismissed;
+      });
+      infoBtn.addEventListener('focus', () => {
+        delete infoWrap.dataset.dismissed;
+      });
+      infoWrap.addEventListener('mouseleave', () => {
+        delete infoWrap.dataset.dismissed;
+      });
+
+      infoWrap.appendChild(infoBtn);
+      infoWrap.appendChild(tipBox);
+      header.appendChild(infoWrap);
+      rootEl.appendChild(header);
+    }
+
+    function renderCompactSecondaryRow() {
+      const wrap = doc.createElement('div');
+      wrap.className = 'imp-compact-wrap';
+
+      const main = doc.createElement('div');
+      main.className = 'imp-compact-row';
+
+      const label = doc.createElement('span');
+      label.className = 'imp-compact-label';
+      label.textContent = SECONDARY_PLATFORMS.map((p) => p.shortName).join(' · ');
+      main.appendChild(label);
+
+      const actions = doc.createElement('div');
+      actions.className = 'imp-compact-actions';
+      SECONDARY_PLATFORMS.forEach((platform) => {
+        const job = jobs[platform.id] || { status: 'idle' };
+        const btn = doc.createElement('button');
+        btn.type = 'button';
+        btn.className = 'imp-btn-quiet imp-btn-compact';
+        btn.dataset.importAction = platform.id;
+        btn.disabled = job.status === 'running';
+        btn.textContent =
+          job.status === 'running'
+            ? t('popupImportRunningShort', [], 'Syncing…')
+            : platform.shortName;
+        btn.addEventListener('click', () => triggerImport(platform.id));
+        actions.appendChild(btn);
+      });
+      main.appendChild(actions);
+      wrap.appendChild(main);
+
+      SECONDARY_PLATFORMS.forEach((platform) => {
+        const job = jobs[platform.id];
+        if (!job || !job.status || job.status === 'idle') return;
+        const sub = doc.createElement('div');
+        sub.className = 'imp-compact-sub';
+        sub.dataset.importPlatform = platform.id;
+        const statusEl = doc.createElement('div');
+        statusEl.className = statusClassFor(job);
+        statusEl.setAttribute('role', job.status === 'error' ? 'alert' : 'status');
+        statusEl.setAttribute('aria-live', 'polite');
+        statusEl.textContent = `${platform.shortName}: ${formatStatusLine(platform, job)}`;
+        sub.appendChild(statusEl);
+        appendJobDetails(sub, platform, job);
+        wrap.appendChild(sub);
+      });
+
+      return wrap;
+    }
+
+    function renderPlaysCard(hasTournamentCard) {
+      const card = doc.createElement('section');
+      card.id = 'import-plays-card';
+      card.className = 'imp-plays-card';
+
+      const head = doc.createElement('div');
+      head.className = 'imp-plays-head';
+
+      const titleWrap = doc.createElement('div');
+      titleWrap.className = 'imp-plays-titles';
+      const title = doc.createElement('div');
+      title.className = 'imp-plays-title';
+      title.textContent = t('popupImportPlaysCardTitle', [], 'My played games');
+      const sub = doc.createElement('div');
+      sub.className = 'imp-plays-sub';
+      const platformCount = String(PRIMARY_PLATFORMS.length + SECONDARY_PLATFORMS.length);
+      sub.textContent = t(
+        'popupImportPlaysCardSub',
+        [platformCount],
+        `${platformCount} platforms supported`
+      );
+      titleWrap.appendChild(title);
+      titleWrap.appendChild(sub);
+      head.appendChild(titleWrap);
+
+      const syncAllBtn = doc.createElement('button');
+      syncAllBtn.type = 'button';
+      syncAllBtn.id = 'import-sync-all-btn';
+      syncAllBtn.className = hasTournamentCard
+        ? 'imp-btn-quiet imp-sync-all-btn'
+        : 'imp-btn-primary imp-sync-all-btn';
+      const anyRunning = PRIMARY_PLATFORMS.some((p) => jobs[p.id]?.status === 'running');
+      syncAllBtn.disabled = anyRunning;
+      const syncIcon = createSvgIcon(
+        [
+          'M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8',
+          'M3 3v5h5',
+          'M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16',
+          'M16 16h5v5',
+        ],
+        12
+      );
+      if (syncIcon) syncAllBtn.appendChild(syncIcon);
+      const syncLabel = doc.createElement('span');
+      syncLabel.textContent = anyRunning
+        ? t('popupImportRunningShort', [], 'Syncing…')
+        : t('popupImportSyncAllShort', [], 'Sync all');
+      syncAllBtn.appendChild(syncLabel);
+      syncAllBtn.addEventListener('click', triggerSyncAll);
+      head.appendChild(syncAllBtn);
+
+      card.appendChild(head);
+
+      const list = doc.createElement('div');
+      list.className = 'imp-plays-list';
+      PRIMARY_PLATFORMS.forEach((p) => list.appendChild(renderPlatformRow(p)));
+      list.appendChild(renderCompactSecondaryRow());
+      card.appendChild(list);
+
+      return card;
     }
 
     function render() {
@@ -799,121 +1116,39 @@
         return;
       }
 
-      // 1. Pedagogical catchphrase (with hover details for stats, H-index, badges)
-      const catchEl = doc.createElement('p');
-      catchEl.className = 'ed-pane-sub imp-catch';
-      catchEl.textContent = t(
-        'popupImportCatch',
-        [],
-        'Import all your plays here to keep them in one place.'
-      );
-      catchEl.title = t(
-        'popupImportCatchTip',
-        [],
-        'Unlock unified play history on BGM: detailed stats, win rate, H-index, badges & sharper recommendations.'
-      );
-      rootEl.appendChild(catchEl);
+      // 1. Pedagogical header + (i) tooltip (replaces double accordion)
+      renderHeader(rootEl);
 
-      // 2. Dedicated 1-click BGA import card (BGM-1551)
-      const bgaPlatform = PRIMARY_PLATFORMS.find((p) => p.id === 'bga');
-      if (bgaPlatform) {
-        rootEl.appendChild(renderBgaHeroCard(bgaPlatform));
+      // 2. Contextual BGA Group / Tournament card (when active tab is BGA group/tournament)
+      const tournCtx = getBgaTournamentContext();
+      if (tournCtx) {
+        if (tournamentTabId !== tournCtx.tabId && !tournamentSyncing) {
+          tournamentStatus = null;
+        }
+        rootEl.appendChild(renderTournamentCard(tournCtx));
       }
 
-      // 3. Other primary platforms
-      const secHdr = doc.createElement('div');
-      secHdr.className = 'ed-sec-head';
-      secHdr.textContent = t('popupImportPlatformsLabel', [], 'Play platforms');
-      rootEl.appendChild(secHdr);
-
-      PRIMARY_PLATFORMS.filter((p) => p.id !== 'bga').forEach((p) =>
-        rootEl.appendChild(renderPlatformRow(p))
-      );
-
-      // 4. Reassuring collapsible notice (zero emojis)
-      const noticeWrap = doc.createElement('div');
-      noticeWrap.className = 'imp-notice';
-
-      const noticeToggle = doc.createElement('button');
-      noticeToggle.type = 'button';
-      noticeToggle.id = 'import-notice-toggle';
-      noticeToggle.className = 'imp-notice-toggle';
-      noticeToggle.setAttribute('aria-expanded', String(noticeExpanded));
-
-      const noticeLabel = doc.createElement('span');
-      noticeLabel.textContent = t('popupImportNoticeTitle', [], 'How background sync works');
-      const noticeCaret = doc.createElement('span');
-      noticeCaret.className = 'ed-muted-arrow';
-      noticeCaret.textContent = noticeExpanded ? '−' : '+';
-      noticeToggle.appendChild(noticeLabel);
-      noticeToggle.appendChild(noticeCaret);
-      noticeToggle.addEventListener('click', () => {
-        noticeExpanded = !noticeExpanded;
-        render();
-      });
-      noticeWrap.appendChild(noticeToggle);
-
-      if (noticeExpanded) {
-        const noticeBody = doc.createElement('p');
-        noticeBody.id = 'import-notice-body';
-        noticeBody.className = 'imp-notice-body';
-        noticeBody.textContent = t(
-          'popupImportNoticeBody',
-          [],
-          'Companion briefly opens an inactive tab on the platform using your existing browser session, imports your play history to BGM, and closes the tab automatically. You can close this popup at any time.'
-        );
-        noticeWrap.appendChild(noticeBody);
-      }
-      rootEl.appendChild(noticeWrap);
-
-      // 4. Secondary platforms collapsible
-      const moreToggle = doc.createElement('button');
-      moreToggle.type = 'button';
-      moreToggle.id = 'import-more-platforms-toggle';
-      moreToggle.className = 'imp-more-toggle';
-      moreToggle.textContent = morePlatformsExpanded
-        ? t('popupImportHideOthers', [], 'Hide other platforms')
-        : t('popupImportShowOthers', [], 'Other platforms (Tabletopia, Ludopedia)');
-      moreToggle.addEventListener('click', () => {
-        morePlatformsExpanded = !morePlatformsExpanded;
-        render();
-      });
-      rootEl.appendChild(moreToggle);
-
-      if (morePlatformsExpanded) {
-        SECONDARY_PLATFORMS.forEach((p) => rootEl.appendChild(renderPlatformRow(p)));
-      }
-
-      // 5. Primary full-width Sync All amber CTA
-      const syncAllWrap = doc.createElement('div');
-      syncAllWrap.className = 'imp-sync-all-wrap';
-      const syncAllBtn = doc.createElement('button');
-      syncAllBtn.type = 'button';
-      syncAllBtn.id = 'import-sync-all-btn';
-      syncAllBtn.className = 'ed-btn-pl ed-btn-pl--add imp-sync-all-btn';
-      const anyRunning = PRIMARY_PLATFORMS.some((p) => jobs[p.id]?.status === 'running');
-      syncAllBtn.disabled = anyRunning;
-      syncAllBtn.textContent = anyRunning
-        ? t('popupImportSyncingAll', [], 'Syncing in background…')
-        : t('popupImportSyncAllCta', [], 'Sync all in background');
-      syncAllBtn.addEventListener('click', triggerSyncAll);
-      syncAllWrap.appendChild(syncAllBtn);
-      rootEl.appendChild(syncAllWrap);
-
-      // 6. Post-import 5-star quick-rate strip
+      // 3. Post-import 5-star quick-rate strip (above Plays card when games were just imported)
       renderPostImportRatingStrip(rootEl);
 
-      // 7. Strict separation footer: My BGM plays diary
+      // 4. Unified "My played games" card (5 platforms directly accessible)
+      rootEl.appendChild(renderPlaysCard(Boolean(tournCtx)));
+
+      // 4. Footer: Local privacy note + My BGM plays diary
       if (user.username && bgmClient) {
+        const footer = doc.createElement('div');
+        footer.className = 'imp-footer';
+
+        const hint = doc.createElement('span');
+        hint.className = 'imp-footer-hint';
+        hint.textContent = t('popupImportFooterHint', [], '100% local · no passwords');
+        footer.appendChild(hint);
+
         const diaryLink = doc.createElement('a');
         diaryLink.id = 'import-bgm-diary-link';
-        diaryLink.className = 'ed-footer-link imp-diary-link';
+        diaryLink.className = 'imp-diary-link';
         diaryLink.href = '#';
-        diaryLink.textContent = t(
-          'popupImportMyBgmPlays',
-          [],
-          'View my plays on BoardGameMatcher ↗'
-        );
+        diaryLink.textContent = t('popupImportMyBgmPlays', [], 'View my diary ↗');
         diaryLink.addEventListener('click', (e) => {
           e.preventDefault();
           openUrl(
@@ -923,7 +1158,8 @@
             )
           );
         });
-        rootEl.appendChild(diaryLink);
+        footer.appendChild(diaryLink);
+        rootEl.appendChild(footer);
       }
     }
 

@@ -1717,46 +1717,19 @@
     }
   },
   "popupImportRateRecentTitle": {
-    "message": "Valuta i nuovi giochi importati"
+    "message": "Nuovi giochi provati — votali su 5★"
   },
   "popupImportNoticeTitle": {
     "message": "Come funziona l’importazione in background?"
   },
-  "popupImportNoticeBody": {
-    "message": "Companion apre brevemente una scheda inattiva sulla piattaforma usando la tua sessione del browser, importa le partite su BGM e chiude automaticamente la scheda. Puoi chiudere questo popup in qualsiasi momento."
-  },
-  "popupImportPlatformsLabel": {
-    "message": "Piattaforme di gioco"
-  },
-  "popupImportHideOthers": {
-    "message": "Nascondi altre piattaforme"
-  },
-  "popupImportShowOthers": {
-    "message": "Altre piattaforme (Tabletopia, Ludopedia)"
-  },
-  "popupImportSyncingAll": {
-    "message": "Sincronizzazione in corso…"
-  },
-  "popupImportSyncAllCta": {
-    "message": "Sincronizza tutto in background"
-  },
   "popupImportMyBgmPlays": {
-    "message": "Vedi le mie partite su BoardGameMatcher ↗"
+    "message": "Vedi il mio diario ↗"
   },
   "popupImportBgmSessionExpired": {
     "message": "Sessione BoardGameMatcher scaduta"
   },
   "popupImportSignInBgmCta": {
     "message": "Accedi a BGM ↗"
-  },
-  "popupImportBgaHeroSub": {
-    "message": "Riutilizza la scheda BGA aperta o apre BGA in background"
-  },
-  "popupImportBgaHeroCta": {
-    "message": "Importa le mie partite BGA"
-  },
-  "popupImportBgaRetryCta": {
-    "message": "Riprova importazione BGA"
   },
   "popupImportSignedOutTitle": {
     "message": "Importa partite BGA in 1 clic"
@@ -1800,22 +1773,22 @@
     "message": "Tornei aggiornati"
   },
   "popupTournamentSyncNotAllowed": {
-    "message": "Questo gruppo BGA non è approvato su BGM"
+    "message": "Questo gruppo BGA non è presente su BGM"
   },
   "popupTournamentSyncFailed": {
     "message": "Sincronizzazione tornei non riuscita"
   },
   "popupTournamentSyncNoTournaments": {
-    "message": "Nessun torneo trovato su questa pagina"
+    "message": "Nessun torneo trovato in questa pagina"
   },
   "popupTournamentSyncAuthRequired": {
-    "message": "Accedi a BGA per sincronizzare i tornei"
+    "message": "Accesso BGA richiesto per sincronizzare i tornei"
   },
   "popupTournamentSyncAlreadyRunning": {
     "message": "Sincronizzazione dei tornei già in corso"
   },
   "popupTournamentSyncTimeout": {
-    "message": "Tempo scaduto per i tornei — riprova"
+    "message": "Tempo scaduto per la sincronizzazione dei tornei — riprova"
   },
   "popupImportErrPermission": {
     "message": "Permesso mancante per $platform$ — ricarica l’estensione",
@@ -1842,7 +1815,7 @@
     }
   },
   "popupImportErrReloadTab": {
-    "message": "Impossibile raggiungere la scheda di $platform$ — ricarica la pagina",
+    "message": "Impossibile raggiungere la scheda $platform$ — ricarica la pagina",
     "placeholders": {
       "platform": {
         "content": "$1"
@@ -1894,10 +1867,10 @@
     "message": "Segui le notifiche BGM, scopri i migliori match per affinità ludica e invitali a giocare direttamente."
   },
   "popupImportCatch": {
-    "message": "Importa qui tutte le tue partite per averle in un unico posto."
+    "message": "Raccogli le tue partite in 1 clic per arricchire il tuo diario, l’H-index e le affinità."
   },
   "popupImportCatchTip": {
-    "message": "Storico unificato su BGM: statistiche dettagliate, percentuale di vittorie, H-index, badge e consigli più precisi."
+    "message": "100% locale tramite la tua sessione browser: nessuna password esterna richiesta. Alimenta il tuo H-index, la Taste Card e i badge BGM."
   },
   "popupRecoTierStrong": {
     "message": "Ottima corrispondenza"
@@ -2635,5 +2608,62 @@
   },
   "optionsShopThemeAuto": {
     "message": "Adatta al sito (consigliato)"
+  },
+  "popupImportRateBadge": {
+    "message": "+$count$ partite",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportRateHint": {
+    "message": "Vota"
+  },
+  "popupRatedToast": {
+    "message": "Votato $rating$★",
+    "placeholders": {
+      "rating": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupActionError": {
+    "message": "Impossibile salvare il voto"
+  },
+  "popupImportPlaysCardTitle": {
+    "message": "Le mie partite giocate"
+  },
+  "popupImportPlaysCardSub": {
+    "message": "$count$ piattaforme supportate",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportSyncAllShort": {
+    "message": "Sincronizza tutto"
+  },
+  "popupImportFooterHint": {
+    "message": "100% locale · nessuna password"
+  },
+  "popupImportConnectCta": {
+    "message": "Accedi ↗"
+  },
+  "popupTournamentGroupDetected": {
+    "message": "Pagina gruppo BGA rilevata"
+  },
+  "popupTournamentPageDetected": {
+    "message": "Pagina torneo BGA rilevata"
+  },
+  "popupTournamentApprovedBadge": {
+    "message": "Sincronizzato"
+  },
+  "popupTournamentDefaultTitle": {
+    "message": "Tornei BGA"
+  },
+  "popupTournamentCardSub": {
+    "message": "Pubblica i tornei di questa pagina sull’Hub Tornei BGM."
   }
 }
