@@ -43,7 +43,7 @@
 :host(#bgm-overlay.bgm-overlay-inline) .bgm-shadow-root {
   border-top: 1px solid var(--bgm-border-hover);
   border-left: 3px solid var(--bgm-amber);
-  box-shadow: var(--bgm-shadow-md);
+  box-shadow: var(--bgm-shadow-sm);
 }
 
 :host(#bgm-overlay.bgm-overlay-inline) .bgm-overlay-header {
@@ -175,6 +175,59 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
+}
+
+.bgm-u-badge {
+  display: none;
+  padding: 2px 6px;
+  border-radius: var(--bgm-radius-sm);
+  background: var(--bgm-amber);
+  color: var(--bgm-amber-on-btn);
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
+/* Prototype A — Editorial horizontal strip on retail product pages (no redundant mini-cover) */
+:host(#bgm-overlay.bgm-overlay-retail) .bgm-u-cover {
+  display: none;
+}
+
+:host(#bgm-overlay.bgm-overlay-retail) .bgm-u-badge {
+  display: inline-flex;
+  align-items: center;
+}
+
+:host(#bgm-overlay.bgm-overlay-retail) .bgm-u-body {
+  padding: 10px 14px 8px;
+}
+
+:host(#bgm-overlay.bgm-overlay-retail) .bgm-u-info {
+  gap: 6px;
+}
+
+:host(#bgm-overlay.bgm-overlay-retail) .bgm-u-top {
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+:host(#bgm-overlay.bgm-overlay-retail) .bgm-u-title {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+:host(#bgm-overlay.bgm-overlay-retail) .bgm-u-comm {
+  margin-right: auto;
+}
+
+:host(#bgm-overlay.bgm-overlay-retail) .bgm-u-foot {
+  padding: 8px 14px;
+  justify-content: flex-start;
+  gap: 10px;
 }
 
 .bgm-u-title {

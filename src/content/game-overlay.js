@@ -224,6 +224,10 @@ const RETAIL_INLINE_ANCHORS = [
   {
     match: (host) => host === 'philibertnet.com',
     selectors: [
+      '.product-infos .product-top-features',
+      '.product-top-features',
+      '.product-infos .product-short-description',
+      '.product-infos h1.product-title',
       '.pb-right-column #buy_block',
       '#buy_block',
       '.product-prices',
@@ -298,6 +302,12 @@ function buildContextHint(adapterId, game) {
     if (names) {
       return overlayMsg('overlayHintPlayableOn', `Playable online: ${names}`);
     }
+  }
+  if (adapterId && adapterId !== 'bga' && adapterId !== 'yucata' && adapterId !== 'bgg') {
+    return overlayMsg(
+      'overlayHintRetail',
+      'Rate or bookmark to sync your BGM stats and player matches.'
+    );
   }
   return '';
 }
@@ -516,6 +526,9 @@ async function bgmGameOverlay() {
   );
   if (isInline) {
     overlay.classList.add('bgm-overlay-inline');
+    if (!activeAdapter) {
+      overlay.classList.add('bgm-overlay-retail');
+    }
   }
   anchor.insertAdjacentElement(position, overlay);
 
