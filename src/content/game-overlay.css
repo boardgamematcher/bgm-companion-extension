@@ -204,6 +204,10 @@
   margin: 20px 0 12px;
 }
 
+:host(#bgm-overlay.bgm-overlay-retail) .bgm-shadow-root {
+  margin-top: 18px;
+}
+
 :host(#bgm-overlay.bgm-overlay-retail) .bgm-shadow-root.light {
   background: var(--bgm-bg-surface);
   border-color: var(--bgm-border);
@@ -707,7 +711,7 @@
 
 .bgm-my-stars {
   display: flex;
-  gap: 2px;
+  gap: 0;
 }
 
 .bgm-my-star {
@@ -718,8 +722,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0 1px;
-  font-size: 18px;
+  padding: 0;
+  font-size: 22px;
   line-height: 1;
   cursor: pointer;
   color: var(--bgm-border-active);
