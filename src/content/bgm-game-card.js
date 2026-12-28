@@ -371,6 +371,8 @@
     let keyboardPreview = null;
     const starBtns = [...container.querySelectorAll(`.${v.myStarClass}`)];
     const liveEl = container.querySelector('.bgm-stars-live');
+    const rateLblEl = container.querySelector('.bgm-u-rate-lbl');
+    const defaultRateLabel = rateLblEl ? rateLblEl.textContent : '';
 
     function applyStarVisual(upTo, committed = currentRating, previewVal = null) {
       starBtns.forEach((s) => {
@@ -382,9 +384,22 @@
         const activePreview = previewVal != null && Math.ceil(previewVal) === n;
         s.setAttribute('aria-label', `${activePreview ? previewVal : n} / 5`);
       });
+      if (rateLblEl) {
+        if (upTo > 0) {
+          rateLblEl.textContent = `${Number(upTo).toFixed(1)}★`;
+          rateLblEl.classList.add('bgm-u-rate-lbl--val');
+        } else {
+          rateLblEl.textContent = defaultRateLabel;
+          rateLblEl.classList.remove('bgm-u-rate-lbl--val');
+        }
+      }
       if (liveEl) {
         liveEl.textContent = previewVal != null ? `${previewVal} / 5` : '';
       }
+    }
+
+    if (initialRating > 0) {
+      applyStarVisual(initialRating, initialRating);
     }
 
     starBtns.forEach((btn) => {

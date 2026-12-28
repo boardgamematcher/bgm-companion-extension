@@ -325,6 +325,13 @@
   font-size: 10.5px;
   color: var(--bgm-text-muted);
   white-space: nowrap;
+  min-width: 52px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bgm-u-rate-lbl.bgm-u-rate-lbl--val {
+  color: var(--bgm-amber);
+  font-weight: 700;
 }
 
 .bgm-u-hint {
@@ -727,7 +734,7 @@
   font-size: 22px;
   line-height: 24px;
   cursor: pointer;
-  color: var(--bgm-border-active);
+  color: color-mix(in srgb, var(--bgm-text-muted) 28%, transparent);
   transition: color var(--bgm-duration-fast) var(--bgm-ease);
 }
 
@@ -736,7 +743,11 @@
 }
 
 .bgm-my-star.bgm-my-star-half {
-  background: linear-gradient(to right, var(--bgm-amber) 50%, var(--bgm-border-active) 50%);
+  background: linear-gradient(
+    to right,
+    var(--bgm-amber) 50%,
+    color-mix(in srgb, var(--bgm-text-muted) 28%, transparent) 50%
+  );
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
