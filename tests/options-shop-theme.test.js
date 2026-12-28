@@ -46,15 +46,15 @@ describe('Options shop theme setting (BGM-1560)', () => {
     jest.resetModules();
   });
 
-  test('defaults #shop-theme-mode to dark and persists follow-system on change', async () => {
+  test('defaults #shop-theme-mode to auto and persists dark / follow-system on change', async () => {
     require('../src/options/options.js');
     document.dispatchEvent(new Event('DOMContentLoaded'));
     await new Promise((r) => setTimeout(r, 0));
 
     const select = document.getElementById('shop-theme-mode');
     expect(select).not.toBeNull();
-    expect(select.value).toBe('dark');
-    expect([...select.options].map((o) => o.value)).toEqual(['dark', 'follow-system']);
+    expect(select.value).toBe('auto');
+    expect([...select.options].map((o) => o.value)).toEqual(['auto', 'dark', 'follow-system']);
 
     select.value = 'follow-system';
     select.dispatchEvent(new Event('change'));

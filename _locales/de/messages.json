@@ -2571,5 +2571,8 @@
   },
   "overlayHintRetail": {
     "message": "Bewerte oder merke dieses Spiel, um deine BGM-Statistiken und Matches zu synchronisieren."
+  },
+  "optionsShopThemeAuto": {
+    "message": "An Website anpassen (empfohlen)"
   }
 }

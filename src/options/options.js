@@ -174,14 +174,18 @@ async function loadDisplaySettings() {
   });
 }
 
+function normalizeShopThemeValue(val) {
+  return val === 'dark' || val === 'follow-system' || val === 'auto' ? val : 'auto';
+}
+
 async function loadShopThemeSetting() {
   const sel = document.getElementById('shop-theme-mode');
   if (!sel) return;
-  const { shopTheme = 'dark' } = await chrome.storage.local.get('shopTheme');
-  sel.value = shopTheme === 'follow-system' ? 'follow-system' : 'dark';
+  const { shopTheme = 'auto' } = await chrome.storage.local.get('shopTheme');
+  sel.value = normalizeShopThemeValue(shopTheme);
   chrome.storage.onChanged?.addListener((changes, area) => {
     if (area === 'local' && changes.shopTheme) {
-      sel.value = changes.shopTheme.newValue === 'follow-system' ? 'follow-system' : 'dark';
+      sel.value = normalizeShopThemeValue(changes.shopTheme.newValue);
     }
   });
 }
@@ -247,7 +251,7 @@ function setupEventListeners() {
   if (shopThemeSel) {
     shopThemeSel.addEventListener('change', (e) => {
       chrome.storage.local.set({
-        shopTheme: e.target.value === 'follow-system' ? 'follow-system' : 'dark',
+        shopTheme: normalizeShopThemeValue(e.target.value),
       });
     });
   }

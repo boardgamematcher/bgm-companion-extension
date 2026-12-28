@@ -21,16 +21,16 @@ describe('BgmBadge unified Shadow DOM component (BGM-1560)', () => {
     document.body.innerHTML = '';
   });
 
-  test('resolveShopTheme defaults to dark even on light OS and switches only on follow-system', async () => {
+  test('resolveShopTheme defaults to auto (matches page background), respects dark and follow-system', async () => {
     const lightOs = () => ({ matches: true, addEventListener: () => {} });
     const darkOs = () => ({ matches: false, addEventListener: () => {} });
 
     expect(
       await BgmBadge.resolveShopTheme({
         storageLocal: { get: async () => ({}) },
-        matchMedia: lightOs,
+        matchMedia: darkOs,
       })
-    ).toBe('dark');
+    ).toBe('light');
 
     expect(
       await BgmBadge.resolveShopTheme({
@@ -86,14 +86,18 @@ describe('BgmBadge unified Shadow DOM component (BGM-1560)', () => {
     expect(host.dataset.bgmCorner).toBe('bottom-left');
 
     const root = host.shadowRoot.querySelector('.bgm-shadow-root');
-    expect(root.classList.contains('light')).toBe(false);
+    expect(root.classList.contains('light')).toBe(true);
     const btn = root.querySelector('.bgm-cat-badge');
     expect(btn).not.toBeNull();
     expect(btn.getAttribute('aria-label')).toBe('BoardGameMatcher: Ark Nova');
     expect(btn.getAttribute('aria-haspopup')).toBe('dialog');
     expect(btn.getAttribute('aria-expanded')).toBe('false');
 
-    // Switching to follow-system on light OS toggles .light inside ShadowRoot
+    // Switching to dark removes .light inside ShadowRoot; follow-system on light OS restores it
+    for (const fn of listeners) {
+      fn({ shopTheme: { oldValue: 'auto', newValue: 'dark' } }, 'local');
+    }
+    expect(root.classList.contains('light')).toBe(false);
     for (const fn of listeners) {
       fn({ shopTheme: { oldValue: 'dark', newValue: 'follow-system' } }, 'local');
     }
