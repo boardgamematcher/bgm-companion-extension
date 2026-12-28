@@ -357,3 +357,52 @@ test('does not fetch BGA or POST when the group is not in the allowlist', async 
   expect(bgaFetches).toBe(0);
   expect(posted.length).toBe(0);
 });
+
+test('prefers inline bgaConfig.requestToken over missing TournoiEnLigneidt cookie and aborts batch immediately on BGA code 806', async ({
+  context,
+}) => {
+  const inlineToken = 'fae1dc956ee9a01a43d5f35d7833913c8a5928f59f5d6fc85e2274198e1c1da7';
+  const receivedTokens = [];
+  await context.route('**/tournament/view/getTournament.html**', async (route) => {
+    receivedTokens.push(route.request().headers()['x-request-token'] || null);
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        status: '0',
+        exception: 'feException',
+        error: 'Invalid session information for this action.',
+        code: 806,
+      }),
+    });
+  });
+  await context.route(/\/gamelist\?section=all/, (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: GAMELIST_HTML })
+  );
+  const posted = [];
+  await captureTournamentPosts(context, posted);
+  await context.route(`${BASE}/group**`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'text/html; charset=utf-8',
+      body: `<!doctype html><html><head><script>var bgaConfig = { requestToken: '${inlineToken}' };</script></head><body>
+        <a href="/tournament?id=637754">T1</a>
+        <a href="/tournament?id=637751">T2</a>
+        <a href="/tournament?id=637750">T3</a>
+      </body></html>`,
+    });
+  });
+
+  const page = await context.newPage();
+  const warnings = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'warning' || msg.type() === 'error') warnings.push(msg.text());
+  });
+  await page.goto(`${BASE}/group?id=99999`);
+  await expect.poll(() => receivedTokens.length, { timeout: 8000 }).toBe(1);
+  await page.waitForTimeout(1200);
+
+  // Sent the inline bgaConfig.requestToken, stopped after 1st 806 instead of hammering all 3, and emitted 0 console.warn/error
+  expect(receivedTokens).toEqual([inlineToken]);
+  expect(warnings.filter((w) => w.includes('[BGM]'))).toEqual([]);
+});

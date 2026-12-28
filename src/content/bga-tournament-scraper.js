@@ -90,7 +90,7 @@ async function getGameMap() {
       return map;
     }
   } catch (err) {
-    console.warn('[BGM] could not load BGA game list', err);
+    console.debug('[BGM] could not load BGA game list:', err?.message || String(err));
   }
   return cached?.map || {};
 }
@@ -148,14 +148,31 @@ async function getAllowedGroupIds({ force = false } = {}) {
     if (!res || !res.success || !Array.isArray(res.groupIds)) return [];
     return res.groupIds.map(String);
   } catch (err) {
-    console.warn('[BGM] could not load allowed tournament groups', err);
+    console.debug('[BGM] could not load allowed tournament groups:', err?.message || String(err));
     return [];
   }
 }
 
 // ── BGA tournament API & Podium extraction ──────────────────────────────────
 
-async function getBgaRequestToken() {
+function extractInlineRequestToken(doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc) return null;
+  const scripts =
+    typeof doc.querySelectorAll === 'function' ? doc.querySelectorAll('script:not([src])') : [];
+  for (const script of scripts) {
+    const m = (script.textContent || '').match(/requestToken\s*[:=]\s*["']([^"']+)["']/);
+    if (m && m[1]) return m[1];
+  }
+  if (typeof doc.cookie === 'string') {
+    const cookieMatch = doc.cookie.match(/TournoiEnLigneidt=([^;]+)/);
+    if (cookieMatch && cookieMatch[1]) return cookieMatch[1];
+  }
+  return null;
+}
+
+async function getBgaRequestToken(doc = typeof document !== 'undefined' ? document : null) {
+  const inlineToken = extractInlineRequestToken(doc);
+  if (inlineToken) return inlineToken;
   try {
     const res = await chrome.runtime.sendMessage({
       action: 'getCookie',
@@ -177,8 +194,13 @@ async function getTournamentDetail(tournamentId, requestToken) {
   );
   if (!res.ok) throw new Error(`getTournament ${tournamentId} → ${res.status}`);
   const json = await res.json();
-  if (json.status !== 1 || !json.data?.tournament) {
-    throw new Error(`getTournament ${tournamentId} → status ${json.status}`);
+  if (Number(json.status) !== 1 || !json.data?.tournament) {
+    const code = json.code != null ? Number(json.code) : null;
+    const err = new Error(
+      `getTournament ${tournamentId} → status ${json.status}${code ? ` (code ${code})` : ''}`
+    );
+    err.bgaCode = code;
+    throw err;
   }
   return json.data.tournament;
 }
@@ -257,7 +279,10 @@ async function buildPayload(tournamentId, groupIdOverride, gameMap, requestToken
   try {
     t = await getTournamentDetail(tournamentId, requestToken);
   } catch (err) {
-    console.warn(`[BGM] could not load tournament ${tournamentId}`, err);
+    console.debug(`[BGM] could not load tournament ${tournamentId}:`, err?.message || String(err));
+    if (err?.bgaCode === 806) {
+      return { abortSession: true };
+    }
     return null;
   }
 
@@ -293,12 +318,12 @@ async function postTournament(tournament) {
   try {
     const res = await chrome.runtime.sendMessage({ action: 'syncTournament', tournament });
     if (!res || !res.success) {
-      console.warn('[BGM] tournament sync failed', res && res.error);
+      console.debug('[BGM] tournament sync failed:', res && res.error);
       return { success: false, inserted: false };
     }
     return { success: true, inserted: res.inserted === true };
   } catch (err) {
-    console.warn('[BGM] tournament sync error', err);
+    console.debug('[BGM] tournament sync error:', err?.message || String(err));
     return { success: false, inserted: false };
   }
 }
@@ -362,6 +387,9 @@ async function scrapeAndSync({ force = false } = {}) {
     if (i > 0) await new Promise((r) => setTimeout(r, STAGGER_DELAY_MS));
 
     const payload = await buildPayload(id, groupId, gameMap, requestToken);
+    if (payload?.abortSession) {
+      return { success: false, reason: 'invalid_request_token', syncedCount, groupId };
+    }
     if (!payload || !payload.game_name) continue;
     // Double-check allowlist on /tournament?id=* visits where groupId comes from BGA JSON
     if (!allowedIds.has(String(payload.bga_group_id))) continue;
@@ -424,6 +452,7 @@ if (typeof module !== 'undefined' && module.exports) {
     normalizeStatus,
     normalizeFormat,
     extractTournamentResults,
+    extractInlineRequestToken,
     parseGameList,
     isGroupPage,
     isTournamentPage,
