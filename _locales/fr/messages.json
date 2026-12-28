@@ -1338,7 +1338,7 @@
     "message": "Importer"
   },
   "popupDiscoverArrivals": {
-    "message": "Sorties de la semaine"
+    "message": "Ces 7 derniers jours"
   },
   "popupDiscoverForMe": {
     "message": "Pour moi"
@@ -1407,7 +1407,7 @@
     "message": "Voir toutes les plateformes (7j)"
   },
   "popupDiscoverAllArrivals": {
-    "message": "Voir les sorties de la semaine dernière ↗"
+    "message": "Voir toutes les sorties des 7 derniers jours ↗"
   },
   "popupDiscoverMoreReco": {
     "message": "Plus de recommandations sur BGM ↗"
@@ -1809,7 +1809,7 @@
     "message": "Pertinence"
   },
   "popupNewCatch": {
-    "message": "Les nouveautés en ligne de la semaine sur vos plateformes."
+    "message": "Les sorties en ligne des 7 derniers jours sur vos plateformes."
   },
   "popupNewCatchTip": {
     "message": "Filtrez par plateforme (BGA, Tabletopia, Yucata, Steam…) ou triez par note pour repérer les meilleures sorties et les ajouter à À jouer en 1 clic."

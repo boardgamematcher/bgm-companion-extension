@@ -1338,7 +1338,7 @@
     "message": "Importa"
   },
   "popupDiscoverArrivals": {
-    "message": "Novità della settimana"
+    "message": "Ultimi 7 giorni"
   },
   "popupDiscoverForMe": {
     "message": "Per me"
@@ -1407,7 +1407,7 @@
     "message": "Tutte le piattaforme (7g)"
   },
   "popupDiscoverAllArrivals": {
-    "message": "Vedi le uscite della scorsa settimana ↗"
+    "message": "Vedi tutte le uscite degli ultimi 7 giorni ↗"
   },
   "popupDiscoverMoreReco": {
     "message": "Altri consigli su BGM ↗"
@@ -1809,7 +1809,7 @@
     "message": "Affini"
   },
   "popupNewCatch": {
-    "message": "Le novità online della settimana sulle tue piattaforme."
+    "message": "Le uscite online degli ultimi 7 giorni sulle tue piattaforme."
   },
   "popupNewCatchTip": {
     "message": "Filtra per piattaforma o ordina per voto per scoprire le migliori uscite e salvarle in Da giocare con 1 clic."

@@ -1555,7 +1555,7 @@
     "message": "Import"
   },
   "popupDiscoverArrivals": {
-    "message": "New this week"
+    "message": "Last 7 days"
   },
   "popupDiscoverForMe": {
     "message": "For me"
@@ -1624,7 +1624,7 @@
     "message": "See all platforms (7d)"
   },
   "popupDiscoverAllArrivals": {
-    "message": "See last week’s releases ↗"
+    "message": "See all releases from the last 7 days ↗"
   },
   "popupDiscoverMoreReco": {
     "message": "More recommendations on BGM ↗"
@@ -2026,7 +2026,7 @@
     "message": "Best fit"
   },
   "popupNewCatch": {
-    "message": "This week’s online releases on your platforms."
+    "message": "Online releases from the last 7 days on your platforms."
   },
   "popupNewCatchTip": {
     "message": "Filter by platform (BGA, Tabletopia, Yucata, Steam…) or sort by rating to spot top releases and bookmark them to play in 1 click."

@@ -1338,7 +1338,7 @@
     "message": "Import"
   },
   "popupDiscoverArrivals": {
-    "message": "Neu diese Woche"
+    "message": "Letzte 7 Tage"
   },
   "popupDiscoverForMe": {
     "message": "Für mich"
@@ -1407,7 +1407,7 @@
     "message": "Alle Plattformen (7T)"
   },
   "popupDiscoverAllArrivals": {
-    "message": "Neuerscheinungen der letzten Woche ansehen ↗"
+    "message": "Alle Neuheiten der letzten 7 Tage ansehen ↗"
   },
   "popupDiscoverMoreReco": {
     "message": "Mehr Empfehlungen auf BGM ↗"
@@ -1809,7 +1809,7 @@
     "message": "Passend"
   },
   "popupNewCatch": {
-    "message": "Die Online-Neuheiten dieser Woche auf deinen Plattformen."
+    "message": "Online-Neuheiten der letzten 7 Tage auf deinen Plattformen."
   },
   "popupNewCatchTip": {
     "message": "Nach Plattform filtern oder nach Bewertung sortieren und Favoriten mit 1 Klick merken."
