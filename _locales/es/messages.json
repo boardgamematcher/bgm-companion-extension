@@ -1805,6 +1805,58 @@
   "popupTournamentSyncFailed": {
     "message": "Error al sincronizar torneos"
   },
+  "popupTournamentSyncNoTournaments": {
+    "message": "No se encontraron torneos en esta página"
+  },
+  "popupTournamentSyncAuthRequired": {
+    "message": "Inicia sesión en BGA para sincronizar torneos"
+  },
+  "popupTournamentSyncAlreadyRunning": {
+    "message": "Sincronización de torneos ya en curso"
+  },
+  "popupTournamentSyncTimeout": {
+    "message": "Tiempo de espera agotado en torneos — inténtalo de nuevo"
+  },
+  "popupImportErrPermission": {
+    "message": "Falta permiso de sitio para $platform$ — recarga la extensión",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportErrTabClosed": {
+    "message": "La pestaña de $platform$ se cerró antes de completar la sincronización",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportErrTimeout": {
+    "message": "$platform$ tardó demasiado en responder — inténtalo de nuevo",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportErrReloadTab": {
+    "message": "No se pudo conectar con la pestaña de $platform$ — recarga la página",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportErrNoPlays": {
+    "message": "No se encontraron partidas importables en $platform$",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
   "popupTabForMe": {
     "message": "Para mí"
   },

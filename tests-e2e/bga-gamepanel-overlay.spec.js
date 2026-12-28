@@ -10,7 +10,7 @@ test('BGA game panel renders the BGM overlay', async ({ context }) => {
     'shops/bga-gamepanel.html'
   );
 
-  await mockResolve(context, { id: 42, name: 'Café', slug: 'cafe', display_rating: 7.5 });
+  await mockResolve(context, { id: 42, name: 'Café', slug: 'cafe', display_rating: 3.8 });
   await mockJson(context, 'https://boardgamematcher.com/api/collections/42', {
     collection_types: ['wanttoplay'],
   });
@@ -38,7 +38,7 @@ test('en.boardgamearena.com gamepanel renders the BGM overlay', async ({ context
     'shops/bga-gamepanel.html'
   );
 
-  await mockResolve(context, { id: 42, name: 'Café', slug: 'cafe', display_rating: 7.5 });
+  await mockResolve(context, { id: 42, name: 'Café', slug: 'cafe', display_rating: 3.8 });
   await mockJson(context, 'https://boardgamematcher.com/api/collections/42', {
     collection_types: [],
   });
@@ -52,6 +52,27 @@ test('en.boardgamearena.com gamepanel renders the BGM overlay', async ({ context
     'href',
     'https://boardgamematcher.com/game/cafe'
   );
+});
+
+test('fr.boardgamearena.com regional subdomain gamepanel renders the BGM overlay (BGM-1814)', async ({
+  context,
+}) => {
+  await serveFixture(
+    context,
+    'https://fr.boardgamearena.com/gamepanel?game=cafe',
+    'shops/bga-gamepanel.html'
+  );
+
+  await mockResolve(context, { id: 42, name: 'Café', slug: 'cafe', display_rating: 3.8 });
+  await mockJson(context, 'https://boardgamematcher.com/api/collections/42', {
+    collection_types: [],
+  });
+
+  const page = await context.newPage();
+  await page.goto('https://fr.boardgamearena.com/gamepanel?game=cafe');
+
+  await expect(page.locator('#bgm-overlay')).toBeVisible({ timeout: 8000 });
+  await expect(page.locator('#bgm-overlay .bgm-strip-card')).toBeVisible();
 });
 
 // ── Title extraction fallbacks ────────────────────────────────────────────────
@@ -126,7 +147,7 @@ test('dismiss button hides the overlay', async ({ context }) => {
     'shops/bga-gamepanel.html'
   );
 
-  await mockResolve(context, { id: 42, name: 'Café', slug: 'cafe', display_rating: 7.5 });
+  await mockResolve(context, { id: 42, name: 'Café', slug: 'cafe', display_rating: 3.8 });
   await mockJson(context, 'https://boardgamematcher.com/api/collections/42', {
     collection_types: [],
   });

@@ -12,7 +12,10 @@
   const DISMISS_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000; // 7 days per game
   const GLOBAL_COOLDOWN_MS = 24 * 60 * 60 * 1000; // max 1 prompt per 24h globally
 
-  const BGA_HOSTS = new Set(['boardgamearena.com', 'en.boardgamearena.com']);
+  function isBgaHost(hostname) {
+    const host = String(hostname || '').toLowerCase();
+    return host === 'boardgamearena.com' || host.endsWith('.boardgamearena.com');
+  }
 
   const ENDGAME_SELECTORS = [
     '#game_result',
@@ -181,7 +184,7 @@
   }
 
   function isBgaTablePage(loc = typeof location !== 'undefined' ? location : null) {
-    if (!loc || !BGA_HOSTS.has(String(loc.hostname || '').toLowerCase())) return false;
+    if (!loc || !isBgaHost(loc.hostname)) return false;
     const path = String(loc.pathname || '');
     return path === '/table' || path.startsWith('/table/');
   }

@@ -222,6 +222,16 @@ describe('GtinObserver (BGM-1514)', () => {
     expect(
       await observer.maybeObserve({
         gtin: '03770023051064',
+        shopDomain: 'fr.boardgamearena.com',
+        bggId: 1,
+        game: { id: 'bg-1' },
+        resolvedBy: 'bgg_id',
+      })
+    ).toEqual({ sent: false, reason: 'invalid_domain' });
+
+    expect(
+      await observer.maybeObserve({
+        gtin: '03770023051064',
         shopDomain: 'ludiprix.fr',
         bggId: 1,
         game: { id: 'bg-1' },

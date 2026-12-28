@@ -136,12 +136,17 @@ describe('BGA table share banner (src/popup/bga-table-share.js, BGM-1674)', () =
   test('validates BGA /table* URLs and strict BGA table link allowlist', () => {
     expect(isBgaTableUrl('https://boardgamearena.com/table?table=48291042')).toBe(true);
     expect(isBgaTableUrl('https://en.boardgamearena.com/table?table=48291042')).toBe(true);
+    expect(isBgaTableUrl('https://fr.boardgamearena.com/table?table=48291042')).toBe(true);
+    expect(isBgaTableUrl('https://DE.BOARDGAMEARENA.COM/table?table=48291042')).toBe(true);
+    expect(isBgaTableUrl('https://evilboardgamearena.com/table?table=48291042')).toBe(false);
     expect(isBgaTableUrl('https://boardgamearena.com/gamepanel?game=cantstop')).toBe(false);
     expect(isBgaTableUrl('https://example.com/table?table=123')).toBe(false);
 
     expect(isValidBgaTableLink('https://bga.li/t/48291042')).toBe(true);
     expect(isValidBgaTableLink('https://boardgamearena.com/table?table=48291042')).toBe(true);
     expect(isValidBgaTableLink('https://en.boardgamearena.com/table?table=48291042')).toBe(true);
+    expect(isValidBgaTableLink('https://fr.boardgamearena.com/table?table=48291042')).toBe(true);
+    expect(isValidBgaTableLink('https://evilboardgamearena.com/table?table=48291042')).toBe(false);
     expect(isValidBgaTableLink('https://bga.li/t/0')).toBe(false);
     expect(isValidBgaTableLink('https://evil.com/table?table=123')).toBe(false);
   });

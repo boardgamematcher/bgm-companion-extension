@@ -6,16 +6,19 @@ const STORE_LINK_OBSERVED_CACHE_KEY = 'storeLinkObservedCache';
 const GTIN_ENRICHMENT_SETTING_KEY = 'gtinEnrichmentEnabled';
 const GTIN_OBSERVED_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const GTIN_OBSERVED_MAX_ENTRIES = 500;
-const NON_RETAIL_DOMAINS = new Set([
+const NON_RETAIL_DOMAINS = [
   'boardgamearena.com',
-  'en.boardgamearena.com',
   'boardgamegeek.com',
   'boardgamematcher.com',
   'tabletopia.com',
   'ludopedia.com.br',
   'yucata.de',
-]);
+];
 const DOMAIN_RE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+
+function isNonRetailDomain(domain) {
+  return NON_RETAIL_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`));
+}
 
 function normalizeRetailDomain(rawDomain) {
   if (typeof rawDomain !== 'string') return null;
@@ -23,7 +26,7 @@ function normalizeRetailDomain(rawDomain) {
   if (!cleaned) return null;
   if (cleaned.startsWith('www.')) cleaned = cleaned.slice(4);
   if (!DOMAIN_RE.test(cleaned)) return null;
-  if (NON_RETAIL_DOMAINS.has(cleaned)) return null;
+  if (isNonRetailDomain(cleaned)) return null;
   return cleaned;
 }
 

@@ -67,6 +67,7 @@
     const helpers = resolveHelpers();
     const starApi = resolveStarRating();
     const tabsApi = chromeApi?.tabs || null;
+    const scriptingApi = chromeApi?.scripting || null;
     const runtimeApi = chromeApi?.runtime || null;
     const storageLocal = chromeApi?.storage?.local || null;
     const storageOnChanged = chromeApi?.storage?.onChanged || null;
@@ -78,15 +79,17 @@
     let noticeExpanded = false;
     let morePlatformsExpanded = false;
     let tournamentSyncing = false;
+    let tournamentSyncStatus = null;
+    let lastTournamentTabUrl = null;
     const ratedGames = new Map();
 
     function isBgaTournamentTabUrl(url) {
       if (typeof url !== 'string' || !url) return false;
       try {
         const parsed = new URL(url);
+        const host = parsed.hostname.toLowerCase();
         return (
-          (parsed.hostname === 'boardgamearena.com' ||
-            parsed.hostname === 'en.boardgamearena.com') &&
+          (host === 'boardgamearena.com' || host.endsWith('.boardgamearena.com')) &&
           (parsed.pathname === '/group' || parsed.pathname === '/tournament')
         );
       } catch {
@@ -94,41 +97,191 @@
       }
     }
 
+    function sendTabMessageOnce(tabId, payload, timeoutMs = 30000) {
+      return new Promise((resolve) => {
+        if (!tabsApi || typeof tabsApi.sendMessage !== 'function') {
+          resolve({ response: null, errorCode: 'TABS_UNAVAILABLE' });
+          return;
+        }
+        let settled = false;
+        const finish = (result) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(result);
+        };
+        const timer = setTimeout(
+          () => finish({ response: null, errorCode: 'TAB_TIMEOUT' }),
+          timeoutMs
+        );
+        timer.unref?.();
+        try {
+          const maybePromise = tabsApi.sendMessage(tabId, payload, (cbRes) => {
+            const lastErrMsg = runtimeApi?.lastError?.message || '';
+            if (lastErrMsg) {
+              finish({ response: null, errorMessage: lastErrMsg });
+              return;
+            }
+            finish({ response: cbRes || null, errorMessage: null });
+          });
+          if (maybePromise && typeof maybePromise.then === 'function') {
+            maybePromise.then(
+              (r) => finish({ response: r || null, errorMessage: null }),
+              (err) => finish({ response: null, errorMessage: err?.message || String(err || '') })
+            );
+          }
+        } catch (err) {
+          finish({ response: null, errorMessage: err?.message || String(err || '') });
+        }
+      });
+    }
+
+    function classifyTabMessagingError(msg) {
+      const s = String(msg || '');
+      if (/cannot access contents of|manifest must request permission|host permission/i.test(s)) {
+        return 'HOST_PERMISSION_DENIED';
+      }
+      if (/no tab with id|tab was closed|tabs cannot be edited/i.test(s)) {
+        return 'TAB_CLOSED';
+      }
+      if (/timed?\s*out|timeout/i.test(s)) {
+        return 'TAB_TIMEOUT';
+      }
+      if (
+        /could not establish connection|receiving end does not exist|extension context invalidated/i.test(
+          s
+        )
+      ) {
+        return 'CONTENT_SCRIPT_UNAVAILABLE';
+      }
+      return 'IMPORT_FAILED';
+    }
+
+    function resolveTournamentSyncFeedback(res, errCode) {
+      if (res && res.success) {
+        const n = Number(res.syncedCount || 0);
+        if (n > 0) {
+          return {
+            text: t('popupTournamentSyncDone', [String(n)], `Synced ${n} tournament(s)`),
+            toastType: 'success',
+            tone: 'done',
+          };
+        }
+        if (res.reason === 'no_tournaments') {
+          return {
+            text: t('popupTournamentSyncNoTournaments', [], 'No tournaments found on this page'),
+            toastType: 'success',
+            tone: 'info',
+          };
+        }
+        return {
+          text: t('popupTournamentSyncUpToDate', [], 'Tournaments up to date'),
+          toastType: 'success',
+          tone: 'done',
+        };
+      }
+      if (res?.reason === 'group_not_allowed' || res?.reason === 'no_allowed_groups') {
+        return {
+          text: t('popupTournamentSyncNotAllowed', [], 'This BGA group is not approved on BGM'),
+          toastType: 'error',
+          tone: 'error',
+        };
+      }
+      if (res?.reason === 'auth_required' || res?.reason === 'invalid_request_token') {
+        return {
+          text: t('popupTournamentSyncAuthRequired', [], 'Sign in to BGA to sync tournaments'),
+          toastType: 'error',
+          tone: 'error',
+        };
+      }
+      if (res?.reason === 'already_running') {
+        return {
+          text: t('popupTournamentSyncAlreadyRunning', [], 'Tournament sync already in progress'),
+          toastType: 'success',
+          tone: 'info',
+        };
+      }
+      if (errCode === 'HOST_PERMISSION_DENIED') {
+        return {
+          text: t(
+            'popupImportErrPermission',
+            ['BGA'],
+            'Missing site permission for BGA — reload the extension'
+          ),
+          toastType: 'error',
+          tone: 'error',
+        };
+      }
+      if (errCode === 'TAB_CLOSED') {
+        return {
+          text: t(
+            'popupImportErrTabClosed',
+            ['BGA'],
+            'The BGA tab was closed before sync finished'
+          ),
+          toastType: 'error',
+          tone: 'error',
+        };
+      }
+      if (errCode === 'TAB_TIMEOUT') {
+        return {
+          text: t('popupTournamentSyncTimeout', [], 'Tournament sync timed out — please retry'),
+          toastType: 'error',
+          tone: 'error',
+        };
+      }
+      if (errCode === 'CONTENT_SCRIPT_UNAVAILABLE') {
+        return {
+          text: t(
+            'popupImportErrReloadTab',
+            ['BGA'],
+            'Could not reach the BGA tab — reload the page and retry'
+          ),
+          toastType: 'error',
+          tone: 'error',
+        };
+      }
+      return {
+        text: t('popupTournamentSyncFailed', [], 'Tournament sync failed'),
+        toastType: 'error',
+        tone: 'error',
+      };
+    }
+
     async function triggerTournamentSync(tabId) {
       if (tournamentSyncing || !tabsApi || typeof tabsApi.sendMessage !== 'function') return;
       tournamentSyncing = true;
+      tournamentSyncStatus = null;
       render();
       try {
-        const res = await new Promise((resolve) => {
+        let attempt = await sendTabMessageOnce(tabId, { action: 'forceSyncBgaTournaments' });
+        let errCode =
+          attempt.errorCode ||
+          (attempt.errorMessage ? classifyTabMessagingError(attempt.errorMessage) : null);
+
+        if (
+          !attempt.response &&
+          errCode === 'CONTENT_SCRIPT_UNAVAILABLE' &&
+          scriptingApi &&
+          typeof scriptingApi.executeScript === 'function'
+        ) {
           try {
-            const maybePromise = tabsApi.sendMessage(
-              tabId,
-              { action: 'forceSyncBgaTournaments' },
-              (cbRes) => resolve(cbRes || null)
-            );
-            if (maybePromise && typeof maybePromise.then === 'function') {
-              maybePromise.then((r) => resolve(r || null)).catch(() => resolve(null));
-            }
-          } catch {
-            resolve(null);
+            await scriptingApi.executeScript({
+              target: { tabId },
+              files: ['src/content/bga-tournament-scraper.js'],
+            });
+            attempt = await sendTabMessageOnce(tabId, { action: 'forceSyncBgaTournaments' });
+            errCode =
+              attempt.errorCode ||
+              (attempt.errorMessage ? classifyTabMessagingError(attempt.errorMessage) : null);
+          } catch (injectErr) {
+            errCode = classifyTabMessagingError(injectErr?.message || String(injectErr || ''));
           }
-        });
-        if (res && res.success) {
-          const n = Number(res.syncedCount || 0);
-          showToast(
-            n > 0
-              ? t('popupTournamentSyncDone', [String(n)], `Synced ${n} tournament(s)`)
-              : t('popupTournamentSyncUpToDate', [], 'Tournaments up to date'),
-            'success'
-          );
-        } else if (res?.reason === 'group_not_allowed') {
-          showToast(
-            t('popupTournamentSyncNotAllowed', [], 'This BGA group is not approved on BGM'),
-            'error'
-          );
-        } else {
-          showToast(t('popupTournamentSyncFailed', [], 'Tournament sync failed'), 'error');
         }
+
+        const feedback = resolveTournamentSyncFeedback(attempt.response, errCode);
+        tournamentSyncStatus = { text: feedback.text, tone: feedback.tone };
+        showToast(feedback.text, feedback.toastType);
       } finally {
         tournamentSyncing = false;
         render();
@@ -238,6 +391,54 @@
       }
     }
 
+    function formatImportError(platform, job) {
+      if (job.needsBgmLogin || job.errorCode === 'BGM_AUTH_REQUIRED') {
+        return t('popupImportBgmSessionExpired', [], 'BoardGameMatcher session expired');
+      }
+      if (job.needsLogin) {
+        return t(
+          'popupImportSessionExpired',
+          [platform.shortName],
+          `${platform.shortName} session expired`
+        );
+      }
+      switch (job.errorCode) {
+        case 'HOST_PERMISSION_DENIED':
+          return t(
+            'popupImportErrPermission',
+            [platform.shortName],
+            `Missing site permission for ${platform.shortName} — reload the extension`
+          );
+        case 'TAB_CLOSED':
+          return t(
+            'popupImportErrTabClosed',
+            [platform.shortName],
+            `The ${platform.shortName} tab was closed before sync finished`
+          );
+        case 'TAB_TIMEOUT':
+          return t(
+            'popupImportErrTimeout',
+            [platform.shortName],
+            `${platform.shortName} took too long to respond — please retry`
+          );
+        case 'CONTENT_SCRIPT_UNAVAILABLE':
+          return t(
+            'popupImportErrReloadTab',
+            [platform.shortName],
+            `Could not reach the ${platform.shortName} tab — reload the page and retry`
+          );
+        case 'NO_PLAYS_FOUND':
+        case 'NO_MAPPED_PLAYS':
+          return t(
+            'popupImportErrNoPlays',
+            [platform.shortName],
+            `No importable plays found on ${platform.shortName}`
+          );
+        default:
+          return t('popupImportFailed', [], 'Sync failed');
+      }
+    }
+
     function formatStatusLine(platform, job) {
       if (!job || !job.status || job.status === 'idle') {
         return t('popupImportNeverSynced', [], 'Not synced yet');
@@ -253,17 +454,7 @@
         return t('popupImportRunning', [], 'Syncing in background…');
       }
       if (job.status === 'error') {
-        if (job.needsBgmLogin) {
-          return t('popupImportBgmSessionExpired', [], 'BoardGameMatcher session expired');
-        }
-        if (job.needsLogin) {
-          return t(
-            'popupImportSessionExpired',
-            [platform.shortName],
-            `${platform.shortName} session expired`
-          );
-        }
-        return job.errorMessage || t('popupImportFailed', [], 'Sync failed');
+        return formatImportError(platform, job);
       }
       const imported = Number(job.imported || 0);
       const duplicates = Number(job.duplicates || 0);
@@ -378,6 +569,10 @@
 
       const activeTab = state?.getState?.()?.activeTab || null;
       if (activeTab && activeTab.id != null && isBgaTournamentTabUrl(activeTab.url)) {
+        if (lastTournamentTabUrl !== activeTab.url) {
+          lastTournamentTabUrl = activeTab.url;
+          tournamentSyncStatus = null;
+        }
         const tBtn = doc.createElement('button');
         tBtn.type = 'button';
         tBtn.id = 'sync-bga-tournaments-btn';
@@ -388,6 +583,24 @@
           : t('popupTournamentSyncNow', [], 'Sync tournaments now');
         tBtn.addEventListener('click', () => triggerTournamentSync(activeTab.id));
         card.appendChild(tBtn);
+
+        if (tournamentSyncStatus?.text) {
+          const tStatus = doc.createElement('div');
+          tStatus.id = 'sync-bga-tournaments-status';
+          tStatus.className =
+            tournamentSyncStatus.tone === 'error'
+              ? 'imp-status imp-status--error'
+              : tournamentSyncStatus.tone === 'done'
+                ? 'imp-status imp-status--done'
+                : 'imp-status';
+          tStatus.setAttribute('role', tournamentSyncStatus.tone === 'error' ? 'alert' : 'status');
+          tStatus.setAttribute('aria-live', 'polite');
+          tStatus.textContent = tournamentSyncStatus.text;
+          card.appendChild(tStatus);
+        }
+      } else {
+        lastTournamentTabUrl = null;
+        tournamentSyncStatus = null;
       }
 
       appendJobDetails(card, platform, job);

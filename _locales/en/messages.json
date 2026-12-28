@@ -2023,6 +2023,58 @@
   "popupTournamentSyncFailed": {
     "message": "Tournament sync failed"
   },
+  "popupTournamentSyncNoTournaments": {
+    "message": "No tournaments found on this page"
+  },
+  "popupTournamentSyncAuthRequired": {
+    "message": "Sign in to BGA to sync tournaments"
+  },
+  "popupTournamentSyncAlreadyRunning": {
+    "message": "Tournament sync already in progress"
+  },
+  "popupTournamentSyncTimeout": {
+    "message": "Tournament sync timed out — please retry"
+  },
+  "popupImportErrPermission": {
+    "message": "Missing site permission for $platform$ — reload the extension",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportErrTabClosed": {
+    "message": "The $platform$ tab was closed before sync finished",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportErrTimeout": {
+    "message": "$platform$ took too long to respond — please retry",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportErrReloadTab": {
+    "message": "Could not reach the $platform$ tab — reload the page and retry",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportErrNoPlays": {
+    "message": "No importable plays found on $platform$",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
   "popupTabForMe": {
     "message": "For me"
   },

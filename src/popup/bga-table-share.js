@@ -4,7 +4,7 @@
 // Loaded via <script src="bga-table-share.js"> in popup.html and CommonJS require() in Jest.
 (function (root) {
   const BGA_TABLE_LINK_RE =
-    /^https:\/\/(?:bga\.li\/t\/[1-9]\d*|(?:en\.)?boardgamearena\.com\/table\?table=[1-9]\d*)$/;
+    /^https:\/\/(?:bga\.li\/t\/[1-9]\d*|(?:[a-z0-9-]+\.)*boardgamearena\.com\/table\?table=[1-9]\d*)$/i;
 
   function resolveHelpers() {
     if (root.BgmPopupHelpers) return root.BgmPopupHelpers;
@@ -19,7 +19,7 @@
     try {
       const parsed = new URL(urlString);
       const host = parsed.hostname.toLowerCase();
-      if (host !== 'boardgamearena.com' && host !== 'en.boardgamearena.com') return false;
+      if (host !== 'boardgamearena.com' && !host.endsWith('.boardgamearena.com')) return false;
       return /^\/table(?:\/|$)/i.test(parsed.pathname);
     } catch {
       return false;
