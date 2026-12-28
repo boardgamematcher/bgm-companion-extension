@@ -161,7 +161,7 @@
       return next;
     }
 
-    function waitForTabComplete(tabId) {
+    function waitForTabComplete(tabId, hosts = null) {
       return new Promise((resolve) => {
         if (!tabsApi?.onUpdated?.addListener) {
           resolve();
@@ -175,8 +175,13 @@
           tabsApi.onUpdated.removeListener(listener);
           resolve();
         };
-        const listener = (updatedId, info) => {
-          if (updatedId === tabId && info?.status === 'complete') {
+        const isReady = (status, url) => {
+          if (status !== 'complete') return false;
+          if (hosts && url && !hostMatches(url, hosts)) return false;
+          return true;
+        };
+        const listener = (updatedId, info, tab) => {
+          if (updatedId === tabId && isReady(info?.status, tab?.url || info?.url)) {
             finish();
           }
         };
@@ -185,20 +190,28 @@
         if (typeof tabsApi.get === 'function') {
           Promise.resolve(tabsApi.get(tabId))
             .then((tab) => {
-              if (tab?.status === 'complete') finish();
+              if (isReady(tab?.status, tab?.url)) finish();
             })
             .catch(() => {});
         }
       });
     }
 
-    async function findOrCreateTab(cfg) {
-      if (tabsApi && typeof tabsApi.query === 'function') {
+    async function findOrCreateTab(cfg, { forceNew = false } = {}) {
+      if (!forceNew && tabsApi && typeof tabsApi.query === 'function') {
         const tabs = await tabsApi.query({});
-        const match = (tabs || []).find((t) => hostMatches(t.url, cfg.hosts));
+        const match = (tabs || []).find(
+          (t) =>
+            t &&
+            t.id != null &&
+            !t.discarded &&
+            t.status !== 'unloaded' &&
+            /^https:/i.test(String(t.url || '')) &&
+            hostMatches(t.url, cfg.hosts)
+        );
         if (match && match.id != null) {
           if (match.status === 'loading') {
-            await waitForTabComplete(match.id);
+            await waitForTabComplete(match.id, cfg.hosts);
           }
           return { tabId: match.id, created: false };
         }
@@ -207,7 +220,7 @@
         throw new Error('Tabs API unavailable');
       }
       const createdTab = await tabsApi.create({ url: cfg.openUrl, active: false });
-      await waitForTabComplete(createdTab.id);
+      await waitForTabComplete(createdTab.id, cfg.hosts);
       return { tabId: createdTab.id, created: true };
     }
 
@@ -253,12 +266,29 @@
         tabId = tabInfo.tabId;
         created = tabInfo.created;
 
-        const alreadyLoaded = await pingContentScript(tabId, platformId);
+        let alreadyLoaded = await pingContentScript(tabId, platformId);
         if (!alreadyLoaded && scriptingApi && typeof scriptingApi.executeScript === 'function') {
-          await scriptingApi.executeScript({
-            target: { tabId },
-            files: cfg.contentScriptFiles,
-          });
+          try {
+            await scriptingApi.executeScript({
+              target: { tabId },
+              files: cfg.contentScriptFiles,
+            });
+          } catch (execErr) {
+            if (!created && classifyRunnerError(execErr) === 'HOST_PERMISSION_DENIED') {
+              const fresh = await findOrCreateTab(cfg, { forceNew: true });
+              tabId = fresh.tabId;
+              created = fresh.created;
+              alreadyLoaded = await pingContentScript(tabId, platformId);
+              if (!alreadyLoaded) {
+                await scriptingApi.executeScript({
+                  target: { tabId },
+                  files: cfg.contentScriptFiles,
+                });
+              }
+            } else {
+              throw execErr;
+            }
+          }
         }
 
         const res = await tabsApi.sendMessage(tabId, {
