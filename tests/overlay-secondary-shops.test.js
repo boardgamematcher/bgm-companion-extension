@@ -39,6 +39,26 @@ describe('Secondary retail shops Direction A overlays (BGM-1582)', () => {
     }
   });
 
+  test('Philibert 2026 prefers center-column .product-top-features over narrow right-column .product-prices', () => {
+    const doc = document.implementation.createHTMLDocument('Philibert');
+    doc.body.innerHTML = `
+      <div class="product-infos">
+        <h1 class="product-title">Cozy Stickerville</h1>
+        <ul class="product-top-features"><li>1 à 6 joueurs</li></ul>
+      </div>
+      <div id="price-container" class="product-prices">32,35€</div>
+    `;
+    const placed = resolveFlagshipPlacement(
+      doc,
+      null,
+      { anchor_selector: 'body' },
+      'www.philibertnet.com'
+    );
+    expect(placed.isInline).toBe(true);
+    expect(placed.position).toBe('afterend');
+    expect(placed.anchor.className).toContain('product-top-features');
+  });
+
   test('falls back to floating bottom-right when secondary shop has no matching inline anchor', () => {
     const doc = document.implementation.createHTMLDocument('Amazon');
     doc.body.innerHTML = '<main>No known anchor</main>';

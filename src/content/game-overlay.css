@@ -43,7 +43,7 @@
 :host(#bgm-overlay.bgm-overlay-inline) .bgm-shadow-root {
   border-top: 1px solid var(--bgm-border-hover);
   border-left: 3px solid var(--bgm-amber);
-  box-shadow: var(--bgm-shadow-md);
+  box-shadow: var(--bgm-shadow-sm);
 }
 
 :host(#bgm-overlay.bgm-overlay-inline) .bgm-overlay-header {
