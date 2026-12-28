@@ -461,6 +461,10 @@
     function attach() {
       if (!runtimeApi?.onMessage?.addListener || boundListener) return;
       boundListener = (request, _sender, sendResponse) => {
+        if (request?.action === 'pingPlayImportBridge') {
+          sendResponse({ pong: true, ready: Boolean(resolveScraper(request.platform)) });
+          return false;
+        }
         if (request?.action !== 'runPlatformImport') return;
         handleRequest(request).then(sendResponse);
         return true;

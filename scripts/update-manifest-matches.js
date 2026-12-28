@@ -22,7 +22,7 @@ const ROOT = join(__dirname, '..');
 
 const BGA_GAMEPANEL_MATCHES = [
   '*://boardgamearena.com/gamepanel*',
-  '*://en.boardgamearena.com/gamepanel*',
+  '*://*.boardgamearena.com/gamepanel*',
   '*://*.yucata.de/*/GameInfo*',
   '*://*.yucata.de/GameInfo*',
   '*://*.boardgamegeek.com/boardgame/*',

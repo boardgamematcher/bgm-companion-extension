@@ -74,6 +74,34 @@
     }
   }
 
+  function classifyRunnerError(err) {
+    const explicit = err?.errorCode || err?.code;
+    if (typeof explicit === 'string' && explicit.trim()) {
+      return explicit.trim();
+    }
+    const msg = String(err?.message || err || '');
+    if (/cannot access contents of|manifest must request permission|host permission/i.test(msg)) {
+      return 'HOST_PERMISSION_DENIED';
+    }
+    if (/no tab with id|tab was closed|tabs cannot be edited|tab closed/i.test(msg)) {
+      return 'TAB_CLOSED';
+    }
+    if (/timed?\s*out|timeout/i.test(msg)) {
+      return 'TAB_TIMEOUT';
+    }
+    if (
+      /could not establish connection|receiving end does not exist|extension context invalidated/i.test(
+        msg
+      )
+    ) {
+      return 'CONTENT_SCRIPT_UNAVAILABLE';
+    }
+    if (/tabs api unavailable/i.test(msg)) {
+      return 'TABS_UNAVAILABLE';
+    }
+    return 'IMPORT_FAILED';
+  }
+
   function extractImportedGames(response) {
     const raw = response?.importedGames || response?.games || response?.posted || [];
     if (!Array.isArray(raw)) return [];
@@ -183,6 +211,29 @@
       return { tabId: createdTab.id, created: true };
     }
 
+    async function pingContentScript(tabId, platformId, pingTimeoutMs = 3000) {
+      if (!tabsApi || typeof tabsApi.sendMessage !== 'function') return false;
+      let timer = null;
+      try {
+        const pingPromise = Promise.resolve(
+          tabsApi.sendMessage(tabId, {
+            action: 'pingPlayImportBridge',
+            platform: platformId,
+          })
+        );
+        const timeoutPromise = new Promise((resolve) => {
+          timer = setTimeout(() => resolve(null), pingTimeoutMs);
+          timer.unref?.();
+        });
+        const res = await Promise.race([pingPromise, timeoutPromise]);
+        return Boolean(res && res.pong === true && res.ready === true);
+      } catch {
+        return false;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
     async function executePlatformJob(platformId) {
       const cfg = PLATFORM_CONFIGS[platformId];
       if (!cfg) {
@@ -202,7 +253,8 @@
         tabId = tabInfo.tabId;
         created = tabInfo.created;
 
-        if (scriptingApi && typeof scriptingApi.executeScript === 'function') {
+        const alreadyLoaded = await pingContentScript(tabId, platformId);
+        if (!alreadyLoaded && scriptingApi && typeof scriptingApi.executeScript === 'function') {
           await scriptingApi.executeScript({
             target: { tabId },
             files: cfg.contentScriptFiles,
@@ -216,7 +268,10 @@
         });
 
         if (!res || res.success === false || res.error || res.code || res.errorCode) {
-          const code = res?.errorCode || res?.code || 'IMPORT_FAILED';
+          const code =
+            res?.errorCode ||
+            res?.code ||
+            (res?.error ? classifyRunnerError({ message: res.error }) : 'IMPORT_FAILED');
           const needsBgmLogin = code === 'BGM_AUTH_REQUIRED';
           const needsLogin =
             !needsBgmLogin &&
@@ -256,10 +311,11 @@
           needsBgmLogin: false,
         });
       } catch (err) {
+        const code = classifyRunnerError(err);
         return await patchJob(platformId, {
           status: 'error',
-          errorCode: 'IMPORT_FAILED',
-          errorMessage: err?.message || 'Import failed',
+          errorCode: code,
+          errorMessage: err?.message || code,
           needsLogin: false,
           needsBgmLogin: false,
         });
@@ -342,6 +398,7 @@
       PLATFORM_CONFIGS,
       JOBS_STORAGE_KEY,
       hostMatches,
+      classifyRunnerError,
       extractImportedGames,
     };
   }

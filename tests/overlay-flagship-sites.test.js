@@ -12,6 +12,15 @@ const {
 } = require('../src/content/game-overlay.js');
 
 describe('Flagship in-page overlays (BGA, Yucata, Philibert, BGG — BGM-1581)', () => {
+  test('BGA_ADAPTER matches apex and regional subdomains without matching lookalike domains', () => {
+    expect(BGA_ADAPTER.matchesHost('boardgamearena.com')).toBe(true);
+    expect(BGA_ADAPTER.matchesHost('en.boardgamearena.com')).toBe(true);
+    expect(BGA_ADAPTER.matchesHost('fr.boardgamearena.com')).toBe(true);
+    expect(BGA_ADAPTER.matchesHost('DE.BOARDGAMEARENA.COM')).toBe(true);
+    expect(BGA_ADAPTER.matchesHost('evilboardgamearena.com')).toBe(false);
+    expect(BGA_ADAPTER.matchesHost('example.com')).toBe(false);
+  });
+
   test('YUCATA_ADAPTER detects GameInfo pages and extracts title cleanly', () => {
     expect(YUCATA_ADAPTER.matchesHost('www.yucata.de')).toBe(true);
     expect(YUCATA_ADAPTER.matchesHost('yucata.de')).toBe(true);

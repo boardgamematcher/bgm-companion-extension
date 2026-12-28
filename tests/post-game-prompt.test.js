@@ -185,6 +185,20 @@ describe('BGA /table* endgame detection & metadata extraction (BGM-1675)', () =>
       })
     ).toBe(true);
     expect(
+      isBgaTablePage({
+        hostname: 'fr.boardgamearena.com',
+        pathname: '/table',
+        search: '?table=54829103',
+      })
+    ).toBe(true);
+    expect(
+      isBgaTablePage({
+        hostname: 'evilboardgamearena.com',
+        pathname: '/table',
+        search: '?table=54829103',
+      })
+    ).toBe(false);
+    expect(
       isBgaTablePage({ hostname: 'boardgamearena.com', pathname: '/gamepanel', search: '?game=a' })
     ).toBe(false);
     expect(isBgaTablePage({ hostname: 'example.com', pathname: '/table', search: '' })).toBe(false);

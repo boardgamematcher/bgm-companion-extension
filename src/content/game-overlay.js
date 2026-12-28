@@ -132,7 +132,8 @@ const BGA_ADAPTER = {
   id: 'bga',
   anchorSelectors: ['.game_panel_header', '#game_play_header', '.panel-header'],
   matchesHost(hostname) {
-    return hostname === 'boardgamearena.com' || hostname === 'en.boardgamearena.com';
+    const host = String(hostname || '').toLowerCase();
+    return host === 'boardgamearena.com' || host.endsWith('.boardgamearena.com');
   },
   isProductPage(loc = location) {
     return loc.pathname === '/gamepanel' && new URLSearchParams(loc.search).has('game');

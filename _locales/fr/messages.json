@@ -1805,6 +1805,58 @@
   "popupTournamentSyncFailed": {
     "message": "Échec de la synchronisation des tournois"
   },
+  "popupTournamentSyncNoTournaments": {
+    "message": "Aucun tournoi trouvé sur cette page"
+  },
+  "popupTournamentSyncAuthRequired": {
+    "message": "Connectez-vous à BGA pour synchroniser les tournois"
+  },
+  "popupTournamentSyncAlreadyRunning": {
+    "message": "Synchronisation des tournois déjà en cours"
+  },
+  "popupTournamentSyncTimeout": {
+    "message": "Délai dépassé pour les tournois — réessayez"
+  },
+  "popupImportErrPermission": {
+    "message": "Permission manquante pour $platform$ — rechargez l’extension",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportErrTabClosed": {
+    "message": "L’onglet $platform$ a été fermé avant la fin de la synchro",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportErrTimeout": {
+    "message": "$platform$ a mis trop de temps à répondre — réessayez",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportErrReloadTab": {
+    "message": "Impossible de joindre l’onglet $platform$ — rechargez la page et réessayez",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportErrNoPlays": {
+    "message": "Aucune partie importable trouvée sur $platform$",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
   "popupTabForMe": {
     "message": "Pour moi"
   },

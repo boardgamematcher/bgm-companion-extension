@@ -32,7 +32,7 @@ function makeI18n() {
             const idx = parseInt(n, 10) - 1;
             return idx >= 0 && idx < args.length ? args[idx] : '';
           });
-          out = out.split(`$${name}$`).join(resolved);
+          out = out.replace(new RegExp(`\\$${name}\\$`, 'gi'), () => resolved);
         }
       }
       return out.replace(/\$(\d+)/g, (_, n) => {
@@ -158,6 +158,9 @@ describe('background import-runner (src/background/import-runner.js, BGM-1580)',
         },
         remove: async (id) => removedTabs.push(id),
         sendMessage: async (tabId, msg) => {
+          if (msg.action === 'pingPlayImportBridge') {
+            return { pong: false, ready: false };
+          }
           events.push(`send:${tabId}:${msg.platform}`);
           return { success: true, imported: 2, duplicates: 1, skipped: 0 };
         },
@@ -520,5 +523,378 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
       { id: 'uuid-1', name: 'Ark Nova', slug: 'ark-nova', image: '', user_rating: null },
       { id: 'uuid-2', name: 'Azul', slug: 'azul', image: '', user_rating: null },
     ]);
+  });
+
+  test('manifest.json grants host_permissions for Yucata, BGG, and *.boardgamearena.com and harmonizes BGA content_scripts (BGM-1814)', () => {
+    const manifest = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, '../manifest.json'), 'utf8')
+    );
+    expect(manifest.host_permissions).toEqual(
+      expect.arrayContaining([
+        'https://www.yucata.de/*',
+        'https://yucata.de/*',
+        'https://boardgamegeek.com/*',
+        'https://www.boardgamegeek.com/*',
+        'https://boardgamearena.com/*',
+        'https://*.boardgamearena.com/*',
+      ])
+    );
+
+    const byScript = (scriptPath) =>
+      manifest.content_scripts.find((cs) => cs.js?.includes(scriptPath));
+
+    expect(byScript('src/content/bga-scraper.js').matches).toContain(
+      'https://*.boardgamearena.com/*'
+    );
+    expect(byScript('src/content/bga-tournament-scraper.js').matches).toEqual(
+      expect.arrayContaining([
+        'https://*.boardgamearena.com/group*',
+        'https://*.boardgamearena.com/tournament*',
+      ])
+    );
+    expect(byScript('src/content/bga-post-game-prompt.js').matches).toContain(
+      '*://*.boardgamearena.com/table*'
+    );
+    expect(byScript('src/content/game-overlay.js').matches).toContain(
+      '*://*.boardgamearena.com/gamepanel*'
+    );
+    expect(byScript('src/content/yucata-scraper.js').matches).toEqual(
+      expect.arrayContaining(['https://www.yucata.de/*', 'https://yucata.de/*'])
+    );
+
+    const bgaResource = manifest.web_accessible_resources.find((r) =>
+      r.resources?.includes('patterns/bga-mapping.json')
+    );
+    expect(bgaResource.matches).toContain('https://*.boardgamearena.com/*');
+  });
+
+  test('renders Sync tournaments now button on *.boardgamearena.com/group* and /tournament* tabs only (BGM-1814)', async () => {
+    document.documentElement.innerHTML = popupHtml;
+    const state = createPopupState({
+      user: { id: 1, username: 'julien' },
+      activeTab: { id: 101, url: 'https://fr.boardgamearena.com/group?id=17757439' },
+    });
+    const wf = createImportPanelWorkflow({
+      state,
+      bgmClient: createBgmClient({ defaultBaseUrl: 'https://boardgamematcher.com' }),
+      doc: document,
+      chromeApi: {
+        i18n: makeI18n(),
+        tabs: { create: () => {} },
+        runtime: { sendMessage: (_m, cb) => cb?.({ accepted: true }) },
+        storage: {
+          local: { get: async () => ({}), set: async () => {} },
+          onChanged: { addListener: () => {}, removeListener: () => {} },
+        },
+      },
+    });
+    wf.init();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(document.getElementById('sync-bga-tournaments-btn')).not.toBeNull();
+
+    state.setSiteContext({
+      context: 'neutral',
+      domain: 'evilboardgamearena.com',
+      tab: { id: 102, url: 'https://evilboardgamearena.com/group?id=17757439' },
+    });
+    expect(document.getElementById('sync-bga-tournaments-btn')).toBeNull();
+    wf.destroy();
+  });
+
+  test('import-runner pings existing content script to skip executeScript and maps Chromium errors cleanly (BGM-1814)', async () => {
+    // 1. Ping succeeds -> executeScript is NOT called
+    const store1 = {};
+    const injected1 = [];
+    const runnerPingHit = createImportRunner({
+      tabLoadTimeoutMs: 20,
+      storageLocal: {
+        get: async (k) => ({ [k]: store1[k] }),
+        set: async (obj) => Object.assign(store1, obj),
+      },
+      tabsApi: {
+        query: async () => [{ id: 11, url: 'https://www.yucata.de/en/GameHistory', status: 'complete' }],
+        create: async () => ({ id: 12 }),
+        remove: async () => {},
+        sendMessage: async (_tabId, msg) => {
+          if (msg.action === 'pingPlayImportBridge') {
+            return { pong: true, ready: true };
+          }
+          return { success: true, imported: 2, duplicates: 0, skipped: 0 };
+        },
+        onUpdated: { addListener: () => {}, removeListener: () => {} },
+      },
+      scriptingApi: {
+        executeScript: async (opts) => injected1.push(opts),
+      },
+    });
+    const r1 = await runnerPingHit.startImport('yucata');
+    await r1.jobPromise;
+    expect(injected1).toEqual([]);
+    expect(store1[JOBS_STORAGE_KEY].yucata.status).toBe('done');
+
+    // 2. executeScript throws Chromium host_permissions error -> HOST_PERMISSION_DENIED
+    const store2 = {};
+    const runnerPermErr = createImportRunner({
+      tabLoadTimeoutMs: 20,
+      storageLocal: {
+        get: async (k) => ({ [k]: store2[k] }),
+        set: async (obj) => Object.assign(store2, obj),
+      },
+      tabsApi: {
+        query: async () => [{ id: 21, url: 'https://www.yucata.de/en/GameHistory', status: 'complete' }],
+        create: async () => ({ id: 22 }),
+        remove: async () => {},
+        sendMessage: async () => {
+          throw new Error('Could not establish connection. Receiving end does not exist.');
+        },
+        onUpdated: { addListener: () => {}, removeListener: () => {} },
+      },
+      scriptingApi: {
+        executeScript: async () => {
+          throw new Error(
+            'Cannot access contents of the page. Extension manifest must request permission to access the respective host.'
+          );
+        },
+      },
+    });
+    const r2 = await runnerPermErr.startImport('yucata');
+    await r2.jobPromise;
+    expect(store2[JOBS_STORAGE_KEY].yucata).toMatchObject({
+      status: 'error',
+      errorCode: 'HOST_PERMISSION_DENIED',
+    });
+
+    // 3. Tab closed -> TAB_CLOSED
+    const store3 = {};
+    const runnerClosed = createImportRunner({
+      tabLoadTimeoutMs: 20,
+      storageLocal: {
+        get: async (k) => ({ [k]: store3[k] }),
+        set: async (obj) => Object.assign(store3, obj),
+      },
+      tabsApi: {
+        query: async () => [{ id: 31, url: 'https://boardgamegeek.com/', status: 'complete' }],
+        create: async () => ({ id: 32 }),
+        remove: async () => {},
+        sendMessage: async (_id, msg) => {
+          if (msg.action === 'pingPlayImportBridge') return null;
+          throw new Error('No tab with id: 31.');
+        },
+        onUpdated: { addListener: () => {}, removeListener: () => {} },
+      },
+      scriptingApi: { executeScript: async () => {} },
+    });
+    const r3 = await runnerClosed.startImport('bgg');
+    await r3.jobPromise;
+    expect(store3[JOBS_STORAGE_KEY].bgg).toMatchObject({
+      status: 'error',
+      errorCode: 'TAB_CLOSED',
+    });
+
+    // 4. Bridge returns raw timeout error without code -> TAB_TIMEOUT
+    const store4 = {};
+    const runnerTimeout = createImportRunner({
+      tabLoadTimeoutMs: 20,
+      storageLocal: {
+        get: async (k) => ({ [k]: store4[k] }),
+        set: async (obj) => Object.assign(store4, obj),
+      },
+      tabsApi: {
+        query: async () => [{ id: 41, url: 'https://www.yucata.de/en/GameHistory', status: 'complete' }],
+        create: async () => ({ id: 42 }),
+        remove: async () => {},
+        sendMessage: async (_id, msg) => {
+          if (msg.action === 'pingPlayImportBridge') return { pong: true, ready: true };
+          return { success: false, errorCode: null, error: 'Timed out waiting for Yucata DataTable data' };
+        },
+        onUpdated: { addListener: () => {}, removeListener: () => {} },
+      },
+      scriptingApi: { executeScript: async () => {} },
+    });
+    const r4 = await runnerTimeout.startImport('yucata');
+    await r4.jobPromise;
+    expect(store4[JOBS_STORAGE_KEY].yucata).toMatchObject({
+      status: 'error',
+      errorCode: 'TAB_TIMEOUT',
+    });
+  });
+
+  test('import-panel never displays raw Chromium English exception text and localizes errorCode (BGM-1814)', async () => {
+    document.documentElement.innerHTML = popupHtml;
+    const state = createPopupState({ user: { id: 1, username: 'julien' } });
+    const initialJobs = {
+      yucata: {
+        status: 'error',
+        errorCode: 'HOST_PERMISSION_DENIED',
+        errorMessage:
+          'Cannot access contents of the page. Extension manifest must request permission to access the respective host.',
+      },
+      bgg: {
+        status: 'error',
+        errorCode: 'IMPORT_FAILED',
+        errorMessage: 'Some raw Chromium internal stack error',
+      },
+    };
+    const wf = createImportPanelWorkflow({
+      state,
+      bgmClient: createBgmClient({ defaultBaseUrl: 'https://boardgamematcher.com' }),
+      doc: document,
+      chromeApi: {
+        i18n: makeI18n(),
+        tabs: { create: () => {} },
+        runtime: { sendMessage: (_m, cb) => cb?.({ accepted: true }) },
+        storage: {
+          local: { get: async () => ({ [JOBS_STORAGE_KEY]: initialJobs }), set: async () => {} },
+          onChanged: { addListener: () => {}, removeListener: () => {} },
+        },
+      },
+    });
+    wf.init();
+    await new Promise((r) => setTimeout(r, 0));
+
+    const yucataStatus = document.querySelector('[data-import-platform="yucata"] .imp-status').textContent;
+    const bggStatus = document.querySelector('[data-import-platform="bgg"] .imp-status').textContent;
+    expect(yucataStatus).not.toContain('Cannot access contents');
+    expect(yucataStatus).toContain('Yucata');
+    expect(bggStatus).not.toContain('Chromium internal stack');
+    expect(bggStatus).toBe('Sync failed');
+    wf.destroy();
+  });
+
+  test('forceSyncBgaTournaments distinguishes synced, up_to_date, no_tournaments, group_not_allowed, auth_required/806, and recovers cleanly (BGM-1814)', async () => {
+    document.documentElement.innerHTML = popupHtml;
+    const toasts = [];
+    const injectedScripts = [];
+    let nextTabResponse = null;
+    let simulateMissingReceiverOnce = false;
+
+    const state = createPopupState({
+      user: { id: 1, username: 'julien' },
+      activeTab: { id: 177, url: 'https://fr.boardgamearena.com/group?id=17757439' },
+    });
+
+    const chromeApi = {
+      i18n: makeI18n(),
+      tabs: {
+        create: () => {},
+        sendMessage: (_tabId, _msg, cb) => {
+          if (simulateMissingReceiverOnce) {
+            simulateMissingReceiverOnce = false;
+            chromeApi.runtime.lastError = {
+              message: 'Could not establish connection. Receiving end does not exist.',
+            };
+            cb?.(undefined);
+            chromeApi.runtime.lastError = null;
+            return;
+          }
+          cb?.(nextTabResponse);
+        },
+      },
+      scripting: {
+        executeScript: async (opts) => {
+          injectedScripts.push(opts);
+        },
+      },
+      runtime: {
+        lastError: null,
+        sendMessage: (_m, cb) => cb?.({ accepted: true }),
+      },
+      storage: {
+        local: { get: async () => ({}), set: async () => {} },
+        onChanged: { addListener: () => {}, removeListener: () => {} },
+      },
+    };
+
+    const wf = createImportPanelWorkflow({
+      state,
+      bgmClient: createBgmClient({ defaultBaseUrl: 'https://boardgamematcher.com' }),
+      doc: document,
+      chromeApi,
+      showToast: (text, type) => toasts.push({ text, type }),
+    });
+    wf.init();
+    await new Promise((r) => setTimeout(r, 0));
+
+    const clickAndWait = async (res, { missingFirst = false } = {}) => {
+      nextTabResponse = res;
+      simulateMissingReceiverOnce = missingFirst;
+      document.getElementById('sync-bga-tournaments-btn').click();
+      await new Promise((r) => setTimeout(r, 20));
+      return {
+        toast: toasts.at(-1),
+        inline: document.getElementById('sync-bga-tournaments-status')?.textContent || '',
+        disabled: document.getElementById('sync-bga-tournaments-btn').disabled,
+      };
+    };
+
+    // 1. syncedCount > 0 (also exercises missing receiver -> executeScript fallback!)
+    const s1 = await clickAndWait(
+      { success: true, reason: 'synced', syncedCount: 3 },
+      { missingFirst: true }
+    );
+    expect(injectedScripts[0]?.files).toContain('src/content/bga-tournament-scraper.js');
+    expect(s1.toast).toEqual({ text: 'Synced 3 tournament(s)', type: 'success' });
+    expect(s1.inline).toBe('Synced 3 tournament(s)');
+    expect(s1.disabled).toBe(false);
+
+    // 2. up_to_date
+    const s2 = await clickAndWait({ success: true, reason: 'up_to_date', syncedCount: 0 });
+    expect(s2.toast).toEqual({ text: 'Tournaments up to date', type: 'success' });
+    expect(s2.inline).toBe('Tournaments up to date');
+    expect(s2.disabled).toBe(false);
+
+    // 3. no_tournaments
+    const s3 = await clickAndWait({ success: true, reason: 'no_tournaments', syncedCount: 0 });
+    expect(s3.toast).toEqual({ text: 'No tournaments found on this page', type: 'success' });
+    expect(s3.inline).toBe('No tournaments found on this page');
+    expect(s3.disabled).toBe(false);
+
+    // 4. group_not_allowed
+    const s4 = await clickAndWait({ success: false, reason: 'group_not_allowed', syncedCount: 0 });
+    expect(s4.toast).toEqual({
+      text: 'This BGA group is not approved on BGM',
+      type: 'error',
+    });
+    expect(s4.inline).toBe('This BGA group is not approved on BGM');
+    expect(s4.disabled).toBe(false);
+
+    // 5. invalid_request_token (BGA 806) & auth_required
+    const s5 = await clickAndWait({
+      success: false,
+      reason: 'invalid_request_token',
+      syncedCount: 0,
+    });
+    expect(s5.toast).toEqual({ text: 'Sign in to BGA to sync tournaments', type: 'error' });
+    expect(s5.inline).toBe('Sign in to BGA to sync tournaments');
+    expect(s5.disabled).toBe(false);
+
+    const s6 = await clickAndWait({ success: false, reason: 'auth_required', syncedCount: 0 });
+    expect(s6.toast).toEqual({ text: 'Sign in to BGA to sync tournaments', type: 'error' });
+    expect(s6.disabled).toBe(false);
+
+    // 6. already_running
+    const s7 = await clickAndWait({ success: false, reason: 'already_running', syncedCount: 0 });
+    expect(s7.toast).toEqual({ text: 'Tournament sync already in progress', type: 'success' });
+    expect(s7.disabled).toBe(false);
+
+    // 7. sync_failed / null
+    const s8 = await clickAndWait({ success: false, reason: 'sync_failed', syncedCount: 0 });
+    expect(s8.toast).toEqual({ text: 'Tournament sync failed', type: 'error' });
+    expect(s8.inline).toBe('Tournament sync failed');
+    expect(s8.disabled).toBe(false);
+
+    // 8. Persistent CONTENT_SCRIPT_UNAVAILABLE even after fallback -> localized reload-tab hint
+    chromeApi.scripting.executeScript = async () => {
+      throw new Error('Could not establish connection. Receiving end does not exist.');
+    };
+    const s9 = await clickAndWait(null, { missingFirst: true });
+    expect(s9.toast).toEqual({
+      text: 'Could not reach the BGA tab — reload the page and retry',
+      type: 'error',
+    });
+    expect(s9.inline).toBe('Could not reach the BGA tab — reload the page and retry');
+    expect(s9.disabled).toBe(false);
+
+    wf.destroy();
   });
 });

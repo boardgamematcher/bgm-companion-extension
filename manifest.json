@@ -19,7 +19,11 @@
     "https://boardgamematcher.com/*",
     "https://images.boardgamematcher.com/*",
     "https://boardgamearena.com/*",
-    "https://en.boardgamearena.com/*",
+    "https://*.boardgamearena.com/*",
+    "https://yucata.de/*",
+    "https://www.yucata.de/*",
+    "https://boardgamegeek.com/*",
+    "https://www.boardgamegeek.com/*",
     "https://tabletopia.com/*",
     "https://ludopedia.com.br/*",
     "https://www.ludopedia.com.br/*",
@@ -302,7 +306,8 @@
     },
     {
       "matches": [
-        "https://www.yucata.de/*"
+        "https://www.yucata.de/*",
+        "https://yucata.de/*"
       ],
       "js": [
         "src/lib/yucata-mapper.js",
@@ -313,7 +318,7 @@
     {
       "matches": [
         "https://boardgamearena.com/*",
-        "https://en.boardgamearena.com/*"
+        "https://*.boardgamearena.com/*"
       ],
       "js": [
         "src/content/bga-scraper.js",
@@ -323,9 +328,9 @@
     {
       "matches": [
         "https://boardgamearena.com/group*",
-        "https://en.boardgamearena.com/group*",
+        "https://*.boardgamearena.com/group*",
         "https://boardgamearena.com/tournament*",
-        "https://en.boardgamearena.com/tournament*"
+        "https://*.boardgamearena.com/tournament*"
       ],
       "js": [
         "src/content/bga-tournament-scraper.js"
@@ -335,7 +340,7 @@
     {
       "matches": [
         "*://boardgamearena.com/table*",
-        "*://en.boardgamearena.com/table*"
+        "*://*.boardgamearena.com/table*"
       ],
       "js": [
         "src/lib/bgm-client.js",
@@ -417,7 +422,7 @@
         "*://*.spiele-offensive.de/*",
         "*://*.zatu.com/*",
         "*://boardgamearena.com/gamepanel*",
-        "*://en.boardgamearena.com/gamepanel*",
+        "*://*.boardgamearena.com/gamepanel*",
         "*://*.yucata.de/*/GameInfo*",
         "*://*.yucata.de/GameInfo*",
         "*://*.boardgamegeek.com/boardgame/*"
@@ -520,7 +525,8 @@
         "src/content/yucata-page-extract.js"
       ],
       "matches": [
-        "https://www.yucata.de/*"
+        "https://www.yucata.de/*",
+        "https://yucata.de/*"
       ]
     },
     {
@@ -529,7 +535,7 @@
       ],
       "matches": [
         "https://boardgamearena.com/*",
-        "https://en.boardgamearena.com/*"
+        "https://*.boardgamearena.com/*"
       ]
     },
     {

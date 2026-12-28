@@ -406,3 +406,20 @@ test('prefers inline bgaConfig.requestToken over missing TournoiEnLigneidt cooki
   expect(receivedTokens).toEqual([inlineToken]);
   expect(warnings.filter((w) => w.includes('[BGM]'))).toEqual([]);
 });
+
+test('syncs tournaments on regional *.boardgamearena.com subdomains such as fr.boardgamearena.com (BGM-1814)', async ({
+  context,
+}) => {
+  const frBase = 'https://fr.boardgamearena.com';
+  const posted = [];
+  await captureTournamentPosts(context, posted);
+  await mockBgaApi(context);
+  await serveFixture(context, `${frBase}/group**`, 'shops/bga-group.html');
+
+  const page = await context.newPage();
+  await page.goto(`${frBase}/group?id=99999`);
+
+  await expect.poll(() => posted.length, { timeout: 10000 }).toBeGreaterThanOrEqual(2);
+  const byId = Object.fromEntries(posted.filter(Boolean).map((t) => [t.bga_tournament_id, t]));
+  expect(byId['11111'].bga_url).toBe('https://fr.boardgamearena.com/tournament?id=11111');
+});
