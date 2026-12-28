@@ -174,9 +174,11 @@ function createBgmClient({
     let serializedBody;
     if (body !== undefined) {
       serializedBody = typeof body === 'string' ? body : JSON.stringify(body);
-      if (!hasHeader(reqHeaders, 'content-type')) {
-        reqHeaders['Content-Type'] = 'application/json';
-      }
+    }
+    // Always include Content-Type on API write requests (even bodyless POST/DELETE) so
+    // Cloudflare's /api/* WAF rule accepts extension Origin headers (BGM-1734).
+    if (isWrite && !hasHeader(reqHeaders, 'content-type')) {
+      reqHeaders['Content-Type'] = 'application/json';
     }
 
     const baseOpts = {

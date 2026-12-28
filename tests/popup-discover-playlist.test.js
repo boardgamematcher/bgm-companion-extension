@@ -420,6 +420,33 @@ describe('Direction A Discover, Playlist, Settings & Account workflow (BGM-1578)
     expect(recoList.querySelector('.ed-meta').textContent).toBe('Top rated on your platforms');
   });
 
+  function sampleRecommendationsPayload() {
+    return {
+      ratings_count: 8,
+      fallback_mode: 'personalized',
+      items: [
+        {
+          boardgame_id: 'uuid-1',
+          name: 'Brass: Birmingham',
+          slug: 'brass-birmingham',
+          display_rating: 4.5,
+          match_tier: 'strong',
+          is_fallback: false,
+          explanation_text: 'Strong fit',
+        },
+        {
+          boardgame_id: 'uuid-2',
+          name: '7 Wonders Duel',
+          slug: '7-wonders-duel',
+          display_rating: 4.2,
+          match_tier: 'good',
+          is_fallback: false,
+          explanation_text: 'Good fit',
+        },
+      ],
+    };
+  }
+
   test('For me Not interested button dismisses recommendation via POST and restores on error', async () => {
     let dismissOk = true;
     const { state, wf, requests } = setup({
@@ -430,34 +457,7 @@ describe('Direction A Discover, Playlist, Settings & Account workflow (BGM-1578)
             : { ok: false, status: 500, json: async () => ({ error: 'boom' }) };
         }
         if (url.includes('/api/me/recommendations')) {
-          return {
-            ok: true,
-            status: 200,
-            json: async () => ({
-              ratings_count: 8,
-              fallback_mode: 'personalized',
-              items: [
-                {
-                  boardgame_id: 'uuid-1',
-                  name: 'Brass: Birmingham',
-                  slug: 'brass-birmingham',
-                  display_rating: 4.5,
-                  match_tier: 'strong',
-                  is_fallback: false,
-                  explanation_text: 'Strong fit',
-                },
-                {
-                  boardgame_id: 'uuid-2',
-                  name: '7 Wonders Duel',
-                  slug: '7-wonders-duel',
-                  display_rating: 4.2,
-                  match_tier: 'good',
-                  is_fallback: false,
-                  explanation_text: 'Good fit',
-                },
-              ],
-            }),
-          };
+          return { ok: true, status: 200, json: async () => sampleRecommendationsPayload() };
         }
         return { ok: true, status: 200, json: async () => ({ items: [] }) };
       },
@@ -485,6 +485,69 @@ describe('Direction A Discover, Playlist, Settings & Account workflow (BGM-1578)
     document.querySelector('[data-dismiss-game-id="uuid-2"]').click();
     await new Promise((r) => setTimeout(r, 20));
     expect(document.getElementById('reco-list').textContent).toContain('7 Wonders Duel');
+  });
+
+  test('BGM-1734: clicking X does not propagate to open card and satisfies API Content-Type so card stays dismissed', async () => {
+    const dismissRequests = [];
+    const { state, wf, openedUrls } = setup({
+      fetchImpl: async (url, init) => {
+        const method = (init?.method || 'GET').toUpperCase();
+        const headers = init?.headers || {};
+        const ct =
+          Object.entries(headers).find(([k]) => k.toLowerCase() === 'content-type')?.[1] || '';
+
+        if (url.includes('/api/me/recommendations/') && url.endsWith('/dismiss')) {
+          dismissRequests.push({ url, method, contentType: ct });
+          // Mirror Cloudflare WAF rule: block non-GET /api/* without Content-Type from extension Origin
+          if (
+            method !== 'GET' &&
+            !ct.includes('application/json') &&
+            !ct.includes('application/x-www-form-urlencoded') &&
+            !ct.includes('multipart/form-data')
+          ) {
+            return {
+              ok: false,
+              status: 403,
+              json: async () => {
+                throw new Error('Unexpected HTML from WAF');
+              },
+            };
+          }
+          return { ok: true, status: 200, json: async () => ({ dismissed: true }) };
+        }
+        if (url.includes('/api/me/recommendations')) {
+          return { ok: true, status: 200, json: async () => sampleRecommendationsPayload() };
+        }
+        return { ok: true, status: 200, json: async () => ({ items: [] }) };
+      },
+    });
+
+    let bubbledToList = false;
+    document.getElementById('reco-list').addEventListener('click', () => {
+      bubbledToList = true;
+    });
+
+    state.setUser({ id: 'u1', username: 'julien', display_name: 'Julien' });
+    wf.openRecommendationsTab();
+    await new Promise((r) => setTimeout(r, 20));
+
+    const dismissBtn = document.querySelector('[data-dismiss-game-id="uuid-1"]');
+    expect(dismissBtn).not.toBeNull();
+    expect(dismissBtn.closest('a')).toBeNull();
+
+    dismissBtn.click();
+    await new Promise((r) => setTimeout(r, 30));
+
+    expect(bubbledToList).toBe(false);
+    expect(openedUrls).toEqual([]);
+    expect(dismissRequests).toHaveLength(1);
+    expect(dismissRequests[0].contentType).toContain('application/json');
+    expect(document.getElementById('reco-list').textContent).not.toContain('Brass: Birmingham');
+    expect(document.getElementById('reco-list').textContent).toContain('7 Wonders Duel');
+
+    // Re-rendering For You tab keeps card dismissed without reappearing
+    wf.openRecommendationsTab();
+    expect(document.getElementById('reco-list').textContent).not.toContain('Brass: Birmingham');
   });
 
   test('formatRecommendationExplanation translates all 13 structured explanation codes across locales', () => {
