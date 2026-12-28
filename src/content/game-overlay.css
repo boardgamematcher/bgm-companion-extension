@@ -792,7 +792,7 @@
 
 .bgm-u-report-row {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
   padding: 5px 12px;
@@ -803,23 +803,18 @@
 
 .bgm-u-report-hint {
   color: var(--bgm-text-muted);
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  line-height: 1;
+  font-weight: 400;
+  line-height: 1.2;
 }
 
 .bgm-u-report-btn {
   background: none;
   border: none;
-  padding: 0;
-  min-height: 24px;
-  display: inline-flex;
-  align-items: center;
+  padding: 6px 0;
   font-family: inherit;
-  font-size: 10.5px;
-  font-weight: 500;
-  line-height: 1;
+  font-size: inherit;
+  font-weight: 400;
+  line-height: 1.2;
   color: var(--bgm-text-secondary);
   cursor: pointer;
   text-decoration: underline;
