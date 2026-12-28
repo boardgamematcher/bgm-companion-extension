@@ -86,10 +86,21 @@ function runCheck(repoRoot = DEFAULT_ROOT) {
     if (!tokensCss.includes('GENERATED FROM web/design-tokens.json')) {
       errors.push(`${CANONICAL_TOKENS_REL} is missing the generated header.`);
     }
-    const webTokensJson = [
+    const candidates = [
       path.resolve(repoRoot, '../web/design-tokens.json'),
+      ...(path.basename(path.dirname(repoRoot)) === 'bgm-companion-extension-worktrees'
+        ? [
+            path.resolve(
+              repoRoot,
+              '../../web-worktrees',
+              path.basename(repoRoot),
+              'design-tokens.json'
+            ),
+          ]
+        : []),
       path.resolve(repoRoot, '../../web/design-tokens.json'),
-    ].find((p) => fs.existsSync(p));
+    ];
+    const webTokensJson = candidates.find((p) => fs.existsSync(p));
     if (webTokensJson) {
       const sha = crypto.createHash('sha256').update(fs.readFileSync(webTokensJson)).digest('hex');
       if (!tokensCss.includes(`Source SHA-256: ${sha}`)) {

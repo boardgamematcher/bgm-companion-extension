@@ -2471,7 +2471,7 @@ a:focus-visible,
   width: 100%;
   background: var(--bgm-bg-surface);
   color: var(--bgm-text-primary);
-  border: 1px solid var(--bgm-border);
+  border: 1px solid var(--bgm-border-hover);
   border-radius: var(--bgm-radius-md);
   padding: 7px 26px 7px 10px;
   font-size: 12px;
@@ -3914,4 +3914,17 @@ a:focus-visible,
   width: 100%;
   padding: 7px 10px;
   font-size: 11.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

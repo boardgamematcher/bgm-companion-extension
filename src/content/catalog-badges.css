@@ -556,3 +556,19 @@
   color: var(--bgm-green);
   font-weight: 600;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  :host(#bgm-cat-tooltip),
+  :host(#bgm-cat-tooltip.bgm-ct-hidden) {
+    transition-duration: 0.01ms;
+    transform: none;
+  }
+  .bgm-shadow-root,
+  .bgm-shadow-root *,
+  .bgm-shadow-root *::before,
+  .bgm-shadow-root *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+  }
+}

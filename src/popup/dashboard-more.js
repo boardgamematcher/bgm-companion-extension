@@ -525,7 +525,10 @@
     function flashElement(id) {
       const el = doc?.getElementById(id);
       if (!el) return;
-      el.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      const reducedMotion = (win || globalThis)?.matchMedia?.(
+        '(prefers-reduced-motion: reduce)'
+      )?.matches;
+      el.scrollIntoView?.({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
       el.classList.add('flash-highlight');
       const timer = setTimeout(() => el.classList.remove('flash-highlight'), 1600);
       flashTimers.push(timer);

@@ -562,4 +562,37 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
       'BGM Companion · open source'
     );
   });
+
+  test('flashElement honors prefers-reduced-motion: reduce on scrollIntoView (BGM-1738)', async () => {
+    document.documentElement.innerHTML = popupHtml;
+    const scrollCalls = [];
+    const strip = document.getElementById('strip-play');
+    strip.scrollIntoView = (opts) => scrollCalls.push(opts);
+
+    const workflow = createDashboardMoreWorkflow({
+      state: createPopupState(),
+      bgmClient: createBgmClient({
+        defaultBaseUrl: 'https://boardgamematcher.com',
+        fetchImpl: async () => ({ ok: false, status: 401, json: async () => ({}) }),
+      }),
+      i18n: makeI18n(),
+      doc: document,
+      chromeApi: {
+        runtime: {},
+        storage: { local: { get: async () => ({}), set: async () => {} } },
+      },
+      switchTab: () => {},
+      win: {
+        ...window,
+        matchMedia: (q) => ({ matches: q.includes('prefers-reduced-motion') }),
+      },
+    });
+    activeWorkflow = workflow;
+    workflow.init();
+
+    document.getElementById('more-import-plays-btn').click();
+    await new Promise((r) => setTimeout(r, 70));
+
+    expect(scrollCalls).toEqual([{ behavior: 'auto', block: 'center' }]);
+  });
 });

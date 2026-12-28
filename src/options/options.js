@@ -42,7 +42,10 @@ async function handleScrollTo() {
     const btn = document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
     if (btn) btn.click();
   }
-  setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  setTimeout(() => {
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  }, 50);
 }
 
 async function loadDevMode() {

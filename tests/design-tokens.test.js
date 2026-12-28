@@ -19,7 +19,9 @@ describe('Design System canonical tokens & fonts (BGM-1560)', () => {
     expect(css).toContain(':root {');
     expect(css).toContain('--bgm-bg-surface: #1b2028;');
     expect(css).toContain('--bgm-amber: #f5a623;');
-    expect(css).toContain('--bgm-amber: #a86200;');
+    expect(css).toContain('--bgm-amber: #8c5200;');
+    expect(css).toContain('--bgm-blue: #225e9e;');
+    expect(css).toContain('--bgm-text-muted: #96a7b6;');
     expect(css).toContain("--bgm-font-body: 'Archivo', system-ui, -apple-system, sans-serif;");
     expect(css).toContain('--bgm-radius-pill: 999px;');
 
@@ -119,6 +121,21 @@ describe('Design System canonical tokens & fonts (BGM-1560)', () => {
       expect(match).not.toBeNull();
       expect(match[0]).not.toContain('--bgm-green');
       expect(match[0]).not.toContain('0, 192, 48');
+    }
+  });
+
+  test('all Companion CSS stylesheets honor prefers-reduced-motion: reduce (BGM-1738)', () => {
+    for (const rel of [
+      'src/popup/popup.css',
+      'src/options/options.css',
+      'src/content/bgm-badge.css',
+      'src/content/catalog-badges.css',
+      'src/content/game-overlay.css',
+      'src/content/bga-post-game-prompt.css',
+      'src/content/wishlist-badge.css',
+    ]) {
+      const css = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
+      expect(css).toContain('@media (prefers-reduced-motion: reduce)');
     }
   });
 });

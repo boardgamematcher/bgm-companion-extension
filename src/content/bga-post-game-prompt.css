@@ -335,3 +335,19 @@
 .bgm-pg-done-close:hover {
   color: var(--bgm-text-primary);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  :host(#bgm-post-game-prompt),
+  :host(#bgm-post-game-prompt.bgm-hidden) {
+    transition-duration: 0.01ms;
+    transform: none;
+  }
+  .bgm-shadow-root,
+  .bgm-shadow-root *,
+  .bgm-shadow-root *::before,
+  .bgm-shadow-root *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+  }
+}
