@@ -2571,5 +2571,8 @@
   },
   "overlayHintRetail": {
     "message": "Valuta o salva questo gioco per sincronizzare statistiche e affinità su BGM."
+  },
+  "optionsShopThemeAuto": {
+    "message": "Adatta al sito (consigliato)"
   }
 }

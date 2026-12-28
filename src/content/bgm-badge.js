@@ -151,19 +151,57 @@
     return null;
   }
 
+  function parseRgbColor(str) {
+    const m = String(str || '').match(
+      /^rgba?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)(?:\s*,\s*(\d+(?:\.\d+)?))?\s*\)$/i
+    );
+    if (!m) return null;
+    return {
+      r: Number(m[1]),
+      g: Number(m[2]),
+      b: Number(m[3]),
+      a: m[4] === undefined ? 1 : Number(m[4]),
+    };
+  }
+
+  function detectPageBackgroundTheme(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || typeof getComputedStyle !== 'function') return 'light';
+    const candidates = [doc.body, doc.documentElement].filter(Boolean);
+    for (const el of candidates) {
+      try {
+        const parsed = parseRgbColor(getComputedStyle(el).backgroundColor);
+        if (parsed && parsed.a > 0.05) {
+          const lum = (0.299 * parsed.r + 0.587 * parsed.g + 0.114 * parsed.b) / 255;
+          return lum >= 0.5 ? 'light' : 'dark';
+        }
+      } catch {
+        // Ignore computed style errors in synthetic environments
+      }
+    }
+    return 'light';
+  }
+
+  function normalizeShopThemePref(val) {
+    if (val === 'dark' || val === 'follow-system' || val === 'auto') return val;
+    return 'auto';
+  }
+
   async function resolveShopTheme(deps = {}) {
     const storageLocal =
       deps.storageLocal ?? (typeof chrome !== 'undefined' ? chrome.storage?.local : null);
-    let shopTheme = 'dark';
+    let shopTheme = 'auto';
     try {
       const res = (await storageLocal?.get?.('shopTheme')) || {};
-      if (res.shopTheme === 'follow-system') shopTheme = 'follow-system';
+      shopTheme = normalizeShopThemePref(res.shopTheme);
     } catch {
-      // Default to dark on storage read failure
+      // Default to auto on storage read failure
     }
-    if (shopTheme !== 'follow-system') return 'dark';
-    const mm = getMatchMedia(deps);
-    return mm?.('(prefers-color-scheme: light)')?.matches ? 'light' : 'dark';
+    if (shopTheme === 'dark') return 'dark';
+    if (shopTheme === 'follow-system') {
+      const mm = getMatchMedia(deps);
+      return mm?.('(prefers-color-scheme: light)')?.matches ? 'light' : 'dark';
+    }
+    return detectPageBackgroundTheme(deps.doc);
   }
 
   function createThemeController(deps = {}) {
@@ -174,13 +212,14 @@
     const mm = getMatchMedia(deps);
     const mql = mm ? mm('(prefers-color-scheme: light)') : null;
 
-    let preference = 'dark';
-    let currentTheme = 'dark';
+    let preference = 'auto';
+    let currentTheme = detectPageBackgroundTheme(deps.doc);
     const roots = new Set();
 
     function computeTheme() {
-      if (preference !== 'follow-system') return 'dark';
-      return mql?.matches ? 'light' : 'dark';
+      if (preference === 'dark') return 'dark';
+      if (preference === 'follow-system') return mql?.matches ? 'light' : 'dark';
+      return detectPageBackgroundTheme(deps.doc);
     }
 
     function syncAll() {
@@ -199,16 +238,16 @@
     const ready = (async () => {
       try {
         const res = (await storageLocal?.get?.('shopTheme')) || {};
-        preference = res.shopTheme === 'follow-system' ? 'follow-system' : 'dark';
+        preference = normalizeShopThemePref(res.shopTheme);
       } catch {
-        preference = 'dark';
+        preference = 'auto';
       }
       syncAll();
     })();
 
     storageChanged?.addListener?.((changes, area) => {
       if (area !== 'local' || !changes.shopTheme) return;
-      preference = changes.shopTheme.newValue === 'follow-system' ? 'follow-system' : 'dark';
+      preference = normalizeShopThemePref(changes.shopTheme.newValue);
       syncAll();
     });
 

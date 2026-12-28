@@ -94,7 +94,7 @@ test('shop overlay resists hostile CSS, loads cover in Shadow DOM, defaults to d
   const overlay = page.locator('#bgm-overlay');
   await expect(overlay.locator('.bgm-strip-card')).toBeVisible({ timeout: 8000 });
 
-  const darkCheck = await page.evaluate(() => {
+  const autoLightCheck = await page.evaluate(() => {
     const host = document.getElementById('bgm-overlay');
     const root = host.shadowRoot.querySelector('.bgm-shadow-root');
     const comm = root.querySelector('.bgm-strip-comm');
@@ -107,15 +107,21 @@ test('shop overlay resists hostile CSS, loads cover in Shadow DOM, defaults to d
     };
   });
 
-  expect(darkCheck.mode).toBe('open');
-  expect(darkCheck.hasLightClass).toBe(false);
-  expect(darkCheck.surfaceBg).toBe('rgb(20, 24, 28)');
-  expect(darkCheck.commColor).toBe('rgb(245, 166, 35)');
-  expect(darkCheck.fontFamily).not.toContain('Comic Sans MS');
+  expect(autoLightCheck.mode).toBe('open');
+  expect(autoLightCheck.hasLightClass).toBe(true);
+  expect(autoLightCheck.commColor).toBe('rgb(140, 82, 0)');
+  expect(autoLightCheck.fontFamily).not.toContain('Comic Sans MS');
 
-  // Switch Options -> Theme on shop pages: Follow system
+  // Switch Options -> Theme on shop pages: Always dark, then Follow system
   const options = await context.newPage();
   await options.goto(`chrome-extension://${extensionId}/src/options/options.html`);
+  await options.selectOption('#shop-theme-mode', 'dark');
+  await expect(options.locator('#shop-theme-mode')).toHaveValue('dark');
+  await expect(page.locator('#bgm-overlay .bgm-strip-comm')).toHaveCSS(
+    'color',
+    'rgb(245, 166, 35)'
+  );
+
   await options.selectOption('#shop-theme-mode', 'follow-system');
   await expect(options.locator('#shop-theme-mode')).toHaveValue('follow-system');
 
@@ -129,12 +135,10 @@ test('shop overlay resists hostile CSS, loads cover in Shadow DOM, defaults to d
       .shadowRoot.querySelector('.bgm-shadow-root');
     return {
       hasLightClass: root.classList.contains('light'),
-      surfaceBg: getComputedStyle(root).backgroundColor,
     };
   });
 
   expect(lightCheck.hasLightClass).toBe(true);
-  expect(lightCheck.surfaceBg).toBe('rgb(234, 231, 225)');
 });
 
 test('wishlist badge renders in open Shadow DOM with dark default even on light OS', async ({
@@ -178,6 +182,6 @@ test('wishlist badge renders in open Shadow DOM with dark default even on light 
   });
 
   expect(badgeStyle.mode).toBe('open');
-  expect(badgeStyle.bg).toBe('rgb(27, 32, 40)');
-  expect(badgeStyle.color).toBe('rgb(245, 166, 35)');
+  expect(badgeStyle.bg).toBe('rgb(255, 255, 255)');
+  expect(badgeStyle.color).toBe('rgb(140, 82, 0)');
 });

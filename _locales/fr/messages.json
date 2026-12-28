@@ -2571,5 +2571,8 @@
   },
   "overlayHintRetail": {
     "message": "Notez ce jeu ou ajoutez-le à « À jouer » pour synchroniser vos stats et affinités BGM."
+  },
+  "optionsShopThemeAuto": {
+    "message": "Adapter au site (recommandé)"
   }
 }

@@ -596,24 +596,28 @@
         <div class="bgm-u-body">
           ${coverHtml}
           <div class="bgm-u-info">
-            <div class="bgm-u-top">
-              <span class="bgm-u-badge" aria-hidden="true">BGM</span>
-              <div class="bgm-u-title" title="${escapeAttr(game.name)}">${escapeHtml(game.name)}</div>
-              ${commHtml}
-            </div>
-            <div class="bgm-u-stars-row">
-              <div class="bgm-my-stars" role="group" aria-label="${escapeAttr(tr('cardYourRating', [], 'Your rating'))}">${myStarsHtml}</div>
-              <span class="bgm-u-rate-lbl">${escapeHtml(tr('cardYourRating', [], 'Your rating'))}</span>
-              <span class="bgm-stars-live bgm-sr-only" aria-live="polite"></span>
+            <div class="bgm-u-head-row">
+              <div class="bgm-u-top">
+                <span class="bgm-u-badge" aria-hidden="true">BGM</span>
+                <div class="bgm-u-title" title="${escapeAttr(game.name)}">${escapeHtml(game.name)}</div>
+                ${commHtml}
+              </div>
+              <div class="bgm-u-stars-row">
+                <div class="bgm-my-stars" role="group" aria-label="${escapeAttr(tr('cardYourRating', [], 'Your rating'))}">${myStarsHtml}</div>
+                <span class="bgm-u-rate-lbl">${escapeHtml(tr('cardYourRating', [], 'Your rating'))}</span>
+                <span class="bgm-stars-live bgm-sr-only" aria-live="polite"></span>
+              </div>
             </div>
             ${hintHtml}
           </div>
         </div>
         <div class="bgm-u-foot">
-          <button type="button" class="${plCls}" data-type="wanttoplay" aria-pressed="${inPlaylist}">${plIcon}<span>${escapeHtml(plLabel)}</span></button>
-          <a class="bgm-overlay-open-link bgm-u-link" href="${escapeAttr(gameUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(tr('cardViewOnBgm', [], 'View on BGM ↗'))}</a>
+          <div class="bgm-u-foot-actions">
+            <button type="button" class="${plCls}" data-type="wanttoplay" aria-pressed="${inPlaylist}">${plIcon}<span>${escapeHtml(plLabel)}</span></button>
+            <a class="bgm-overlay-open-link bgm-u-link" href="${escapeAttr(gameUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(tr('cardViewOnBgm', [], 'View on BGM ↗'))}</a>
+          </div>
+          ${buildReportRowMarkup(reportContext)}
         </div>
-        ${buildReportRowMarkup(reportContext)}
       </div>
     `;
   }
