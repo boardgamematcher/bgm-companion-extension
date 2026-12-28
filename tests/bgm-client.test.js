@@ -563,5 +563,39 @@ describe('BgmClient', () => {
       expect(calls[1].opts.credentials).toBe('omit');
       expect(calls[1].opts.headers['X-CSRFToken']).toBeUndefined();
     });
+
+    test('sets Content-Type: application/json on bodyless POST and DELETE writes (Cloudflare WAF BGM-1734)', async () => {
+      const calls = [];
+      const client = createBgmClient({
+        fetchImpl: async (url, opts) => {
+          calls.push({ url, opts });
+          if (url.endsWith('/api/csrf')) {
+            return jsonResponse({ csrftoken: 'waf-tok' });
+          }
+          return jsonResponse({ ok: true });
+        },
+      });
+
+      await client.request('/api/me');
+      await client.request('/api/me/recommendations/uuid-1/dismiss', { method: 'POST' });
+      await client.setCollectionType('uuid-1', 'wanttoplay', false);
+      await client.request('/api/messages/alice/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'body=hi',
+      });
+
+      const byPath = (p) => calls.find((c) => c.url.endsWith(p));
+      expect(byPath('/api/me').opts.headers['Content-Type']).toBeUndefined();
+      expect(byPath('/api/me/recommendations/uuid-1/dismiss').opts.headers['Content-Type']).toBe(
+        'application/json'
+      );
+      expect(byPath('/api/collections/uuid-1/wanttoplay').opts.headers['Content-Type']).toBe(
+        'application/json'
+      );
+      expect(byPath('/api/messages/alice/send').opts.headers['Content-Type']).toBe(
+        'application/x-www-form-urlencoded'
+      );
+    });
   });
 });

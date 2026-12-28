@@ -537,6 +537,7 @@
           dismissBtn.title = notInterestedLabel;
           dismissBtn.setAttribute('aria-label', notInterestedLabel);
           dismissBtn.addEventListener('click', (e) => {
+            e.preventDefault();
             e.stopPropagation();
             handleDismissRecommendation(item);
           });

@@ -60,6 +60,16 @@ test('For me (Pour moi) shows qualitative match_tier, dismisses via POST, and re
   await context.route(
     'https://boardgamematcher.com/api/me/recommendations/*/dismiss',
     async (route) => {
+      const headers = route.request().headers();
+      const ct = headers['content-type'] || '';
+      if (!ct.includes('application/json')) {
+        await route.fulfill({
+          status: 403,
+          contentType: 'text/html; charset=utf-8',
+          body: '<html><body>Cloudflare 403: missing Content-Type</body></html>',
+        });
+        return;
+      }
       const parts = new URL(route.request().url()).pathname.split('/');
       dismissedIds.push(parts[4]);
       await route.fulfill({
@@ -89,10 +99,13 @@ test('For me (Pour moi) shows qualitative match_tier, dismisses via POST, and re
     await popup.screenshot({ path: `${SCRATCH_DIR}/for-me-personalized.png` });
   }
 
-  // Dismiss Dune: Imperium
+  // Dismiss Dune: Imperium (must not open card tab and must persist without reappearing)
+  const pagesBeforeDismiss = context.pages().length;
   await popup.click('[data-dismiss-game-id="bg-1"]');
   await expect(popup.locator('#reco-list')).not.toContainText('Dune: Imperium');
   await expect(popup.locator('#reco-list')).toContainText('Cascadia');
+  await popup.waitForTimeout(100);
+  expect(context.pages()).toHaveLength(pagesBeforeDismiss);
   expect(dismissedIds).toEqual(['bg-1']);
 
   // Reload in fallback mode
