@@ -6,6 +6,7 @@ const {
   normalizeStatus,
   normalizeFormat,
   extractTournamentResults,
+  extractInlineRequestToken,
   parseGameList,
 } = require('../src/content/bga-tournament-scraper.js');
 
@@ -22,7 +23,10 @@ describe('bga-tournament-scraper (BGM-1567)', () => {
     expect(shouldSyncTournament(undefined, { now })).toBe(true);
     // Open recently synced -> skip
     expect(
-      shouldSyncTournament({ status: 'open', lastSyncedAt: now - 60_000, hasPodium: false }, { now })
+      shouldSyncTournament(
+        { status: 'open', lastSyncedAt: now - 60_000, hasPodium: false },
+        { now }
+      )
     ).toBe(false);
     // Open past TTL -> refresh
     expect(
@@ -33,10 +37,7 @@ describe('bga-tournament-scraper (BGM-1567)', () => {
     ).toBe(true);
     // Finished with podium -> skip even past TTL unless forced
     expect(
-      shouldSyncTournament(
-        { status: 'finished', lastSyncedAt: 0, hasPodium: true },
-        { now }
-      )
+      shouldSyncTournament({ status: 'finished', lastSyncedAt: 0, hasPodium: true }, { now })
     ).toBe(false);
     expect(
       shouldSyncTournament(
@@ -75,5 +76,28 @@ describe('bga-tournament-scraper (BGM-1567)', () => {
     expect(parseGameList(html)).toEqual({
       123: { name: 'Ark Nova', bggId: 342942 },
     });
+  });
+
+  test('extractInlineRequestToken extracts 64-hex bgaConfig.requestToken from inline scripts before cookie fallback', () => {
+    const fakeDoc = {
+      cookie: 'TournoiEnLigneidt=legacy-cookie-token',
+      querySelectorAll: () => [
+        { textContent: 'window.other = 1;' },
+        {
+          textContent:
+            "var bgaConfig = { requestToken: 'fae1dc956ee9a01a43d5f35d7833913c8a5928f59f5d6fc85e2274198e1c1da7' };",
+        },
+      ],
+    };
+    expect(extractInlineRequestToken(fakeDoc)).toBe(
+      'fae1dc956ee9a01a43d5f35d7833913c8a5928f59f5d6fc85e2274198e1c1da7'
+    );
+
+    const cookieOnlyDoc = {
+      cookie: 'foo=1; TournoiEnLigneidt=cookie-fallback-tok; bar=2',
+      querySelectorAll: () => [{ textContent: 'var x = 1;' }],
+    };
+    expect(extractInlineRequestToken(cookieOnlyDoc)).toBe('cookie-fallback-tok');
+    expect(extractInlineRequestToken(null)).toBeNull();
   });
 });
