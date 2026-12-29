@@ -1209,4 +1209,39 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
     expect(createdUrls).toEqual(['https://boardgamegeek.com/']);
     expect(removedTabIds).toEqual([99]);
   });
+
+  test('importRunner forwards HttpOnly bggusername cookie to BGG runPlatformImport options', async () => {
+    let sentMsg = null;
+    const runner = createImportRunner({
+      tabsApi: {
+        query: async () => [
+          { id: 77, url: 'https://boardgamegeek.com/', status: 'complete', discarded: false },
+        ],
+        onUpdated: { addListener: () => {}, removeListener: () => {} },
+        sendMessage: async (_tabId, msg) => {
+          if (msg.action === 'pingPlayImportBridge') return { pong: true, ready: true };
+          sentMsg = msg;
+          return { success: true, imported: 2, duplicates: 0, skipped: 0 };
+        },
+      },
+      scriptingApi: { executeScript: async () => {} },
+      storageLocal: { get: async () => ({}), set: async () => {} },
+      cookiesApi: {
+        get: async ({ name }) =>
+          name === 'bggusername' ? { name: 'bggusername', value: 'julien_bgm' } : null,
+      },
+    });
+
+    const { jobPromise } = await runner.startImport('bgg');
+    const result = await jobPromise;
+
+    expect(result.status).toBe('done');
+    expect(result.imported).toBe(2);
+    expect(sentMsg).toMatchObject({
+      action: 'runPlatformImport',
+      platform: 'bgg',
+      mode: 'plays',
+      options: { username: 'julien_bgm' },
+    });
+  });
 });
