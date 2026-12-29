@@ -689,4 +689,34 @@ describe('Direction A Discover, Playlist, Settings & Account workflow (BGM-1578)
     await new Promise((r) => setTimeout(r, 10));
     expect(copiedText).toBe('https://boardgamematcher.com/u/julien');
   });
+
+  test('Rate games CTAs (#account-rate-btn and recommendations nudge) open /rate with utm_content=popup-rate-games', async () => {
+    const h = setup();
+    const expectedUrl =
+      'https://boardgamematcher.com/rate?utm_source=extension&utm_medium=companion&utm_content=popup-rate-games';
+
+    h.state.setUser({
+      id: 'u1',
+      username: 'julien',
+      display_name: 'Julien',
+      ratings_count: 1,
+      plays_count: 0,
+      platforms: [],
+      languages_spoken: ['fr'],
+      timezone: 'Europe/Paris',
+    });
+    await new Promise((r) => setTimeout(r, 20));
+
+    h.wf.setOverlayView('account');
+    document.getElementById('account-rate-btn').click();
+    expect(h.openedUrls[0]).toBe(expectedUrl);
+
+    h.wf.setOverlayView(null);
+    h.wf.openRecommendationsTab();
+    await new Promise((r) => setTimeout(r, 20));
+    const nudgeBtn = document.querySelector('#reco-list .ed-nudge .ed-cta-btn');
+    expect(nudgeBtn).not.toBeNull();
+    nudgeBtn.click();
+    expect(h.openedUrls[1]).toBe(expectedUrl);
+  });
 });

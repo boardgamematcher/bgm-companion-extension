@@ -818,7 +818,7 @@
       cta.className = 'ed-cta-btn';
       cta.textContent = t('popupRateMoreGamesCta', null, 'Rate games ↗');
       cta.addEventListener('click', () => {
-        if (bgmClient) openUrl(bgmClient.bgmUrl('/discover', 'popup-rate-more'));
+        if (bgmClient) openUrl(bgmClient.bgmUrl('/rate', 'popup-rate-games'));
       });
       card.appendChild(copy);
       card.appendChild(cta);
@@ -1310,7 +1310,7 @@
         await storageLocal?.set({ theme: 'light' }).catch(() => {});
       });
       doc.getElementById('account-rate-btn')?.addEventListener('click', () => {
-        if (bgmClient) openUrl(bgmClient.bgmUrl('/discover', 'account-rate'));
+        if (bgmClient) openUrl(bgmClient.bgmUrl('/rate', 'popup-rate-games'));
       });
       doc.getElementById('account-taste-card-btn')?.addEventListener('click', () => {
         const u = state?.getUser?.()?.username;

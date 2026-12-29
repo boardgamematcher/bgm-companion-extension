@@ -362,9 +362,9 @@
       return fallback;
     }
 
-    function openUrl(url) {
+    function openUrl(url, utmContent = 'players-panel') {
       if (!url) return;
-      const target = /^https?:\/\//i.test(url) ? url : bgmClient.bgmUrl(url, 'players-panel');
+      const target = /^https?:\/\//i.test(url) ? url : bgmClient.bgmUrl(url, utmContent);
       if (tabsApi && typeof tabsApi.create === 'function') {
         tabsApi.create({ url: target });
       }
@@ -1009,7 +1009,7 @@
         csBtn.type = 'button';
         csBtn.className = 'ed-cta-btn';
         csBtn.textContent = t('popupRateMoreGamesCta', [], 'Rate games ↗');
-        csBtn.addEventListener('click', () => openUrl('/discover'));
+        csBtn.addEventListener('click', () => openUrl('/rate', 'popup-rate-games'));
         csBanner.appendChild(csCopy);
         csBanner.appendChild(csBtn);
         container.appendChild(csBanner);
