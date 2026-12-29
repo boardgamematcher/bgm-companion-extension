@@ -30,7 +30,7 @@ test('Philibert product page renders the BGM overlay (BGM-976)', async ({ contex
   await expect(overlay.locator('.bgm-u-title')).toBeVisible();
   await expect(overlay.locator('.bgm-u-title')).toHaveText('Catan');
   await expect(overlay.locator('.bgm-u-report-hint')).toHaveText(
-    /^(?:Check matched box|Vérifiez la boîte reconnue|Erkannte Box prüfen|Verifica la caja|Verifica la scatola)$/
+    /^(?:Auto-detected|Détection auto|Automatisch erkannt|Detección automática|Rilevato automaticamente)$/
   );
   const coverBox = await overlay.locator('.bgm-u-cover').boundingBox();
   expect(Math.round(coverBox?.width || 0)).toBe(34);

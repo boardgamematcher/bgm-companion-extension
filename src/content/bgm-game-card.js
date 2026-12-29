@@ -573,7 +573,7 @@
     if (!reportContext) return '';
     return `
       <div class="bgm-u-report-row">
-        <span class="bgm-u-report-hint">${escapeHtml(tr('cardWrongGameWhy', [], 'Check matched box'))}</span>
+        <span class="bgm-u-report-hint">${escapeHtml(tr('cardWrongGameWhy', [], 'Auto-detected'))}</span>
         <button
           type="button"
           class="bgm-u-report-btn"
