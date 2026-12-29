@@ -20,6 +20,7 @@
       name: 'Yucata',
       shortName: 'Yucata',
       hosts: ['yucata.de'],
+      tabPathPattern: /\/GameHistory(?:[/?#]|$)/i,
       openUrl: 'https://www.yucata.de/en/GameHistory',
       loginUrl: 'https://www.yucata.de/en',
       contentScriptFiles: [
@@ -208,7 +209,8 @@
             !t.discarded &&
             t.status !== 'unloaded' &&
             /^https:/i.test(String(t.url || '')) &&
-            hostMatches(t.url, cfg.hosts)
+            hostMatches(t.url, cfg.hosts) &&
+            (!cfg.tabPathPattern || cfg.tabPathPattern.test(String(t.url || '')))
         );
         if (match && match.id != null) {
           if (match.status === 'loading') {
