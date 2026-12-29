@@ -4,17 +4,42 @@
  * Uses the DataTable API (via page-context script injection) to access all rows,
  * including those not currently visible due to pagination.
  */
-function YucataScraper() {
+function YucataScraper(fetchFn) {
+  const _fetch = fetchFn || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
+
   return {
     /**
-     * Parse DataTable row objects into play objects
+     * Detect logged-in Yucata username from the portal menu or current URL.
+     * @returns {string|null}
+     */
+    getLoggedInUsername() {
+      if (typeof document !== 'undefined') {
+        const link = document.querySelector(
+          '#playerMenu a[href*="/Ranking/"], #playerMenu a[href*="/User/"]'
+        );
+        const href = link?.getAttribute?.('href') || '';
+        const m = href.match(/\/(?:Ranking|User)\/([^/?#]+)/i);
+        if (m && m[1]) return decodeURIComponent(m[1]);
+      }
+      if (typeof window !== 'undefined' && window.location?.pathname) {
+        const m = window.location.pathname.match(/\/(?:Ranking|User)\/([^/?#]+)/i);
+        if (m && m[1]) return decodeURIComponent(m[1]);
+      }
+      return null;
+    },
+
+    /**
+     * Parse DataTable row objects (new camelCase API or legacy PascalCase) into play objects
      * @param {Object[]} rows - Array of DataTable row data
      * @returns {Object[]} Array of parsed play objects
      */
     parseDataTableRows(rows) {
       return rows
         .map((row) => {
-          if (!row.GameTypeId || !row.FinishedOnString) {
+          const gameTypeId = row.GameTypeId ?? row.gameTypeId;
+          const finishedOnString = row.FinishedOnString ?? row.finishedOnString;
+          const finishedOnIso = row.FinishedOn ?? row.finishedOn;
+          if (!gameTypeId || (!finishedOnString && !finishedOnIso)) {
             return null;
           }
 
@@ -22,45 +47,51 @@ function YucataScraper() {
           // plays with the game identity intentionally masked. No real game to
           // map; drop them at the scraper so they never pollute imports or
           // unmapped logs.
-          if (row.GameTypeId === -1) {
+          if (gameTypeId === -1) {
             return null;
           }
 
-          // Convert DD.MM.YYYY to YYYY-MM-DD
-          const dateParts = row.FinishedOnString.split('.');
-          if (dateParts.length !== 3) {
-            return null;
+          let date = null;
+          if (finishedOnString) {
+            // Convert DD.MM.YYYY to YYYY-MM-DD
+            const dateParts = String(finishedOnString).split('.');
+            if (dateParts.length === 3) {
+              date = `${dateParts[2]}-${dateParts[1]}-${dateParts[0]}`;
+            }
           }
-          const date = `${dateParts[2]}-${dateParts[1]}-${dateParts[0]}`;
+          if (!date && finishedOnIso) {
+            const isoMatch = String(finishedOnIso).match(/^(\d{4}-\d{2}-\d{2})/);
+            if (isoMatch) date = isoMatch[1];
+          }
+          if (!date) return null;
 
           // Yucata's RankingResult explicitly distinguishes all three outcomes:
           //   2 → 'win'  (sole first place)
           //   1 → 'draw' (shared first place — both players have FinalPosition=1)
           //   0 → 'loss'
-          // Present on every finished game in practice. Fall back to
-          // FinalPosition only if RankingResult is absent (defensive; not
-          // observed in production data). FinalPosition alone can't
-          // distinguish win from draw, so the fallback collapses draws into
-          // 'win' — acceptable only because it never fires.
+          const rankingResult = row.RankingResult ?? row.rankingResult;
+          const finalPosition = row.FinalPosition ?? row.finalPosition;
           let outcome = null;
-          if (row.RankingResult === 2) {
+          if (rankingResult === 2) {
             outcome = 'win';
-          } else if (row.RankingResult === 1) {
+          } else if (rankingResult === 1) {
             outcome = 'draw';
-          } else if (row.RankingResult === 0) {
+          } else if (rankingResult === 0) {
             outcome = 'loss';
-          } else if (row.FinalPosition === 1) {
+          } else if (finalPosition === 1) {
             outcome = 'win';
-          } else if (typeof row.FinalPosition === 'number' && row.FinalPosition >= 2) {
+          } else if (typeof finalPosition === 'number' && finalPosition >= 2) {
             outcome = 'loss';
           }
 
-          const rawGameId = row.GameId ?? row.ID ?? row.Id ?? null;
+          const rawGameId = row.GameId ?? row.gameId ?? row.ID ?? row.Id ?? null;
+          const gameName = row.GameTypeName ?? row.gameName ?? row.gameTypeName ?? '';
+          const playerCount = row.NumPlayers ?? row.numPlayers ?? row.totalNumPlayers ?? null;
           const play = {
-            yucataId: String(row.GameTypeId),
-            gameName: row.GameTypeName,
+            yucataId: String(gameTypeId),
+            gameName,
             date,
-            playerCount: row.NumPlayers,
+            playerCount,
             outcome,
           };
           if (rawGameId !== null && rawGameId !== undefined && String(rawGameId).trim()) {
@@ -72,12 +103,109 @@ function YucataScraper() {
     },
 
     /**
-     * Extract all plays from the page using DataTable API
-     * Injects a script into the page context to access jQuery DataTable data,
-     * which gives access to all rows regardless of pagination state.
+     * Fetch all plays directly via Yucata's JSON API (/api/user/by-login +
+     * POST /api/datatables/{userId}/ranking-details). Works on any logged-in
+     * Yucata page without requiring the legacy /en/GameHistory route or jQuery.
+     */
+    async extractPlaysFromApi(login, onProgress) {
+      if (!_fetch) throw new Error('Fetch API unavailable');
+      const userRes = await _fetch(`/api/user/by-login/${encodeURIComponent(login)}`, {
+        credentials: 'same-origin',
+      });
+      if (userRes.status === 401 || userRes.status === 403) {
+        const err = new Error('Not logged in to Yucata.');
+        err.code = 'NOT_LOGGED_IN_YUCATA';
+        throw err;
+      }
+      if (!userRes.ok) {
+        throw new Error(`Yucata user lookup failed: HTTP ${userRes.status}`);
+      }
+      const userData = await userRes.json();
+      const userId = userData?.userId ?? userData?.userID ?? userData?.id;
+      if (!userId) {
+        const err = new Error('Could not resolve Yucata user ID.');
+        err.code = 'NOT_LOGGED_IN_YUCATA';
+        throw err;
+      }
+
+      const PAGE_SIZE = 1000;
+      const endpoint = `/api/datatables/${encodeURIComponent(String(userId))}/ranking-details`;
+      const fetchPage = async (draw, start) => {
+        const res = await _fetch(endpoint, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            draw,
+            start,
+            length: PAGE_SIZE,
+            search: { value: '', regex: false },
+            order: [],
+            columns: [],
+          }),
+        });
+        if (res.status === 401 || res.status === 403) {
+          const err = new Error('Not logged in to Yucata.');
+          err.code = 'NOT_LOGGED_IN_YUCATA';
+          throw err;
+        }
+        if (!res.ok) {
+          throw new Error(`Yucata history fetch failed: HTTP ${res.status}`);
+        }
+        return res.json();
+      };
+
+      const firstPage = await fetchPage(1, 0);
+      const total = Number(firstPage?.recordsTotal || 0);
+      const allRows = Array.isArray(firstPage?.data)
+        ? [...firstPage.data]
+        : Array.isArray(firstPage?.aaData)
+          ? [...firstPage.aaData]
+          : [];
+
+      if (typeof onProgress === 'function') {
+        onProgress({ phase: 'fetching', current: allRows.length, total });
+      }
+
+      let draw = 2;
+      for (let start = PAGE_SIZE; start < total; start += PAGE_SIZE) {
+        const page = await fetchPage(draw++, start);
+        const rows = Array.isArray(page?.data)
+          ? page.data
+          : Array.isArray(page?.aaData)
+            ? page.aaData
+            : [];
+        allRows.push(...rows);
+        if (typeof onProgress === 'function') {
+          onProgress({ phase: 'fetching', current: allRows.length, total });
+        }
+        if (rows.length < PAGE_SIZE) break;
+      }
+
+      return this.parseDataTableRows(allRows);
+    },
+
+    /**
+     * Extract all plays from Yucata.
+     * Prefers the new Yucata JSON API (works from any logged-in page); falls
+     * back to legacy DataTable page-context injection if a DataTable is mounted.
      * @returns {Promise<Object[]>} Array of play objects
      */
-    extractPlays() {
+    extractPlays(onProgress) {
+      const login = this.getLoggedInUsername();
+      if (login && _fetch) {
+        return this.extractPlaysFromApi(login, onProgress);
+      }
+
+      const hasLegacyTable =
+        typeof document !== 'undefined' &&
+        Boolean(document.getElementById('divPlayerRankingListTable'));
+      if (!hasLegacyTable && !login) {
+        const err = new Error('Not logged in to Yucata.');
+        err.code = 'NOT_LOGGED_IN_YUCATA';
+        return Promise.reject(err);
+      }
+
       return new Promise((resolve, reject) => {
         const timeout = setTimeout(() => {
           window.removeEventListener('message', handler);
@@ -116,8 +244,8 @@ async function scrapeYucataPlays(ctx = {}) {
     throw new Error('YucataMapper is unavailable.');
   }
 
-  const scraper = ctx.scraper || YucataScraper();
-  const rawPlays = await scraper.extractPlays();
+  const scraper = ctx.scraper || YucataScraper(ctx.fetchImpl);
+  const rawPlays = await scraper.extractPlays(ctx.onProgress);
 
   if (rawPlays.length === 0) {
     const err = new Error(

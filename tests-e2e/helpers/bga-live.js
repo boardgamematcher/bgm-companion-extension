@@ -252,11 +252,13 @@ export async function hasBggSessionCookies(context) {
 export async function hasYucataSessionCookies(context) {
   const cookies = await context.cookies(['https://www.yucata.de', 'https://yucata.de']);
   const authCookie = cookies.find(
-    (c) => /^(?:\.ASPXAUTH|YucataAuth|ASP\.NET_SessionId)$/i.test(c.name) && (c.value || '').length > 8
+    (c) => /^(?:Yucata|\.ASPXAUTH|YucataAuth|ASP\.NET_SessionId)$/i.test(c.name) && (c.value || '').length > 8
   );
-  const hasAspxAuth = cookies.some((c) => c.name === '.ASPXAUTH' && (c.value || '').length > 8);
+  const hasStrongAuth = cookies.some(
+    (c) => /^(?:Yucata|\.ASPXAUTH)$/i.test(c.name) && (c.value || '').length > 8
+  );
   return {
-    authenticated: hasAspxAuth,
+    authenticated: hasStrongAuth,
     hasAnySession: Boolean(authCookie),
   };
 }
