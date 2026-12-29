@@ -29,6 +29,8 @@ function formatOverlayError(code) {
 
 function showOverlayError(overlay, code) {
   const root = overlay.shadowRoot || overlay;
+  const pillLabel = root.querySelector('.bgm-floating-pill-label');
+  if (pillLabel) pillLabel.textContent = '—';
   const loadingEl = root.querySelector('.bgm-overlay-loading');
   if (!loadingEl) return;
   loadingEl.outerHTML = `<div class="bgm-overlay-error" role="alert">${escapeHtml(formatOverlayError(code))}</div>`;
@@ -155,7 +157,11 @@ function resolveInsertTarget(rootDoc, overlayCfg) {
 // Non-retail SPA / flagship platform adapters (BGA, Yucata, BGG — BGM-1581).
 const BGA_ADAPTER = {
   id: 'bga',
-  anchorSelectors: ['.game_panel_header', '#game_play_header', '.panel-header'],
+  // BGA /gamepanel overlays its "Learn / Play" CTA bar directly over the seam
+  // below .game_panel_header, so render a compact bottom-right floating badge
+  // (above BGA's Global Messages bar) that expands into the BGM card on click.
+  anchorSelectors: [],
+  floatingBadge: true,
   matchesHost(hostname) {
     const host = String(hostname || '').toLowerCase();
     return host === 'boardgamearena.com' || host.endsWith('.boardgamearena.com');
@@ -289,6 +295,9 @@ function findRetailInlineAnchor(rootDoc, hostname) {
 }
 
 function resolveFlagshipPlacement(rootDoc, adapter, overlayCfg, hostname = '') {
+  if (adapter?.floatingBadge) {
+    return { anchor: rootDoc.body, position: 'beforeend', isInline: false };
+  }
   if (adapter?.anchorSelectors) {
     for (const sel of adapter.anchorSelectors) {
       const el = rootDoc.querySelector(sel);
@@ -534,11 +543,37 @@ function createOverlayHost({
       }
     }
   };
-  overlayRoot.querySelector('.bgm-overlay-dismiss')?.addEventListener('click', dismissOverlay);
+
+  if (overlayWrap && !overlayRoot.querySelector('.bgm-inline-dismiss')) {
+    const dismissLabel = overlayMsg('cardDismiss', 'Dismiss');
+    const inlineBtn = doc.createElement('button');
+    inlineBtn.type = 'button';
+    inlineBtn.className = 'bgm-inline-dismiss';
+    inlineBtn.title = dismissLabel;
+    inlineBtn.setAttribute('aria-label', dismissLabel);
+    inlineBtn.textContent = '×';
+    overlayWrap.appendChild(inlineBtn);
+  }
+
+  for (const btn of overlayRoot.querySelectorAll('.bgm-overlay-dismiss, .bgm-inline-dismiss')) {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      void dismissOverlay();
+    });
+  }
   overlayRoot.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !overlay.classList.contains('bgm-overlay-inline')) {
       e.preventDefault();
       e.stopPropagation();
+      if (
+        overlay.classList.contains('bgm-overlay-badge-mode') &&
+        overlay.classList.contains('bgm-overlay-expanded')
+      ) {
+        overlay.classList.remove('bgm-overlay-expanded');
+        overlayRoot.querySelector('.bgm-floating-pill')?.setAttribute('aria-expanded', 'false');
+        return;
+      }
       void dismissOverlay();
     }
   });
@@ -557,6 +592,11 @@ function createOverlayHost({
     overlay.classList.add('bgm-overlay-inline');
     if (!activeAdapter) {
       overlay.classList.add('bgm-overlay-retail');
+    }
+  } else if (activeAdapter?.floatingBadge) {
+    overlay.classList.add('bgm-overlay-badge-mode');
+    if (activeAdapter.id === 'bga') {
+      overlay.classList.add('bgm-overlay-bga');
     }
   }
   anchor.insertAdjacentElement(position, overlay);
@@ -1057,6 +1097,19 @@ async function bgmGameOverlay() {
   const loadingLabel =
     (typeof chrome !== 'undefined' && chrome.i18n?.getMessage?.('cardLoading')) || 'Loading…';
 
+  const isFloatingBadge = Boolean(activeAdapter?.floatingBadge);
+  const pillHtml = isFloatingBadge
+    ? `
+      <div class="bgm-floating-pill-wrap">
+        <button type="button" class="bgm-floating-pill" aria-expanded="false" aria-label="BoardGameMatcher: ${escapeAttr(title)}">
+          <span class="bgm-overlay-logo">BGM</span>
+          <span class="bgm-floating-pill-label">…</span>
+        </button>
+        <button type="button" class="bgm-floating-pill-dismiss bgm-overlay-dismiss" title="${escapeAttr(dismissLabel)}" aria-label="${escapeAttr(dismissLabel)}">×</button>
+      </div>
+    `
+    : '';
+
   const { overlay, overlayRoot } = createOverlayHost({
     doc: document,
     bgmBadge: BgmBadge,
@@ -1068,19 +1121,49 @@ async function bgmGameOverlay() {
     overlayCfg,
     hostname,
     innerHtml: `
-      <div class="bgm-overlay-header">
-        <a class="bgm-overlay-brand" href="${escapeAttr(BgmClient.bgmUrl('/'))}" target="_blank" rel="noopener noreferrer">
-          <div class="bgm-overlay-logo">BGM</div>
-          <span class="bgm-overlay-title">BoardGameMatcher</span>
-        </a>
-        <button type="button" class="bgm-overlay-dismiss" title="${escapeAttr(dismissLabel)}" aria-label="${escapeAttr(dismissLabel)}">×</button>
-      </div>
-      <div class="bgm-overlay-loading" role="status" aria-live="polite">
-        <div class="bgm-spinner"></div>
-        <span>${escapeHtml(loadingLabel)}</span>
+      ${pillHtml}
+      <div class="bgm-overlay-panel">
+        <div class="bgm-overlay-header">
+          <a class="bgm-overlay-brand" href="${escapeAttr(BgmClient.bgmUrl('/'))}" target="_blank" rel="noopener noreferrer">
+            <div class="bgm-overlay-logo">BGM</div>
+            <span class="bgm-overlay-title">BoardGameMatcher</span>
+          </a>
+          <button type="button" class="bgm-overlay-dismiss" title="${escapeAttr(dismissLabel)}" aria-label="${escapeAttr(dismissLabel)}">×</button>
+        </div>
+        <div class="bgm-overlay-loading" role="status" aria-live="polite">
+          <div class="bgm-spinner"></div>
+          <span>${escapeHtml(loadingLabel)}</span>
+        </div>
       </div>
     `,
   });
+
+  if (isFloatingBadge) {
+    const pillBtn = overlayRoot.querySelector('.bgm-floating-pill');
+    const toggleExpanded = (nextState) => {
+      const expanded =
+        typeof nextState === 'boolean'
+          ? nextState
+          : !overlay.classList.contains('bgm-overlay-expanded');
+      overlay.classList.toggle('bgm-overlay-expanded', expanded);
+      pillBtn?.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    };
+    pillBtn?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleExpanded();
+    });
+    document.addEventListener('click', (e) => {
+      if (!overlay.isConnected || !overlay.classList.contains('bgm-overlay-expanded')) return;
+      if (
+        e.target === overlay ||
+        (typeof e.composedPath === 'function' && e.composedPath().includes(overlay))
+      ) {
+        return;
+      }
+      toggleExpanded(false);
+    });
+  }
 
   console.debug('[BGM overlay] resolving game for title:', title);
 
@@ -1118,6 +1201,19 @@ async function bgmGameOverlay() {
 
   const { game, collectionTypes, userRating, coverInjected, imageFetched } = gameData;
   overlay.dataset.gameId = String(game.id);
+  const pillLabelEl = overlayRoot.querySelector('.bgm-floating-pill-label');
+  if (pillLabelEl) {
+    const ratingVal =
+      typeof pickDisplayRating === 'function'
+        ? pickDisplayRating(game)
+        : game?.display_rating != null
+          ? Number(game.display_rating)
+          : null;
+    pillLabelEl.textContent =
+      ratingVal != null && Number.isFinite(ratingVal)
+        ? `★ ${ratingVal.toFixed(1)}`
+        : game?.name || 'BGM';
+  }
   const loadingEl = overlayRoot.querySelector('.bgm-overlay-loading');
   const contentSlot = document.createElement('div');
   contentSlot.className = 'bgm-overlay-content';

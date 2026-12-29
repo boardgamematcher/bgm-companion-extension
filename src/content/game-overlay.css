@@ -41,6 +41,7 @@
 }
 
 :host(#bgm-overlay.bgm-overlay-inline) .bgm-shadow-root {
+  position: relative;
   border-top: 1px solid var(--bgm-border-hover);
   border-left: 3px solid var(--bgm-amber);
   box-shadow: var(--bgm-shadow-sm);
@@ -48,6 +49,116 @@
 
 :host(#bgm-overlay.bgm-overlay-inline) .bgm-overlay-header {
   display: none;
+}
+
+.bgm-inline-dismiss {
+  display: none;
+}
+
+:host(#bgm-overlay.bgm-overlay-inline) .bgm-inline-dismiss {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: var(--bgm-radius-sm);
+  background: transparent;
+  color: var(--bgm-text-muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.55;
+  transition:
+    opacity var(--bgm-duration-fast) var(--bgm-ease),
+    color var(--bgm-duration-fast) var(--bgm-ease),
+    background var(--bgm-duration-fast) var(--bgm-ease);
+}
+
+:host(#bgm-overlay.bgm-overlay-inline) .bgm-inline-dismiss:hover,
+:host(#bgm-overlay.bgm-overlay-inline) .bgm-inline-dismiss:focus-visible {
+  opacity: 1;
+  color: var(--bgm-text-primary);
+  background: var(--bgm-bg-elevated);
+}
+
+:host(#bgm-overlay.bgm-overlay-inline) .bgm-u-body {
+  padding-right: 32px;
+}
+
+/* ── Compact floating badge mode (BGA /gamepanel) ── */
+:host(#bgm-overlay.bgm-overlay-bga) {
+  bottom: 52px;
+  right: 16px;
+}
+
+:host(#bgm-overlay.bgm-overlay-badge-mode:not(.bgm-overlay-expanded)) {
+  width: auto;
+}
+
+:host(#bgm-overlay.bgm-overlay-badge-mode:not(.bgm-overlay-expanded)) .bgm-shadow-root {
+  width: auto;
+  border-top: 1px solid var(--bgm-border-hover);
+  border-radius: var(--bgm-radius-pill);
+  box-shadow: var(--bgm-shadow-md);
+  background: var(--bgm-bg-base);
+}
+
+:host(#bgm-overlay.bgm-overlay-badge-mode:not(.bgm-overlay-expanded)) .bgm-overlay-panel {
+  display: none;
+}
+
+:host(#bgm-overlay.bgm-overlay-badge-mode.bgm-overlay-expanded) .bgm-floating-pill-wrap {
+  display: none;
+}
+
+.bgm-floating-pill-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px 4px 6px;
+}
+
+.bgm-floating-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px 2px 2px;
+  border: none;
+  background: transparent;
+  color: var(--bgm-text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.bgm-floating-pill:hover .bgm-floating-pill-label {
+  color: var(--bgm-amber);
+}
+
+.bgm-floating-pill-label {
+  font-variant-numeric: tabular-nums;
+  color: var(--bgm-brand-amber, var(--bgm-amber));
+  white-space: nowrap;
+}
+
+.bgm-floating-pill-dismiss {
+  min-width: 20px;
+  min-height: 20px;
+  font-size: 14px;
+  padding: 0;
+  opacity: 0.6;
+}
+
+.bgm-floating-pill-dismiss:hover {
+  opacity: 1;
 }
 
 .bgm-strip-card {
@@ -230,7 +341,7 @@
 }
 
 :host(#bgm-overlay.bgm-overlay-retail) .bgm-u-body {
-  padding: 10px 14px 8px;
+  padding: 10px 32px 8px 14px;
 }
 
 :host(#bgm-overlay.bgm-overlay-retail) .bgm-u-info {

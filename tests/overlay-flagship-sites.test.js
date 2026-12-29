@@ -46,17 +46,23 @@ describe('Flagship in-page overlays (BGA, Yucata, Philibert, BGG — BGM-1581)',
     expect(BGG_ADAPTER.extractTitle(doc)).toBe('Wingspan');
   });
 
-  test('resolveFlagshipPlacement injects in-flow when anchor exists and falls back to floating body otherwise', () => {
-    const docInline = document.implementation.createHTMLDocument('BGA');
-    docInline.body.innerHTML = '<div class="game_panel_header">Header</div>';
-    const inlinePos = resolveFlagshipPlacement(docInline, BGA_ADAPTER, null);
+  test('resolveFlagshipPlacement uses floating badge on BGA, in-flow when anchor exists on BGG/Yucata, and body fallback otherwise', () => {
+    const docBga = document.implementation.createHTMLDocument('BGA');
+    docBga.body.innerHTML = '<div class="game_panel_header">Header</div>';
+    const bgaPos = resolveFlagshipPlacement(docBga, BGA_ADAPTER, null);
+    expect(bgaPos.isInline).toBe(false);
+    expect(bgaPos.anchor).toBe(docBga.body);
+
+    const docInline = document.implementation.createHTMLDocument('BGG');
+    docInline.body.innerHTML = '<div class="game-header-body">Header</div>';
+    const inlinePos = resolveFlagshipPlacement(docInline, BGG_ADAPTER, null);
     expect(inlinePos.isInline).toBe(true);
     expect(inlinePos.position).toBe('afterend');
-    expect(inlinePos.anchor.className).toBe('game_panel_header');
+    expect(inlinePos.anchor.className).toBe('game-header-body');
 
     const docFallback = document.implementation.createHTMLDocument('Empty');
     docFallback.body.innerHTML = '<div>No anchor here</div>';
-    const fallbackPos = resolveFlagshipPlacement(docFallback, BGA_ADAPTER, null);
+    const fallbackPos = resolveFlagshipPlacement(docFallback, BGG_ADAPTER, null);
     expect(fallbackPos.isInline).toBe(false);
     expect(fallbackPos.anchor).toBe(docFallback.body);
   });

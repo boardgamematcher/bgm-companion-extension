@@ -251,6 +251,8 @@ test('BGA gamepanel overlay does NOT display Wrong game? report link', async ({ 
   await page.goto('https://boardgamearena.com/gamepanel?game=cafe');
 
   const overlay = page.locator('#bgm-overlay');
+  await expect(overlay.locator('.bgm-floating-pill')).toBeVisible({ timeout: 8000 });
+  await overlay.locator('.bgm-floating-pill').click();
   await expect(overlay.locator('.bgm-strip-card')).toBeVisible({ timeout: 8000 });
   await expect(overlay.locator('.bgm-u-report-btn')).toHaveCount(0);
 });

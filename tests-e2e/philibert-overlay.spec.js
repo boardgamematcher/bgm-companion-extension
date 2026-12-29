@@ -45,6 +45,11 @@ test('Philibert product page renders the BGM overlay (BGM-976)', async ({ contex
     'href',
     'https://boardgamematcher.com/game/catan'
   );
+  // Discrete × dismiss button is visible on inline retail overlays and hides the card
+  const dismissBtn = overlay.locator('.bgm-inline-dismiss');
+  await expect(dismissBtn).toBeVisible();
+  await dismissBtn.click();
+  await expect(overlay).toHaveCount(0, { timeout: 2000 });
 });
 
 test('Philibert non-product page does not render the overlay', async ({ context }) => {
