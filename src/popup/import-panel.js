@@ -22,7 +22,7 @@
       id: 'yucata',
       name: 'Yucata',
       shortName: 'Yucata',
-      loginUrl: 'https://www.yucata.de/en/GameHistory',
+      loginUrl: 'https://www.yucata.de/en',
     },
   ];
 

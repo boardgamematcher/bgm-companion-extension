@@ -287,7 +287,7 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
       },
       { url: 'https://boardgamearena.com/player' },
       { url: 'https://boardgamegeek.com/' },
-      { url: 'https://www.yucata.de/en/GameHistory' },
+      { url: 'https://www.yucata.de/en' },
       {
         url: 'https://boardgamematcher.com/companion?utm_source=extension&utm_medium=companion&utm_content=shop-list',
       },
