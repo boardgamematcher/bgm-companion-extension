@@ -29,7 +29,17 @@
   }
 
   function buildShadowTokensCss(tokensCss) {
-    return String(tokensCss || '').replace(/:root\b/g, ':host');
+    const css = String(tokensCss || '').replace(/:root\b/g, ':host');
+    // Expose theme-invariant brand amber tokens derived from :host (dark) so
+    // solid BGM logo badges, left accents, and stars keep #f5a623 on light shops
+    // (10.1:1 AAA contrast with #0e1114 text) instead of turning muddy #8c5200.
+    const hostBlock = css.match(/:host\s*\{([^}]*)\}/);
+    if (!hostBlock) return css;
+    const amberMatch = hostBlock[1].match(/--bgm-amber\s*:\s*([^;]+);/);
+    const onBtnMatch = hostBlock[1].match(/--bgm-amber-on-btn\s*:\s*([^;]+);/);
+    if (!amberMatch || !onBtnMatch) return css;
+    const extra = `\n  --bgm-brand-amber: ${amberMatch[1].trim()};\n  --bgm-brand-on-amber: ${onBtnMatch[1].trim()};`;
+    return css.replace(/:host\s*\{([^}]*)\}/, `:host {$1${extra}\n}`);
   }
 
   function supportsAdoptedStyleSheets() {
