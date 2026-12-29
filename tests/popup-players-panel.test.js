@@ -617,4 +617,20 @@ describe('players-panel workflow (src/popup/players-panel.js, BGM-1579)', () => 
       requests.some((r) => r.method === 'POST' && r.url.endsWith('/api/messages/camille/send'))
     ).toBe(true);
   });
+
+  test('Cold-start Rate games CTA opens /rate with utm_content=popup-rate-games', async () => {
+    const h = createHarness({ isColdStart: true });
+    h.workflow.init();
+    await new Promise((r) => setTimeout(r, 20));
+
+    document.getElementById('players-tab-affinities').click();
+    const csBtn = document.querySelector('.pl-coldstart-banner .ed-cta-btn');
+    expect(csBtn).not.toBeNull();
+    csBtn.click();
+
+    expect(h.createdTabs).toHaveLength(1);
+    expect(h.createdTabs[0].url).toBe(
+      'https://boardgamematcher.com/rate?utm_source=extension&utm_medium=companion&utm_content=popup-rate-games'
+    );
+  });
 });
