@@ -906,6 +906,22 @@
       syncBtn.addEventListener('click', () => triggerTournamentSync(ctx.tabId));
       actions.appendChild(syncBtn);
 
+      if (statusForTab?.kind === 'done') {
+        const viewBtn = doc.createElement('button');
+        viewBtn.type = 'button';
+        viewBtn.id = 'view-bgm-tournaments-btn';
+        viewBtn.className = 'imp-btn-connect';
+        viewBtn.textContent = t('popupTournamentViewHub', [], 'View tournaments ↗');
+        viewBtn.addEventListener('click', () => {
+          const url =
+            bgmClient && typeof bgmClient.bgmUrl === 'function'
+              ? bgmClient.bgmUrl('/play/tournaments', 'import-tournament-sync')
+              : 'https://boardgamematcher.com/play/tournaments?utm_source=extension&utm_medium=companion&utm_content=import-tournament-sync';
+          openUrl(url);
+        });
+        actions.appendChild(viewBtn);
+      }
+
       if (statusForTab?.needsLogin) {
         const bgaPlatform = PRIMARY_PLATFORMS.find((p) => p.id === 'bga');
         const loginBtn = doc.createElement('button');
