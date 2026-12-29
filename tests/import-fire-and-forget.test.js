@@ -1245,7 +1245,7 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
     });
   });
 
-  test('importRunner does not reuse a Yucata tab outside /GameHistory and opens /en/GameHistory instead', async () => {
+  test('importRunner reuses an open Yucata /en tab without forcing legacy 404 /en/GameHistory', async () => {
     const createdUrls = [];
     const runner = createImportRunner({
       tabsApi: {
@@ -1256,12 +1256,12 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
           createdUrls.push(url);
           return { id: 56, url, status: 'complete' };
         },
-        get: async (id) => ({ id, url: 'https://www.yucata.de/en/GameHistory', status: 'complete' }),
+        get: async (id) => ({ id, url: 'https://www.yucata.de/en', status: 'complete' }),
         remove: async () => {},
         onUpdated: { addListener: () => {}, removeListener: () => {} },
         sendMessage: async (tabId, msg) => {
           if (msg.action === 'pingPlayImportBridge') return { pong: true, ready: true };
-          if (tabId === 56 && msg.action === 'runPlatformImport') {
+          if (tabId === 55 && msg.action === 'runPlatformImport') {
             return { success: true, imported: 4, duplicates: 0, skipped: 0 };
           }
           return { success: false, errorCode: 'NOT_LOGGED_IN_YUCATA' };
@@ -1276,6 +1276,6 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
 
     expect(result.status).toBe('done');
     expect(result.imported).toBe(4);
-    expect(createdUrls).toEqual(['https://www.yucata.de/en/GameHistory']);
+    expect(createdUrls).toEqual([]);
   });
 });

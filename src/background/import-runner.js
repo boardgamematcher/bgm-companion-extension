@@ -20,8 +20,7 @@
       name: 'Yucata',
       shortName: 'Yucata',
       hosts: ['yucata.de'],
-      tabPathPattern: /\/GameHistory(?:[/?#]|$)/i,
-      openUrl: 'https://www.yucata.de/en/GameHistory',
+      openUrl: 'https://www.yucata.de/en',
       loginUrl: 'https://www.yucata.de/en',
       contentScriptFiles: [
         'src/lib/yucata-mapper.js',
