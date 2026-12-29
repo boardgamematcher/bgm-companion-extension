@@ -2550,7 +2550,10 @@
     "message": "Taste Card ↗"
   },
   "cardWrongGameWhy": {
-    "message": "Abbinamento auto"
+    "message": "Verifica la scatola"
+  },
+  "cardMatchedBoxTooltip": {
+    "message": "Scatola BGM riconosciuta — verifica che corrisponda a questo prodotto"
   },
   "cardWrongGame": {
     "message": "Gioco sbagliato?"

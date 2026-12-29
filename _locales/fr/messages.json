@@ -2550,7 +2550,10 @@
     "message": "Taste Card ↗"
   },
   "cardWrongGameWhy": {
-    "message": "Correspondance auto"
+    "message": "Vérifiez la boîte reconnue"
+  },
+  "cardMatchedBoxTooltip": {
+    "message": "Boîte BGM reconnue — vérifiez qu'elle correspond bien à ce produit"
   },
   "cardWrongGame": {
     "message": "Mauvais jeu ?"

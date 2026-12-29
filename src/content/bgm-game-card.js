@@ -573,7 +573,7 @@
     if (!reportContext) return '';
     return `
       <div class="bgm-u-report-row">
-        <span class="bgm-u-report-hint">${escapeHtml(tr('cardWrongGameWhy', [], 'Auto-matched'))}</span>
+        <span class="bgm-u-report-hint">${escapeHtml(tr('cardWrongGameWhy', [], 'Check matched box'))}</span>
         <button
           type="button"
           class="bgm-u-report-btn"
@@ -638,9 +638,14 @@
     const votesLabel = rating && bggRating != null ? rating.formatVoteCount(game.users_rated) : '';
     const inPlaylist = new Set(collectionTypes || []).has('wanttoplay');
 
+    const coverTitle = tr(
+      'cardMatchedBoxTooltip',
+      [],
+      'Matched BGM box — verify it matches this product'
+    );
     const coverHtml = hasCover
-      ? `<div class="bgm-overlay-cover bgm-ct-cover bgm-u-cover" data-game-id="${escapeAttr(game.id)}"></div>`
-      : `<div class="bgm-u-cover bgm-u-cover--ph" aria-hidden="true">${escapeHtml((game.name || '?').slice(0, 2).toUpperCase())}</div>`;
+      ? `<div class="bgm-overlay-cover bgm-ct-cover bgm-u-cover" data-game-id="${escapeAttr(game.id)}" title="${escapeAttr(coverTitle)}"></div>`
+      : `<div class="bgm-u-cover bgm-u-cover--ph" aria-hidden="true" title="${escapeAttr(coverTitle)}">${escapeHtml((game.name || '?').slice(0, 2).toUpperCase())}</div>`;
 
     const commHtml =
       bggRating != null
