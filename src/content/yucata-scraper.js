@@ -257,11 +257,12 @@ async function scrapeYucataPlays(ctx = {}) {
 
   const mappedPlays = [];
   let unmapped = 0;
+  const unmappedGames = new Set();
 
   for (const play of rawPlays) {
     const bggId = mapper.mapGameId(play.yucataId);
     if (!bggId) {
-      console.warn(`Skipping unmapped Yucata game: ${play.gameName} (ID: ${play.yucataId})`);
+      unmappedGames.add(`${play.gameName} (ID: ${play.yucataId})`);
       unmapped++;
       continue;
     }
@@ -273,6 +274,10 @@ async function scrapeYucataPlays(ctx = {}) {
       outcome: play.outcome,
       ...(play.external_play_id && { external_play_id: play.external_play_id }),
     });
+  }
+
+  if (unmappedGames.size > 0) {
+    console.debug('[BGM] Yucata import: skipped unmapped games:', [...unmappedGames].join(', '));
   }
 
   if (mappedPlays.length === 0) {

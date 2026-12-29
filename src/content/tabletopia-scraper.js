@@ -136,7 +136,7 @@ async function scrapeTabletopiaPlays(ctx = {}) {
   }
 
   if (unmappedNames.size > 0) {
-    console.warn('Tabletopia import: unmapped games:', [...unmappedNames].join(', '));
+    console.debug('[BGM] Tabletopia import: unmapped games:', [...unmappedNames].join(', '));
   }
 
   if (mappedPlays.length === 0) {

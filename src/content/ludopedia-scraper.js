@@ -176,7 +176,7 @@ async function scrapeLudopediaPlays(ctx = {}) {
 
   for (const play of rawPlays) {
     if (!play.bggId) {
-      console.warn(`Ludopedia import: no BGG ID for "${play.gameName}" — skipping`);
+      console.debug(`[BGM] Ludopedia import: no BGG ID for "${play.gameName}" — skipping`);
       skippedNoBgg++;
       continue;
     }
