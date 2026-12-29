@@ -1723,7 +1723,7 @@
     "message": "Come funziona l’importazione in background?"
   },
   "popupImportMyBgmPlays": {
-    "message": "Vedi il mio diario ↗"
+    "message": "Vedi le mie partite ↗"
   },
   "popupImportBgmSessionExpired": {
     "message": "Sessione BoardGameMatcher scaduta"

@@ -906,21 +906,19 @@
       syncBtn.addEventListener('click', () => triggerTournamentSync(ctx.tabId));
       actions.appendChild(syncBtn);
 
-      if (statusForTab?.kind === 'done') {
-        const viewBtn = doc.createElement('button');
-        viewBtn.type = 'button';
-        viewBtn.id = 'view-bgm-tournaments-btn';
-        viewBtn.className = 'imp-btn-connect';
-        viewBtn.textContent = t('popupTournamentViewHub', [], 'View tournaments ↗');
-        viewBtn.addEventListener('click', () => {
-          const url =
-            bgmClient && typeof bgmClient.bgmUrl === 'function'
-              ? bgmClient.bgmUrl('/play/tournaments', 'import-tournament-sync')
-              : 'https://boardgamematcher.com/play/tournaments?utm_source=extension&utm_medium=companion&utm_content=import-tournament-sync';
-          openUrl(url);
-        });
-        actions.appendChild(viewBtn);
-      }
+      const viewBtn = doc.createElement('button');
+      viewBtn.type = 'button';
+      viewBtn.id = 'view-bgm-tournaments-btn';
+      viewBtn.className = 'imp-btn-connect';
+      viewBtn.textContent = t('popupTournamentViewHub', [], 'View tournaments ↗');
+      viewBtn.addEventListener('click', () => {
+        const url =
+          bgmClient && typeof bgmClient.bgmUrl === 'function'
+            ? bgmClient.bgmUrl('/play/tournaments', 'import-tournament-sync')
+            : 'https://boardgamematcher.com/play/tournaments?utm_source=extension&utm_medium=companion&utm_content=import-tournament-sync';
+        openUrl(url);
+      });
+      actions.appendChild(viewBtn);
 
       if (statusForTab?.needsLogin) {
         const bgaPlatform = PRIMARY_PLATFORMS.find((p) => p.id === 'bga');
@@ -1164,7 +1162,7 @@
         diaryLink.id = 'import-bgm-diary-link';
         diaryLink.className = 'imp-diary-link';
         diaryLink.href = '#';
-        diaryLink.textContent = t('popupImportMyBgmPlays', [], 'View my diary ↗');
+        diaryLink.textContent = t('popupImportMyBgmPlays', [], 'View my plays ↗');
         diaryLink.addEventListener('click', (e) => {
           e.preventDefault();
           openUrl(

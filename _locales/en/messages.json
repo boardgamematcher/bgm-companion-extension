@@ -1940,7 +1940,7 @@
     "message": "How background sync works"
   },
   "popupImportMyBgmPlays": {
-    "message": "View my diary ↗"
+    "message": "View my plays ↗"
   },
   "popupImportBgmSessionExpired": {
     "message": "BoardGameMatcher session expired"
