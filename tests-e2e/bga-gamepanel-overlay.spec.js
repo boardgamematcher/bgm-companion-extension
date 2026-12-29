@@ -20,6 +20,12 @@ test('BGA game panel renders the BGM overlay', async ({ context }) => {
 
   const overlay = page.locator('#bgm-overlay');
   await expect(overlay).toBeVisible({ timeout: 8000 });
+  await expect(overlay.locator('.bgm-floating-pill')).toBeVisible();
+  await expect(overlay.locator('.bgm-floating-pill-label')).toHaveText('★ 3.8');
+  await expect(overlay.locator('.bgm-strip-card')).toBeHidden();
+
+  // Clicking the compact floating badge expands the full BGM card
+  await overlay.locator('.bgm-floating-pill').click();
   await expect(overlay.locator('.bgm-strip-card')).toBeVisible();
   await expect(overlay.locator('.bgm-strip-comm')).toHaveText('★ 3.8');
   await expect(overlay.locator('.bgm-strip-pl[data-type="wanttoplay"].bgm-active')).toHaveCount(1);
@@ -47,6 +53,7 @@ test('en.boardgamearena.com gamepanel renders the BGM overlay', async ({ context
   await page.goto('https://en.boardgamearena.com/gamepanel?game=cafe');
 
   await expect(page.locator('#bgm-overlay')).toBeVisible({ timeout: 8000 });
+  await page.locator('#bgm-overlay .bgm-floating-pill').click();
   await expect(page.locator('#bgm-overlay .bgm-strip-card')).toBeVisible();
   await expect(page.locator('#bgm-overlay .bgm-overlay-open-link')).toHaveAttribute(
     'href',
@@ -72,6 +79,7 @@ test('fr.boardgamearena.com regional subdomain gamepanel renders the BGM overlay
   await page.goto('https://fr.boardgamearena.com/gamepanel?game=cafe');
 
   await expect(page.locator('#bgm-overlay')).toBeVisible({ timeout: 8000 });
+  await page.locator('#bgm-overlay .bgm-floating-pill').click();
   await expect(page.locator('#bgm-overlay .bgm-strip-card')).toBeVisible();
 });
 
@@ -100,6 +108,7 @@ test('extracts title from document.title when game_name element and og:title are
   await page.goto('https://boardgamearena.com/gamepanel?game=terraformingmars');
 
   await expect(page.locator('#bgm-overlay')).toBeVisible({ timeout: 8000 });
+  await page.locator('#bgm-overlay .bgm-floating-pill').click();
   await expect(page.locator('#bgm-overlay .bgm-strip-card')).toBeVisible();
   await expect(page.locator('#bgm-overlay .bgm-overlay-open-link')).toHaveAttribute(
     'href',
@@ -134,6 +143,7 @@ test('overlay shows error state when game is not found in BGM', async ({ context
 
   const overlay = page.locator('#bgm-overlay');
   await expect(overlay).toBeVisible({ timeout: 8000 });
+  await overlay.locator('.bgm-floating-pill').click();
   await expect(overlay.locator('.bgm-overlay-error')).toBeVisible();
   await expect(overlay.locator('.bgm-overlay-game-name')).toHaveCount(0);
 });
@@ -158,6 +168,6 @@ test('dismiss button hides the overlay', async ({ context }) => {
   const overlay = page.locator('#bgm-overlay');
   await expect(overlay).toBeVisible({ timeout: 8000 });
 
-  await overlay.locator('.bgm-overlay-dismiss').click();
+  await overlay.locator('.bgm-floating-pill-dismiss').click();
   await expect(overlay).toHaveCount(0, { timeout: 2000 });
 });
