@@ -75,7 +75,7 @@
   height: 24px;
   padding: 0 6px;
   border-radius: var(--bgm-radius-sm);
-  background: var(--bgm-amber);
+  background: var(--bgm-brand-amber, var(--bgm-amber));
   border: none;
   cursor: pointer;
   display: flex;
@@ -84,7 +84,7 @@
   font-weight: 800;
   font-size: 9px;
   letter-spacing: 0.5px;
-  color: var(--bgm-amber-on-btn);
+  color: var(--bgm-brand-on-amber, var(--bgm-amber-on-btn));
   box-shadow: var(--bgm-shadow-sm);
   transition:
     transform var(--bgm-duration-fast) var(--bgm-ease),
@@ -120,7 +120,7 @@
   gap: 6px;
   padding: 4px 8px;
   background: var(--bgm-bg-surface);
-  border-top: 2px solid var(--bgm-amber);
+  border-top: 2px solid var(--bgm-brand-amber, var(--bgm-amber));
   font-size: 11px;
   line-height: 1.2;
 }
@@ -185,8 +185,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--bgm-amber);
-  color: var(--bgm-amber-on-btn);
+  background: var(--bgm-brand-amber, var(--bgm-amber));
+  color: var(--bgm-brand-on-amber, var(--bgm-amber-on-btn));
   font-size: 8px;
   font-weight: 800;
   letter-spacing: 0.4px;
