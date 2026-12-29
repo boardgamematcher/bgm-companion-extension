@@ -2816,8 +2816,12 @@
     "description": "Subtle post-rating reminder CTA button."
   },
   "cardWrongGameWhy": {
-    "message": "Auto-matched",
+    "message": "Check matched box",
     "description": "Compact pedagogical label next to the Wrong game? link on retail shop cards."
+  },
+  "cardMatchedBoxTooltip": {
+    "message": "Matched BGM box — verify it matches this product",
+    "description": "Tooltip on the recognized BGM cover thumbnail in shop cards."
   },
   "cardWrongGame": {
     "message": "Wrong game?",

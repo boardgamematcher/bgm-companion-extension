@@ -26,6 +26,15 @@ test('Philibert product page renders the BGM overlay (BGM-976)', async ({ contex
   const overlay = page.locator('#bgm-overlay');
   await expect(overlay).toBeVisible({ timeout: 8000 });
   await expect(overlay.locator('.bgm-strip-card')).toBeVisible();
+  await expect(overlay.locator('.bgm-u-cover')).toBeVisible();
+  await expect(overlay.locator('.bgm-u-title')).toBeVisible();
+  await expect(overlay.locator('.bgm-u-title')).toHaveText('Catan');
+  await expect(overlay.locator('.bgm-u-report-hint')).toHaveText(
+    /^(?:Check matched box|Vérifiez la boîte reconnue|Erkannte Box prüfen|Verifica la caja|Verifica la scatola)$/
+  );
+  const coverBox = await overlay.locator('.bgm-u-cover').boundingBox();
+  expect(Math.round(coverBox?.width || 0)).toBe(34);
+  expect(Math.round(coverBox?.height || 0)).toBe(42);
   await expect(overlay.locator('.bgm-strip-comm')).toHaveText('★ 3.6');
   await expect(overlay.locator('.bgm-u-hint--online')).toHaveText(
     /^(?:Playable online|Jouable en ligne|Online spielbar|Jugable en línea|Giocabile online)\s*:\s*BGA, Steam$/

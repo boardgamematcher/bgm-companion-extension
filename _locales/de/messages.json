@@ -2550,7 +2550,10 @@
     "message": "Taste Card ↗"
   },
   "cardWrongGameWhy": {
-    "message": "Auto-Treffer"
+    "message": "Erkannte Box prüfen"
+  },
+  "cardMatchedBoxTooltip": {
+    "message": "Erkannte BGM-Box — prüfen Sie, ob sie zu diesem Produkt passt"
   },
   "cardWrongGame": {
     "message": "Falsches Spiel?"

@@ -214,9 +214,14 @@
   border-left: 3px solid var(--bgm-amber);
 }
 
-:host(#bgm-overlay.bgm-overlay-retail) .bgm-u-cover,
-:host(#bgm-overlay.bgm-overlay-retail) .bgm-u-title {
-  display: none;
+:host(#bgm-overlay.bgm-overlay-retail) .bgm-u-cover {
+  width: 34px;
+  height: 42px;
+  border-radius: var(--bgm-radius-md);
+}
+
+:host(#bgm-overlay.bgm-overlay-retail) .bgm-u-cover--ph {
+  font-size: 11px;
 }
 
 :host(#bgm-overlay.bgm-overlay-retail) .bgm-u-badge {
@@ -244,6 +249,8 @@
   align-items: center;
   justify-content: flex-start;
   gap: 7px;
+  min-width: 0;
+  flex: 1 1 200px;
 }
 
 :host(#bgm-overlay.bgm-overlay-retail) .bgm-u-comm {
