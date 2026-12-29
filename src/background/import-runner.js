@@ -128,6 +128,7 @@
     tabsApi = typeof chrome !== 'undefined' ? chrome.tabs : null,
     scriptingApi = typeof chrome !== 'undefined' ? chrome.scripting : null,
     storageLocal = typeof chrome !== 'undefined' ? chrome.storage?.local : null,
+    cookiesApi = typeof chrome !== 'undefined' ? chrome.cookies : null,
     tabLoadTimeoutMs = TAB_LOAD_TIMEOUT_MS,
   } = {}) {
     let jobsCache = {};
@@ -291,10 +292,32 @@
           }
         }
 
+        let runOptions;
+        if (platformId === 'bgg' && cookiesApi && typeof cookiesApi.get === 'function') {
+          try {
+            const cookie =
+              (await cookiesApi.get({
+                url: 'https://boardgamegeek.com/',
+                name: 'bggusername',
+              })) ||
+              (await cookiesApi.get({
+                url: 'https://www.boardgamegeek.com/',
+                name: 'bggusername',
+              }));
+            if (cookie?.value) {
+              const decoded = decodeURIComponent(cookie.value).trim();
+              if (decoded) runOptions = { username: decoded };
+            }
+          } catch {
+            // Fall back to content-script username detection
+          }
+        }
+
         const res = await tabsApi.sendMessage(tabId, {
           action: 'runPlatformImport',
           platform: platformId,
           mode: 'plays',
+          ...(runOptions ? { options: runOptions } : {}),
         });
 
         if (!res || res.success === false || res.error || res.code || res.errorCode) {

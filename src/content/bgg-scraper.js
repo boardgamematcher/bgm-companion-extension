@@ -57,6 +57,16 @@ function BGGScraper(fetchFn) {
       const cookieMatch = document.cookie.match(/(?:^|;\s*)bgg[_-]?username=([^;]+)/i);
       if (cookieMatch) return decodeURIComponent(cookieMatch[1]);
 
+      // 7. Logged-in navbar profile link (BGG Angular header)
+      const navLink = document.querySelector(
+        'header a[href^="/user/"], nav a[href^="/user/"], .global-header-nav-user a[href^="/user/"]'
+      );
+      if (navLink) {
+        const href = navLink.getAttribute('href') || '';
+        const navMatch = href.match(/^\/user\/([^/?#]+)/);
+        if (navMatch && navMatch[1]) return decodeURIComponent(navMatch[1]);
+      }
+
       return null;
     },
 
@@ -228,7 +238,11 @@ function resolveOutcomeFromXml(inner, username) {
 
 async function scrapeBggPlays(ctx = {}) {
   const scraper = ctx.scraper || BGGScraper(ctx.fetchImpl);
-  const username = scraper.getUsername();
+  const optionUsername =
+    typeof ctx.options?.username === 'string' && ctx.options.username.trim()
+      ? ctx.options.username.trim()
+      : null;
+  const username = optionUsername || scraper.getUsername();
   if (!username) {
     const err = new Error(
       'Could not detect your BGG username. Navigate to boardgamegeek.com/user/YOUR_USERNAME and try again.'
