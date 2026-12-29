@@ -2660,6 +2660,9 @@
   "popupTournamentApprovedBadge": {
     "message": "Sincronizado"
   },
+  "popupTournamentViewHub": {
+    "message": "Ver torneos ↗"
+  },
   "popupTournamentDefaultTitle": {
     "message": "Torneos BGA"
   },
