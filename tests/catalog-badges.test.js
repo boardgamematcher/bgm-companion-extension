@@ -545,4 +545,48 @@ describe('catalog-badges display mode discoverability', () => {
     expect(tooltip.classList.contains('bgm-ct-hidden')).toBe(false);
     expect(tooltip.shadowRoot.querySelector('.bgm-u-title').textContent).toBe('Invocations');
   });
+
+  test('readDomGames keeps visible cards whose thumbnail link has aria-hidden="true" (Amazon search grid)', async () => {
+    document.body.getBoundingClientRect = () => ({ width: 1200, height: 800, top: 0, bottom: 800 });
+    document.body.innerHTML = `
+      <div data-component-type="s-search-result" data-asin="B07PPHVY2C">
+        <a class="a-link-normal s-no-outline" tabindex="-1" aria-hidden="true" href="/Matagot-Wingspan/dp/B07PPHVY2C">
+          <div class="a-section aok-relative s-image-square-aspect">
+            <img class="s-image" src="/wingspan.jpg" alt="Wingspan" />
+          </div>
+        </a>
+        <div data-cy="title-recipe"><a href="/Matagot-Wingspan/dp/B07PPHVY2C"><h2><span>Wingspan</span></h2></a></div>
+      </div>
+      <div style="display:none;">
+        <img class="s-image" src="/hidden.jpg" alt="Hidden Game" />
+      </div>
+    `;
+    const imgs = [...document.querySelectorAll('img.s-image')];
+    imgs[0].getBoundingClientRect = () => ({ width: 180, height: 180, top: 120, bottom: 300 });
+    imgs[1].getBoundingClientRect = () => ({ width: 0, height: 0, top: 0, bottom: 0 });
+
+    globalThis.ProfileExtractor = {
+      extractShopItems: () => [
+        { name: 'Wingspan', imageElement: imgs[0] },
+        { name: 'Hidden Game', imageElement: imgs[1] },
+      ],
+    };
+
+    const emitted = [];
+    await readDomGames(
+      {
+        card_selector: 'div[data-component-type="s-search-result"]',
+        selector: 'div[data-cy="title-recipe"] a h2 span',
+        image_selector: 'img.s-image',
+      },
+      (chunk) => emitted.push(...chunk.map((c) => c.name)),
+      {
+        lookup: async (entries) =>
+          entries.map((e) => ({ name: e.name, game: { id: 1, name: e.name, slug: 'wingspan' } })),
+      }
+    );
+
+    expect(emitted).toEqual(['Wingspan']);
+    delete document.body.getBoundingClientRect;
+  });
 });
