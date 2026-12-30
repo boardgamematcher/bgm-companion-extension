@@ -17,6 +17,7 @@ const {
   renderGame,
   waitForAmazonCatalogDom,
   readDomGames,
+  resolveBadgeContainer,
 } = require('../src/content/catalog-badges.js');
 
 describe('catalog-badges display mode discoverability', () => {
@@ -498,5 +499,73 @@ describe('catalog-badges display mode discoverability', () => {
     expect(btn.querySelector('.bgm-cat-badge-logo')?.textContent).toBe('BGM');
     expect(btn.querySelector('.bgm-cat-badge-score')).toBeNull();
     expect(btn.classList.contains('bgm-cat-badge--compact-only')).toBe(true);
+  });
+
+  test('resolveBadgeContainer skips <picture> and escapes z-index:0 image wrappers up to .bp_content on Esprit Jeu', () => {
+    document.body.innerHTML = `
+      <style>
+        .bp_image { position: relative; z-index: 0; }
+        .bp_etiquette { position: absolute; top: 0; left: 0; width: 100%; z-index: 2; }
+      </style>
+      <div class="product_box">
+        <div class="boite_produit1">
+          <div style="position:relative;" class="bp bp_content">
+            <div class="bp_image">
+              <a href="/invocations.html">
+                <div class="imageGabarit">
+                  <div class="pictureContainer" style="z-index:0;">
+                    <picture><img id="ej-img" src="/invocations.jpg" alt="Invocations" /></picture>
+                  </div>
+                </div>
+              </a>
+            </div>
+            <div class="bp_etiquette"><div class="bp_etiquette_nouveaute">Nouveau</div></div>
+          </div>
+          <div class="bp_footer"><h3 class="bp_designation">Invocations</h3></div>
+        </div>
+      </div>
+    `;
+    const img = document.getElementById('ej-img');
+    const card = document.querySelector('.product_box');
+    const container = resolveBadgeContainer(img, card);
+    expect(container.classList.contains('bp_content')).toBe(true);
+  });
+
+  test('re-mounts live shadow badge when OwlCarousel clones a badged slide without shadowRoot', async () => {
+    const sampleGame = { id: 99, name: 'Invocations', slug: 'invocations', display_rating: 4.1 };
+    document.body.innerHTML = `
+      <div class="product_box">
+        <div class="bp_content" style="position:relative;">
+          <img id="cloned-img" src="/invocations.jpg" data-bgm-badged="1" />
+          <span class="bgm-badge-host bgm-badge-host--compact"></span>
+        </div>
+      </div>
+    `;
+
+    injectBadges(
+      async () => [
+        {
+          img: document.getElementById('cloned-img'),
+          card: document.querySelector('.product_box'),
+          name: 'Invocations',
+          game: sampleGame,
+        },
+      ],
+      {
+        storageLocal: { get: async () => ({}), set: async () => {} },
+        sendMessage: async () => ({ game: sampleGame, collectionTypes: [], userRating: null }),
+      }
+    );
+
+    await new Promise((r) => setTimeout(r, 15));
+    const hosts = document.querySelectorAll('.bgm-badge-host--compact');
+    expect(hosts).toHaveLength(1);
+    expect(hosts[0].shadowRoot).not.toBeNull();
+    hosts[0].shadowRoot
+      .querySelector('.bgm-cat-badge')
+      .dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    const tooltip = document.getElementById('bgm-cat-tooltip');
+    expect(tooltip.classList.contains('bgm-ct-hidden')).toBe(false);
+    expect(tooltip.shadowRoot.querySelector('.bgm-u-title').textContent).toBe('Invocations');
   });
 });
