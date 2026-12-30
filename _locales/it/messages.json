@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "BGM Companion"
+    "message": "BGM — BoardGameMatcher Companion"
   },
   "extDescription": {
     "message": "Il tuo compagno di giochi da tavolo: importa partite, scopri giochi nei negozi e sincronizza tutto su BoardGameMatcher.com"
@@ -1756,7 +1756,7 @@
     "message": "Solo gioco fisico"
   },
   "cardViewOnBgm": {
-    "message": "Vedi su BGM ↗"
+    "message": "Vedi su BoardGameMatcher ↗"
   },
   "popupTournamentSyncNow": {
     "message": "Sincronizza tornei ora"

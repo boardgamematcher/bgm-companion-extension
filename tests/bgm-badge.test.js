@@ -54,13 +54,40 @@ describe('BgmBadge unified Shadow DOM component (BGM-1560)', () => {
     ).toBe('dark');
   });
 
-  test('buildShadowTokensCss maps :root to :host while preserving .light overrides', () => {
+  test('buildShadowTokensCss maps :root to :host and exposes theme-invariant brand tokens while preserving .light overrides', () => {
     const input =
-      ':root {\n  --bgm-bg-surface: #1b2028;\n}\n.light {\n  --bgm-bg-surface: #ffffff;\n}\n';
+      ':root {\n  --bgm-bg-base: #14181c;\n  --bgm-bg-surface: #1b2028;\n  --bgm-amber: #f5a623;\n  --bgm-amber-on-btn: #0e1114;\n}\n.light {\n  --bgm-bg-base: #eae7e1;\n  --bgm-bg-surface: #ffffff;\n}\n';
     const out = BgmBadge.buildShadowTokensCss(input);
     expect(out).toContain(':host {');
     expect(out).not.toMatch(/(?:^|\n):root\s*\{/);
+    expect(out).toContain('--bgm-brand-bg: #14181c;');
+    expect(out).toContain('--bgm-brand-amber: #f5a623;');
+    expect(out).toContain('--bgm-brand-on-amber: #0e1114;');
     expect(out).toContain('.light {');
+  });
+
+  test('compact badge renders Prototype B two-tone pill [BGM] ★ X.X when game has rating, and compact [BGM] when rating is null (BGM-1882)', () => {
+    const ratedHost = BgmBadge.createCompactBadge({
+      gameName: 'Wingspan',
+      game: { id: 1, name: 'Wingspan', slug: 'wingspan', display_rating: 8.8 },
+      cssTexts: [''],
+    });
+    const ratedBtn = ratedHost.shadowRoot.querySelector('.bgm-cat-badge');
+    expect(ratedBtn.querySelector('.bgm-cat-badge-logo')?.textContent).toBe('BGM');
+    expect(ratedBtn.querySelector('.bgm-cat-badge-score')?.textContent).toBe('★ 4.4');
+    expect(ratedBtn.classList.contains('bgm-cat-badge--compact-only')).toBe(false);
+    expect(ratedBtn.getAttribute('aria-label')).toBe('BoardGameMatcher: Wingspan — ★ 4.4/5');
+
+    const unratedHost = BgmBadge.createCompactBadge({
+      gameName: 'Mystery Game',
+      game: { id: 2, name: 'Mystery Game', slug: 'mystery-game', display_rating: null },
+      cssTexts: [''],
+    });
+    const unratedBtn = unratedHost.shadowRoot.querySelector('.bgm-cat-badge');
+    expect(unratedBtn.querySelector('.bgm-cat-badge-logo')?.textContent).toBe('BGM');
+    expect(unratedBtn.querySelector('.bgm-cat-badge-score')).toBeNull();
+    expect(unratedBtn.classList.contains('bgm-cat-badge--compact-only')).toBe(true);
+    expect(unratedBtn.getAttribute('aria-label')).toBe('BoardGameMatcher: Mystery Game');
   });
 
   test('compact badge mounts in open Shadow DOM with configurable corner and live theme updates', async () => {

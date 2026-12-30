@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "BGM Companion",
+    "message": "BGM — BoardGameMatcher Companion",
     "description": "Extension name shown in the browser UI and store listings."
   },
   "extDescription": {
@@ -1974,7 +1974,7 @@
     "description": "Context hint on companion cards when a game has no digital adaptation."
   },
   "cardViewOnBgm": {
-    "message": "View on BGM ↗"
+    "message": "View on BoardGameMatcher ↗"
   },
   "popupTournamentSyncNow": {
     "message": "Sync tournaments now"

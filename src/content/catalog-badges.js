@@ -600,7 +600,7 @@ function tooltipRoot(tooltip) {
 
 function positionTooltip(tooltip, badge) {
   const r = badge.getBoundingClientRect();
-  const TW = 288;
+  const TW = 304;
   let left = r.left;
   let top = r.bottom + 6;
 
@@ -1153,6 +1153,7 @@ function injectBadges(getTargets, deps = {}) {
       }
 
       const badge = badgeApi.createCompactBadge({
+        game,
         gameName,
         badgeCorner,
         themeController,

@@ -45,6 +45,7 @@ test('Philibert product page renders the BGM overlay (BGM-976)', async ({ contex
     'href',
     'https://boardgamematcher.com/game/catan'
   );
+  await expect(overlay.locator('.bgm-overlay-open-link')).toContainText(/BoardGameMatcher ↗$/);
 
   // Prototype B unified mini-header: − (collapse) and × (dismiss)
   const collapseBtn = overlay.locator('.bgm-overlay-collapse');
@@ -216,5 +217,9 @@ test('Philibert /fr/awards/3-as-d-or renders catalog badges without floating ove
   const page = await context.newPage();
   await page.goto(url);
   await expect(page.locator('.bgm-cat-badge')).toHaveCount(4, { timeout: 8000 });
+  await expect(page.locator('.bgm-cat-badge').first().locator('.bgm-cat-badge-logo')).toHaveText('BGM');
+  await expect(page.locator('.bgm-cat-badge').first().locator('.bgm-cat-badge-score')).toHaveText(
+    '★ 3.9'
+  );
   await expect(page.locator('#bgm-overlay')).toHaveCount(0);
 });
