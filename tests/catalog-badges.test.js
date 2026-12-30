@@ -362,7 +362,7 @@ describe('catalog-badges display mode discoverability', () => {
   test('readDomGames skips hidden-tab cards when page has layout so background batches do not saturate tooltip resolution', async () => {
     document.body.getBoundingClientRect = () => ({ width: 1200, height: 800, top: 0, bottom: 800 });
     document.body.innerHTML = `
-      <div class="hidden-tab"><img class="thumb" src="/h1.jpg" /></div>
+      <div class="tab-pane"><img class="thumb" src="/h1.jpg" /></div>
       <div class="podium"><img class="thumb" src="/v1.jpg" /></div>
     `;
     const imgs = [...document.querySelectorAll('img.thumb')];

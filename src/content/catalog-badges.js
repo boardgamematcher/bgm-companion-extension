@@ -241,6 +241,11 @@ function hasPageLayout() {
   }
 }
 
+function isInsideHiddenContainer(el) {
+  if (!el?.closest) return false;
+  return Boolean(el.closest('[hidden], [aria-hidden="true"], .tab-pane:not(.active), .d-none'));
+}
+
 function partitionAndOrderTargets(targets, { skipHidden = hasPageLayout() } = {}) {
   const viewportHeight =
     typeof globalThis.innerHeight === 'number' && globalThis.innerHeight > 0
@@ -252,17 +257,20 @@ function partitionAndOrderTargets(targets, { skipHidden = hasPageLayout() } = {}
       : 1440;
   const inViewport = [];
   const belowFold = [];
-  const hidden = [];
+  const deferred = [];
 
   for (const target of targets) {
+    if (skipHidden && isInsideHiddenContainer(target.img)) continue;
     const rect = target.img?.getBoundingClientRect?.();
-    const isVisible = Boolean(rect && rect.width > 0 && rect.height > 0);
+    const hasBox = Boolean(rect && rect.width > 0 && rect.height > 0);
     const isHorizOffscreen =
-      typeof rect?.left === 'number' &&
-      typeof rect?.right === 'number' &&
+      hasBox &&
+      typeof rect.left === 'number' &&
+      typeof rect.right === 'number' &&
       (rect.right <= 0 || rect.left >= viewportWidth);
-    if (!isVisible || (skipHidden && isHorizOffscreen)) {
-      if (!skipHidden) hidden.push(target);
+    if (skipHidden && isHorizOffscreen) continue;
+    if (!hasBox) {
+      deferred.push(target);
     } else if (rect.bottom >= 0 && rect.top <= viewportHeight) {
       inViewport.push({ target, top: rect.top });
     } else {
@@ -272,7 +280,7 @@ function partitionAndOrderTargets(targets, { skipHidden = hasPageLayout() } = {}
 
   inViewport.sort((a, b) => a.top - b.top);
   belowFold.sort((a, b) => a.top - b.top);
-  return [...inViewport.map((x) => x.target), ...belowFold.map((x) => x.target), ...hidden];
+  return [...inViewport.map((x) => x.target), ...belowFold.map((x) => x.target), ...deferred];
 }
 
 async function readDomGames(
@@ -1219,6 +1227,10 @@ function injectBadges(getTargets, deps = {}) {
     },
     true
   );
+
+  if (typeof window !== 'undefined' && document.readyState !== 'complete') {
+    window.addEventListener('load', scheduleScan, { once: true });
+  }
 }
 
 if (typeof module !== 'undefined' && module.exports) {
