@@ -241,7 +241,16 @@ function hasPageLayout() {
 
 function isInsideHiddenContainer(el) {
   if (!el?.closest) return false;
-  return Boolean(el.closest('[hidden], [aria-hidden="true"], .tab-pane:not(.active), .d-none'));
+  // Never filter on `[aria-hidden="true"]`: shops like Amazon wrap visible
+  // product thumbnails in `<a aria-hidden="true" tabindex="-1">` so screen
+  // readers do not announce both the image link and the title link.
+  if (el.closest('[hidden], .tab-pane:not(.active), .d-none')) return true;
+  let cur = el.parentElement;
+  while (cur && cur !== document.body && cur !== document.documentElement) {
+    if (getComputedStyle(cur).display === 'none') return true;
+    cur = cur.parentElement;
+  }
+  return false;
 }
 
 function partitionAndOrderTargets(targets, { skipHidden = hasPageLayout() } = {}) {

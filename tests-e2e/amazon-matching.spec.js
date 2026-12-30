@@ -283,7 +283,11 @@ test('Amazon /s? search grid ignores separated brands, sponsored results, invali
       body: `<!doctype html><html><body>
         <div id="search"><div class="s-main-slot">
           <div data-component-type="s-search-result" data-asin="B07FCLL8JB">
-            <img class="s-image" src="/img/azul.jpg" width="120" height="120" />
+            <a class="a-link-normal s-no-outline" tabindex="-1" aria-hidden="true" href="/dp/B07FCLL8JB">
+              <div class="a-section aok-relative s-image-square-aspect">
+                <img class="s-image" src="/img/azul.jpg" width="120" height="120" />
+              </div>
+            </a>
             <div data-cy="title-recipe">
               <div><span class="a-size-base-plus">Plan B Games</span></div>
               <a href="/dp/B07FCLL8JB"><h2><span>Azul</span></h2></a>
