@@ -441,7 +441,7 @@
         "src/content/bgm-badge.js",
         "src/content/game-overlay.js"
       ],
-      "run_at": "document_idle"
+      "run_at": "document_end"
     },
     {
       "matches": [
@@ -507,7 +507,7 @@
         "src/content/bgm-badge.js",
         "src/content/catalog-badges.js"
       ],
-      "run_at": "document_idle"
+      "run_at": "document_end"
     }
   ],
   "options_page": "src/options/options.html",

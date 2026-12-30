@@ -254,9 +254,9 @@ const BGA_ADAPTER = {
     return null;
   },
   // BGA is a SPA — the game name lands in the DOM after JS runs.
-  // Poll for up to 3 s before giving up.
+  // Poll for up to 5 s from document_end before giving up.
   async extractTitleAsync(rootDoc = document) {
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 50; i++) {
       const title = this.extractTitle(rootDoc);
       if (title) return title;
       await new Promise((r) => setTimeout(r, 100));
@@ -920,6 +920,76 @@ function buildAmazonDismissKey(currentUrl, externalId) {
   return `bgmOverlayDismissed:${pathname}:${externalId || ''}`;
 }
 
+function startDeferredOverlayCover({
+  overlay,
+  overlayRoot,
+  cardApi,
+  game,
+  sendMessage,
+  isActive = () => true,
+}) {
+  if (!overlay || !overlayRoot || !game?.image_url || typeof sendMessage !== 'function') {
+    return null;
+  }
+  return Promise.resolve()
+    .then(() =>
+      sendMessage({
+        action: 'injectOverlayCover',
+        gameId: game.id,
+        imageUrl: game.image_url,
+      })
+    )
+    .catch(() => null)
+    .then((coverRes) => {
+      if (!isActive() || !overlay.isConnected) return coverRes;
+      cardApi?.setCoverState?.(overlayRoot, game, Boolean(coverRes?.coverInjected));
+      return coverRes;
+    });
+}
+
+function mountOverlayCard({
+  overlay,
+  overlayRoot,
+  cardApi,
+  gameData,
+  hintMeta,
+  reportContext = null,
+  sendMessage,
+  isActive = () => true,
+}) {
+  const { game, collectionTypes, userRating, coverInjected, imageFetched } = gameData;
+  const hasCover = Boolean(coverInjected ?? imageFetched);
+  const coverPending = Boolean(gameData.coverPending && !hasCover && game.image_url);
+  overlay.dataset.gameId = String(game.id);
+  const contentSlot = overlayRoot.querySelector('.bgm-overlay-content');
+  cardApi.mount(contentSlot, {
+    variant: 'strip',
+    game,
+    collectionTypes,
+    userRating,
+    hasCover,
+    coverPending,
+    showReviewLink: false,
+    hideWishlist: true,
+    contextHint: hintMeta.text,
+    contextTone: hintMeta.tone,
+    contextTitle: hintMeta.title,
+    ...(sendMessage ? { sendMessage } : {}),
+    reportContext,
+  });
+  bindPillCollectionSync(overlayRoot, game, collectionTypes);
+  if (coverPending) {
+    void startDeferredOverlayCover({
+      overlay,
+      overlayRoot,
+      cardApi,
+      game,
+      sendMessage,
+      isActive,
+    });
+  }
+}
+
 function buildAmazonResolvePayload(retail, hostname) {
   const suppressTitle = retail.isBoardgameCategory === false || retail.isAccessory;
   const title = suppressTitle ? '' : retail.title;
@@ -928,6 +998,7 @@ function buildAmazonResolvePayload(retail, hostname) {
     title,
     shopDomain: hostname,
     pageType: 'product',
+    deferCover: true,
   };
   if (!suppressTitle && Array.isArray(retail.titleVariants) && retail.titleVariants.length > 0) {
     payload.titleVariants = retail.titleVariants;
@@ -1077,11 +1148,12 @@ function createAmazonOverlayController({
 
   function computeSignature() {
     const currentUrl = resolveUrl();
-    const domAsin = extractDomAsin(doc);
+    const effectiveAsin =
+      extractDomAsin(doc) || engine?.extractExternalId?.(currentUrl, null, profile) || '';
     const titleText = (doc?.querySelector?.('#productTitle')?.textContent || '')
       .replace(/\s+/g, ' ')
       .trim();
-    return `${currentUrl}|${domAsin || ''}|${titleText}`;
+    return `${currentUrl}|${effectiveAsin}|${titleText}`;
   }
 
   async function evaluate() {
@@ -1116,9 +1188,21 @@ function createAmazonOverlayController({
     }
 
     let res;
+    let preparedStyles;
+    let initialExpanded;
     try {
       const payload = buildAmazonResolvePayload(retail, hostname);
-      res = await sendWithTimeout(send, payload, 10000);
+      preparedStyles = badgeApi.prepare(['src/content/game-overlay.css']);
+      const domain = normalizeOverlayDomain(hostname);
+      [res, , initialExpanded] = await Promise.all([
+        sendWithTimeout(send, payload, 10000),
+        preparedStyles.ready,
+        readDomainOverlayExpanded({
+          domain,
+          defaultExpanded: defaultExpandedForOverlay({ activeAdapter: null, isInline: true }),
+          storageLocal,
+        }),
+      ]);
     } catch {
       if (runId !== latestRunId) return { status: 'stale' };
       doc.getElementById('bgm-overlay')?.remove();
@@ -1130,56 +1214,52 @@ function createAmazonOverlayController({
     }
 
     if (res?.game) {
-      const { cssFiles, themeController, ready } = badgeApi.prepare([
-        'src/content/game-overlay.css',
-      ]);
-      await ready;
-      if (runId !== latestRunId) return { status: 'stale' };
-
       doc.getElementById('bgm-overlay')?.remove();
-      const { game, collectionTypes, userRating, coverInjected, imageFetched } = res;
-      const { overlay, overlayRoot } = await openConfiguredOverlayHost({
+      const { game } = res;
+      const placement = resolveFlagshipPlacement(
+        doc,
+        null,
+        profile?.product_overlay || null,
+        hostname
+      );
+      const { overlay, overlayRoot } = createOverlayHost({
         doc,
         bgmBadge: badgeApi,
-        cssFiles,
-        themeController,
-        brandUrl: clientApi.bgmUrl('/'),
-        title: game.name || retail.title || 'BGM',
-        showLoading: false,
+        cssFiles: preparedStyles.cssFiles,
+        themeController: preparedStyles.themeController,
         dismissKey,
         storageSession,
         storageLocal,
         overlayCfg: profile?.product_overlay || null,
         hostname,
+        initialExpanded,
+        placement,
         sendMessage: send,
+        innerHtml: buildOverlayShellHtml({
+          brandUrl: clientApi.bgmUrl('/'),
+          title: game.name || retail.title || 'BGM',
+          showLoading: false,
+        }),
       });
       if (runId !== latestRunId) {
         overlay.remove();
         return { status: 'stale' };
       }
-      overlay.dataset.gameId = String(game.id);
-      const contentSlot = overlayRoot.querySelector('.bgm-overlay-content');
-      const hintMeta = buildContextHintMeta(hostname, game);
-      cardApi.mount(contentSlot, {
-        variant: 'strip',
-        game,
-        collectionTypes,
-        userRating,
-        hasCover: Boolean(coverInjected ?? imageFetched),
-        showReviewLink: false,
-        hideWishlist: true,
-        contextHint: hintMeta.text,
-        contextTone: hintMeta.tone,
-        contextTitle: hintMeta.title,
-        sendMessage: send,
+      mountOverlayCard({
+        overlay,
+        overlayRoot,
+        cardApi,
+        gameData: res,
+        hintMeta: buildContextHintMeta(hostname, game),
         reportContext: {
           shopDomain: hostname,
           externalId: retail.externalId,
           gtin14: retail.gtin || retail.gtins?.[0] || null,
           suggestedTitle: retail.title,
         },
+        sendMessage: send,
+        isActive: () => runId === latestRunId,
       });
-      bindPillCollectionSync(overlayRoot, game, collectionTypes);
       return { status: 'matched', game };
     }
 
@@ -1234,7 +1314,8 @@ function createAmazonOverlayController({
   }
 
   function observe() {
-    if (observing || !doc?.body) return;
+    const observeTarget = doc?.body || doc?.documentElement;
+    if (observing || !observeTarget) return;
     observing = true;
     ensureHistoryHook(win);
     win?.addEventListener?.('popstate', onHistoryOrInputChange);
@@ -1260,7 +1341,7 @@ function createAmazonOverlayController({
           scheduleReevaluate();
         }
       });
-      mutationObserver.observe(doc.body, {
+      mutationObserver.observe(observeTarget, {
         childList: true,
         subtree: true,
         characterData: true,
@@ -1290,17 +1371,27 @@ function createAmazonOverlayController({
 async function bgmGameOverlay() {
   if (typeof chrome === 'undefined' || !chrome.runtime) return;
 
-  // Respect Panel 5 Settings toggle (bgmOverlaysEnabled, default true)
-  try {
-    const pref = await chrome.storage?.local?.get?.('bgmOverlaysEnabled');
-    if (pref && pref.bgmOverlaysEnabled === false) return;
-  } catch (_) {
-    // ignore
-  }
-
-  await BgmClient.getBaseUrl().catch(() => {});
-
   const hostname = location.hostname.replace(/^www\./, '');
+  const isPlatformSite =
+    BGA_ADAPTER.matchesHost(location.hostname) ||
+    YUCATA_ADAPTER.matchesHost(location.hostname) ||
+    BGG_ADAPTER.matchesHost(location.hostname);
+
+  // Run startup IPC/storage checks in parallel so DOM detection starts immediately at document_end.
+  const [pref, , prefetchedProfile] = await Promise.all([
+    Promise.resolve(chrome.storage?.local?.get?.('bgmOverlaysEnabled')).catch(() => null),
+    BgmClient.getBaseUrl().catch(() => {}),
+    isPlatformSite
+      ? Promise.resolve(null)
+      : findProductOverlayProfile({
+          url: location.href,
+          hostname,
+          sendMessage: (msg) => chrome.runtime.sendMessage(msg),
+          getBuiltInUrl: (path) => chrome.runtime.getURL(path),
+        }),
+  ]);
+  if (pref && pref.bgmOverlaysEnabled === false) return;
+
   let title = null;
   let bggId = null;
   let gtin = null;
@@ -1328,12 +1419,7 @@ async function bgmGameOverlay() {
     bggId = BGG_ADAPTER.extractBggId();
     title = BGG_ADAPTER.extractTitle();
   } else {
-    const profile = await findProductOverlayProfile({
-      url: location.href,
-      hostname,
-      sendMessage: (msg) => chrome.runtime.sendMessage(msg),
-      getBuiltInUrl: (path) => chrome.runtime.getURL(path),
-    });
+    const profile = prefetchedProfile;
     if (!profile?.product_overlay) return;
 
     if (isAmazonHost(hostname)) {
@@ -1343,8 +1429,8 @@ async function bgmGameOverlay() {
         hostname,
         profile,
       });
-      await controller.evaluate();
       controller.observe();
+      await controller.evaluate();
       return;
     }
 
@@ -1410,6 +1496,7 @@ async function bgmGameOverlay() {
       title,
       shopDomain: hostname,
       pageType: activeAdapter ? 'unknown' : 'product',
+      deferCover: true,
     };
     if (playerRange) payload.playerRange = playerRange;
     if (designer) payload.designer = designer;
@@ -1435,25 +1522,18 @@ async function bgmGameOverlay() {
     return;
   }
 
-  const { game, collectionTypes, userRating, coverInjected, imageFetched } = gameData;
-  overlay.dataset.gameId = String(game.id);
+  const { game } = gameData;
   const loadingEl = overlayRoot.querySelector('.bgm-overlay-loading');
   const contentSlot = document.createElement('div');
   contentSlot.className = 'bgm-overlay-content';
   loadingEl.replaceWith(contentSlot);
 
-  const hintMeta = buildContextHintMeta(activeAdapter?.id || hostname, game);
-  BgmGameCard.mount(contentSlot, {
-    variant: 'strip',
-    game,
-    collectionTypes,
-    userRating,
-    hasCover: Boolean(coverInjected ?? imageFetched),
-    showReviewLink: false,
-    hideWishlist: true,
-    contextHint: hintMeta.text,
-    contextTone: hintMeta.tone,
-    contextTitle: hintMeta.title,
+  mountOverlayCard({
+    overlay,
+    overlayRoot,
+    cardApi: BgmGameCard,
+    gameData,
+    hintMeta: buildContextHintMeta(activeAdapter?.id || hostname, game),
     reportContext: activeAdapter
       ? null
       : {
@@ -1462,8 +1542,8 @@ async function bgmGameOverlay() {
           gtin14: gtin || gtins[0] || null,
           suggestedTitle: title,
         },
+    sendMessage: (p) => chrome.runtime.sendMessage(p),
   });
-  bindPillCollectionSync(overlayRoot, game, collectionTypes);
 }
 
 if (typeof chrome !== 'undefined' && chrome.runtime && typeof document !== 'undefined') {

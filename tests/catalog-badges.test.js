@@ -213,4 +213,64 @@ describe('catalog-badges display mode discoverability', () => {
     expect(badgeBtn.getAttribute('aria-expanded')).toBe('false');
     expect(badgeHost.shadowRoot.activeElement).toBe(badgeBtn);
   });
+
+  test('injectBadges starts getTargets in parallel without waiting for storageLocal or stylesReady, and MutationObserver ignores BGM badge mutations without starving (BGM-1876)', async () => {
+    let getTargetsCalls = 0;
+    let resolveDisplayMode;
+    let storageCalls = 0;
+    const sampleGame = { id: 42, name: 'Wingspan', slug: 'wingspan', display_rating: 4.1 };
+
+    injectBadges(
+      async () => {
+        getTargetsCalls += 1;
+        return [...document.querySelectorAll('img')].map((img) => ({
+          img,
+          name: img.alt || 'Wingspan',
+          game: sampleGame,
+        }));
+      },
+      {
+        storageLocal: {
+          get: () => {
+            storageCalls += 1;
+            if (storageCalls === 1) {
+              return new Promise((resolve) => {
+                resolveDisplayMode = resolve;
+              });
+            }
+            return Promise.resolve({});
+          },
+          set: async () => {},
+        },
+        sendMessage: async () => ({ game: sampleGame, collectionTypes: [], userRating: null }),
+      }
+    );
+
+    // getTargets must already be invoked immediately even before catalogDisplayMode resolves
+    expect(getTargetsCalls).toBe(1);
+
+    resolveDisplayMode({});
+    await new Promise((r) => setTimeout(r, 220));
+
+    // Appending our own .bgm-badge-host must NOT trigger a redundant rescan
+    expect(document.querySelectorAll('.bgm-badge-host--compact')).toHaveLength(1);
+    expect(getTargetsCalls).toBe(1);
+
+    // Late-arriving card + continuous unrelated ad mutations must still badge within ~200 ms (no starvation)
+    const lateCard = document.createElement('div');
+    lateCard.className = 'card';
+    lateCard.innerHTML =
+      '<div class="img-wrap"><img src="https://shop.example/catan.jpg" alt="Catan" /></div>';
+    document.body.appendChild(lateCard);
+
+    for (let i = 0; i < 4; i += 1) {
+      await new Promise((r) => setTimeout(r, 60));
+      const ad = document.createElement('div');
+      ad.className = 'ad-noise';
+      document.body.appendChild(ad);
+    }
+
+    expect(document.querySelectorAll('.bgm-badge-host--compact')).toHaveLength(2);
+    expect(getTargetsCalls).toBe(2);
+  });
 });

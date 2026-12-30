@@ -627,6 +627,7 @@
     collectionTypes,
     currentRating,
     hasCover,
+    coverPending = false,
     gameUrl,
     contextHint,
     contextTone = '',
@@ -643,9 +644,12 @@
       [],
       'Matched BGM box — verify it matches this product'
     );
+    const initials = formatCoverInitials(game);
     const coverHtml = hasCover
       ? `<div class="bgm-overlay-cover bgm-ct-cover bgm-u-cover" data-game-id="${escapeAttr(game.id)}" title="${escapeAttr(coverTitle)}"></div>`
-      : `<div class="bgm-u-cover bgm-u-cover--ph" aria-hidden="true" title="${escapeAttr(coverTitle)}">${escapeHtml((game.name || '?').slice(0, 2).toUpperCase())}</div>`;
+      : coverPending
+        ? `<div class="bgm-overlay-cover bgm-ct-cover bgm-u-cover bgm-u-cover--loading" data-game-id="${escapeAttr(game.id)}" title="${escapeAttr(coverTitle)}"></div>`
+        : `<div class="bgm-u-cover bgm-u-cover--ph" aria-hidden="true" title="${escapeAttr(coverTitle)}">${escapeHtml(initials)}</div>`;
 
     const commHtml =
       bggRating != null
@@ -725,6 +729,7 @@
       collectionTypes = [],
       userRating = null,
       hasCover = false,
+      coverPending = false,
       showReviewLink = false,
       hideWishlist = false,
       contextHint = '',
@@ -748,6 +753,7 @@
         collectionTypes,
         currentRating: initialRating,
         hasCover: Boolean(hasCover),
+        coverPending: Boolean(coverPending),
         gameUrl,
         contextHint: typeof contextHint === 'string' ? contextHint : '',
         contextTone: typeof contextTone === 'string' ? contextTone : '',
@@ -801,8 +807,26 @@
     return container;
   }
 
+  function formatCoverInitials(game) {
+    return String(game?.name || '?')
+      .slice(0, 2)
+      .toUpperCase();
+  }
+
+  function setCoverState(container, game, loaded) {
+    const coverEl = container?.querySelector?.('.bgm-u-cover');
+    if (!coverEl) return;
+    coverEl.classList.remove('bgm-u-cover--loading');
+    if (!loaded) {
+      coverEl.classList.add('bgm-u-cover--ph');
+      coverEl.setAttribute('aria-hidden', 'true');
+      coverEl.textContent = formatCoverInitials(game);
+    }
+  }
+
   const BgmGameCard = {
     mount,
+    setCoverState,
     bindOpenTabLinks,
     buildPlayabilityHint,
     formatPlatformLabel,

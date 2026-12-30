@@ -202,11 +202,10 @@ test('Amazon /dp/ non-game homonym (book/film) injects 0 overlay and sends 0 tit
   const page = await context.newPage();
   await page.goto('https://www.amazon.fr/dp/2266320548');
   await page.waitForLoadState('domcontentloaded');
-  await page.waitForTimeout(400);
 
+  await expect.poll(() => resolveCalls.length, { timeout: 8000 }).toBe(1);
   await expect(page.locator('#bgm-overlay')).toHaveCount(0);
   expect(missCalls).toHaveLength(0);
-  expect(resolveCalls).toHaveLength(1);
   expect(resolveCalls[0].items[0].name).toBe('');
   expect(resolveCalls[0].items[0].is_boardgame_category).toBe(false);
 });
@@ -371,4 +370,83 @@ test('Amazon /s? search grid ignores separated brands, sponsored results, invali
     external_id: 'B09VERIF01',
     is_boardgame_category: true,
   });
+});
+
+test('Amazon /dp/ mounts overlay at document_end before slow cover/subresources complete and injects cover asynchronously (BGM-1876)', async ({
+  context,
+}) => {
+  await context.route('https://www.amazon.fr/dp/B07FCLL8JB**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html; charset=utf-8',
+      body: `<!doctype html><html><body>
+        <div id="wayfinding-breadcrumbs_feature_div">
+          <ul><li><a>Jeux et Jouets</a></li><li><a>Jeux de société</a></li></ul>
+        </div>
+        <div id="title_feature_div"><h1 id="productTitle">Plan B Games - Azul</h1></div>
+        <img src="https://www.amazon.fr/slow-tracker-pixel.png" width="1" height="1" />
+      </body></html>`,
+    })
+  );
+
+  // Hold subresource image open so document_idle would be delayed if still used
+  let releaseSlowPixel;
+  await context.route('https://www.amazon.fr/slow-tracker-pixel.png', (route) => {
+    releaseSlowPixel = () => route.abort();
+  });
+
+  // Hold cover image open so we can verify overlay renders BEFORE cover finishes downloading
+  let releaseCover;
+  await context.route('https://images.boardgamematcher.com/azul.png', (route) => {
+    const png1x1 = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==',
+      'base64'
+    );
+    releaseCover = () =>
+      route.fulfill({
+        status: 200,
+        contentType: 'image/png',
+        body: png1x1,
+      });
+  });
+
+  await mockJson(context, 'https://boardgamematcher.com/api/companion/resolve', {
+    items: [
+      {
+        matched: true,
+        id: '44444444-4444-4444-8444-444444444444',
+        slug: 'azul',
+        name: 'Azul',
+        display_rating: 3.9,
+        users_rated: 90000,
+        image_url: 'https://images.boardgamematcher.com/azul.png',
+        resolved_by: 'title_exact',
+        confidence: 0.96,
+      },
+    ],
+  });
+  await mockJson(context, 'https://boardgamematcher.com/api/collections/**', {
+    collection_types: [],
+  });
+  await mockJson(context, 'https://boardgamematcher.com/api/games/*/my-stats', {
+    my_rating: null,
+  });
+
+  const page = await context.newPage();
+  await page.goto('https://www.amazon.fr/dp/B07FCLL8JB', { waitUntil: 'domcontentloaded' });
+
+  const overlay = page.locator('#bgm-overlay');
+  // Banner appears even while both slow-tracker-pixel AND cover image are still pending
+  await expect(overlay.locator('.bgm-strip-card')).toBeVisible({ timeout: 5000 });
+  await expect(overlay.locator('.bgm-u-cover.bgm-u-cover--loading')).toBeVisible();
+
+  // Now complete the cover image request -> skeleton class clears and CSS var is injected
+  releaseCover?.();
+  await expect(overlay.locator('.bgm-u-cover--loading')).toHaveCount(0, { timeout: 5000 });
+  const bgVar = await overlay.evaluate((el) =>
+    getComputedStyle(el).getPropertyValue('--bgm-cover-bg')
+  );
+  expect(bgVar).toContain('data:image/png;base64,');
+
+  releaseSlowPixel?.();
 });

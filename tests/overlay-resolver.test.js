@@ -777,4 +777,95 @@ describe('Organic GTIN and store_product_links observations via OverlayResolver'
       },
     ]);
   });
+
+  test('deferCover: true returns metadata without waiting for Base64 cover fetch and injectOverlayCover reuses the in-flight fetch (BGM-1876)', async () => {
+    const { bgmClient } = createBgmHarness({
+      Wingspan: {
+        id: 55,
+        name: 'Wingspan',
+        slug: 'wingspan',
+        image_url: 'https://images.boardgamematcher.com/wingspan.png',
+      },
+      'No Cover Game': {
+        id: 56,
+        name: 'No Cover Game',
+        slug: 'no-cover-game',
+        image_url: '',
+      },
+    });
+
+    let resolveImage;
+    let imageFetchCount = 0;
+    const cssCalls = [];
+    const resolver = createOverlayResolver({
+      bgmClient,
+      fetchImpl: () => {
+        imageFetchCount += 1;
+        return new Promise((resolve) => {
+          resolveImage = resolve;
+        });
+      },
+      scriptingApi: {
+        insertCSS: async (arg) => {
+          cssCalls.push(arg);
+        },
+      },
+    });
+
+    // 1. Metadata resolves immediately while cover fetch is still pending
+    const metaRes = await resolver.resolveOverlay({
+      title: 'Wingspan',
+      tabId: 12,
+      deferCover: true,
+    });
+    expect(metaRes).toMatchObject({
+      game: { id: 55, name: 'Wingspan', slug: 'wingspan' },
+      collectionTypes: ['own'],
+      userRating: 4,
+      imageDataUrl: null,
+      imageFetched: false,
+      coverInjected: false,
+      coverPending: true,
+    });
+    expect(imageFetchCount).toBe(1);
+    expect(cssCalls).toHaveLength(0);
+
+    // 2. injectOverlayCover awaits the already-in-flight fetch and injects game-id-scoped CSS
+    const coverPromise = resolver.injectOverlayCover({
+      gameId: 55,
+      imageUrl: 'https://images.boardgamematcher.com/wingspan.png',
+      tabId: 12,
+    });
+    expect(imageFetchCount).toBe(1);
+
+    const bytes = new Uint8Array([137, 80, 78, 71]);
+    resolveImage({
+      ok: true,
+      status: 200,
+      headers: { get: () => 'image/png' },
+      arrayBuffer: async () => bytes.buffer,
+    });
+
+    const coverRes = await coverPromise;
+    expect(coverRes).toEqual({ imageFetched: true, coverInjected: true });
+    expect(cssCalls).toHaveLength(1);
+    expect(cssCalls[0].target).toEqual({ tabId: 12 });
+    expect(cssCalls[0].css).toBe(
+      `#bgm-overlay[data-game-id="55"],#bgm-post-game-prompt,#bgm-cat-tooltip[data-game-id="55"],#bgm-ct-product-card[data-game-id="55"]{--bgm-cover-bg:url("data:image/png;base64,${btoa('\x89PNG')}") !important}`
+    );
+
+    // 3. Game without image_url sets coverPending: false
+    const noCoverRes = await resolver.resolveOverlay({
+      title: 'No Cover Game',
+      tabId: 12,
+      deferCover: true,
+    });
+    expect(noCoverRes).toMatchObject({
+      game: { id: 56, name: 'No Cover Game' },
+      coverPending: false,
+      coverInjected: false,
+      imageFetched: false,
+    });
+    expect(imageFetchCount).toBe(1);
+  });
 });

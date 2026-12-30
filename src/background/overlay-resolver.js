@@ -6,6 +6,7 @@
 const OVERLAY_GAME_CACHE_TTL = 24 * 60 * 60 * 1000;
 const COLLECTIONS_CACHE_TTL = 60 * 1000;
 const OVERLAY_RATING_MAX = 5;
+const MAX_DEFERRED_COVERS = 20;
 
 const titleMatcherModule =
   typeof createShopTitleMatcher === 'function' &&
@@ -42,6 +43,7 @@ function createOverlayResolver({
 } = {}) {
   const client = bgmClient || globalThis.BgmClient;
   const collectionsCache = new Map();
+  const deferredCovers = new Map();
   const observer =
     gtinObserver ||
     (typeof gtinObserverFactory === 'function'
@@ -180,6 +182,127 @@ function createOverlayResolver({
     }
   }
 
+  function startDeferredCover(imageUrl) {
+    if (!imageUrl) return null;
+    if (deferredCovers.has(imageUrl)) {
+      return deferredCovers.get(imageUrl);
+    }
+    if (deferredCovers.size >= MAX_DEFERRED_COVERS) {
+      const oldestKey = deferredCovers.keys().next().value;
+      deferredCovers.delete(oldestKey);
+    }
+    const entry = { done: false, dataUrl: null, promise: null };
+    entry.promise = fetchCoverDataUrl(imageUrl).then((dataUrl) => {
+      entry.done = true;
+      entry.dataUrl = dataUrl;
+      if (!dataUrl && deferredCovers.get(imageUrl) === entry) {
+        deferredCovers.delete(imageUrl);
+      }
+      return dataUrl;
+    });
+    deferredCovers.set(imageUrl, entry);
+    return entry;
+  }
+
+  function consumeReadyDeferredCover(imageUrl) {
+    const entry = imageUrl ? deferredCovers.get(imageUrl) : null;
+    if (!entry || !entry.done) return null;
+    deferredCovers.delete(imageUrl);
+    return entry.dataUrl;
+  }
+
+  async function takeOrFetchCoverDataUrl(imageUrl) {
+    if (!imageUrl) return null;
+    const entry = deferredCovers.get(imageUrl);
+    if (entry) {
+      try {
+        return await entry.promise;
+      } finally {
+        if (deferredCovers.get(imageUrl) === entry) {
+          deferredCovers.delete(imageUrl);
+        }
+      }
+    }
+    return fetchCoverDataUrl(imageUrl);
+  }
+
+  async function injectCoverCss({
+    gameId,
+    imageDataUrl,
+    tabId,
+    coverSelector,
+    scopeOverlayByGameId = false,
+  }) {
+    if (
+      !imageDataUrl ||
+      tabId == null ||
+      !scriptingApi ||
+      typeof scriptingApi.insertCSS !== 'function'
+    ) {
+      return false;
+    }
+    const safeGameId = String(gameId ?? '').replace(/[^a-zA-Z0-9_-]/g, '');
+    const overlaySel =
+      scopeOverlayByGameId && safeGameId
+        ? `#bgm-overlay[data-game-id="${safeGameId}"]`
+        : '#bgm-overlay';
+    const selector =
+      coverSelector ||
+      `${overlaySel},#bgm-post-game-prompt,#bgm-cat-tooltip[data-game-id="${safeGameId}"],#bgm-ct-product-card[data-game-id="${safeGameId}"]`;
+    const css = coverSelector
+      ? `${coverSelector}{background-image:url("${imageDataUrl}") !important}`
+      : `${selector}{--bgm-cover-bg:url("${imageDataUrl}") !important}`;
+    try {
+      await scriptingApi.insertCSS({
+        target: { tabId },
+        css,
+      });
+      return true;
+    } catch {
+      // insertCSS can fail if the tab navigated away or lacks host permission
+      return false;
+    }
+  }
+
+  async function injectOverlayCover({ gameId, imageUrl, tabId } = {}) {
+    if (!imageUrl) {
+      return { imageFetched: false, coverInjected: false };
+    }
+    const imageDataUrl = await takeOrFetchCoverDataUrl(imageUrl);
+    if (!imageDataUrl) {
+      return { imageFetched: false, coverInjected: false };
+    }
+    const coverInjected = await injectCoverCss({
+      gameId,
+      imageDataUrl,
+      tabId,
+      scopeOverlayByGameId: true,
+    });
+    return { imageFetched: true, coverInjected };
+  }
+
+  function buildOverlayResult({
+    game,
+    collectionTypes,
+    userRating,
+    imageFetched,
+    coverInjected,
+    coverPending,
+    found,
+  }) {
+    return {
+      game,
+      collectionTypes,
+      userRating,
+      imageDataUrl: null,
+      imageFetched,
+      coverInjected,
+      coverPending,
+      resolvedBy: found.resolvedBy,
+      gtinKnown: Boolean(found.gtinKnown),
+    };
+  }
+
   async function resolveOverlay(opts = {}) {
     const {
       title,
@@ -198,6 +321,7 @@ function createOverlayResolver({
       pageType,
       tabId,
       coverSelector,
+      deferCover = false,
       catalog,
       shopDomain,
     } = typeof opts === 'string' ? { title: opts } : opts || {};
@@ -268,45 +392,63 @@ function createOverlayResolver({
       }
     }
 
+    if (deferCover) {
+      if (game.image_url) {
+        startDeferredCover(game.image_url);
+      }
+      const { collectionTypes, userRating } = await loadUserGameState(game.id, game.slug);
+      const readyCover = game.image_url ? consumeReadyDeferredCover(game.image_url) : null;
+      if (readyCover) {
+        const coverInjected = await injectCoverCss({
+          gameId: game.id,
+          imageDataUrl: readyCover,
+          tabId,
+          coverSelector,
+          scopeOverlayByGameId: true,
+        });
+        return buildOverlayResult({
+          game,
+          collectionTypes,
+          userRating,
+          imageFetched: true,
+          coverInjected,
+          coverPending: false,
+          found,
+        });
+      }
+      return buildOverlayResult({
+        game,
+        collectionTypes,
+        userRating,
+        imageFetched: false,
+        coverInjected: false,
+        coverPending: Boolean(game.image_url),
+        found,
+      });
+    }
+
     const [{ collectionTypes, userRating }, imageDataUrl] = await Promise.all([
       loadUserGameState(game.id, game.slug),
       fetchCoverDataUrl(game.image_url),
     ]);
 
-    let coverInjected = false;
-    if (
-      imageDataUrl &&
-      tabId != null &&
-      scriptingApi &&
-      typeof scriptingApi.insertCSS === 'function'
-    ) {
-      const selector =
-        coverSelector ||
-        `#bgm-overlay,#bgm-post-game-prompt,#bgm-cat-tooltip[data-game-id="${game.id}"],#bgm-ct-product-card[data-game-id="${game.id}"]`;
-      const css = coverSelector
-        ? `${coverSelector}{background-image:url("${imageDataUrl}") !important}`
-        : `${selector}{--bgm-cover-bg:url("${imageDataUrl}") !important}`;
-      try {
-        await scriptingApi.insertCSS({
-          target: { tabId },
-          css,
-        });
-        coverInjected = true;
-      } catch {
-        // insertCSS can fail if the tab navigated away or lacks host permission
-      }
-    }
+    const coverInjected = await injectCoverCss({
+      gameId: game.id,
+      imageDataUrl,
+      tabId,
+      coverSelector,
+      scopeOverlayByGameId: false,
+    });
 
-    return {
+    return buildOverlayResult({
       game,
       collectionTypes,
       userRating,
-      imageDataUrl: null,
       imageFetched: !!imageDataUrl,
       coverInjected,
-      resolvedBy: found.resolvedBy,
-      gtinKnown: Boolean(found.gtinKnown),
-    };
+      coverPending: false,
+      found,
+    });
   }
 
   function invalidateCollectionsCache(gameId) {
@@ -321,6 +463,7 @@ function createOverlayResolver({
     searchGameByTitle,
     resolveKnownGames,
     resolveOverlay,
+    injectOverlayCover,
     invalidateCollectionsCache,
   };
 }
