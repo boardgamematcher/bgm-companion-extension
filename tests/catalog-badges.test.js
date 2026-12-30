@@ -393,4 +393,37 @@ describe('catalog-badges display mode discoverability', () => {
     expect(emitted).toEqual(['Toy Battle']);
     delete document.body.getBoundingClientRect;
   });
+
+  test('showFor renders preloaded game immediately without waiting for resolveGameOverlay, then hydrates user state', async () => {
+    const sampleGame = { id: 42, name: 'Toy Battle', slug: 'toy-battle', display_rating: 3.9 };
+    let resolvePending;
+    const pendingPromise = new Promise((r) => {
+      resolvePending = r;
+    });
+
+    injectBadges(
+      async () => [{ img: document.querySelector('img'), name: 'Toy Battle', game: sampleGame }],
+      {
+        storageLocal: { get: async () => ({}), set: async () => {} },
+        sendMessage: (msg) =>
+          msg?.action === 'resolveGameOverlay' ? pendingPromise : Promise.resolve(null),
+      }
+    );
+
+    await new Promise((r) => setTimeout(r, 15));
+    const host = document.querySelector('.bgm-badge-host--compact');
+    const btn = host.shadowRoot.querySelector('.bgm-cat-badge');
+    btn.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+
+    const tooltip = document.getElementById('bgm-cat-tooltip');
+    expect(tooltip.classList.contains('bgm-ct-hidden')).toBe(false);
+    expect(tooltip.shadowRoot.querySelector('.bgm-ct-loading')).toBeNull();
+    expect(tooltip.shadowRoot.querySelector('.bgm-u-title').textContent).toBe('Toy Battle');
+
+    resolvePending({ game: sampleGame, collectionTypes: ['wanttoplay'], userRating: 4.5 });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(
+      tooltip.shadowRoot.querySelector('[data-type="wanttoplay"]').classList.contains('bgm-active')
+    ).toBe(true);
+  });
 });
