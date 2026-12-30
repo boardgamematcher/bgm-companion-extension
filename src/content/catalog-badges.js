@@ -233,7 +233,15 @@ function buildQueryDedupeKey(entry) {
   return `${entry.query || entry.rawTitle || ''}|${entry.bggId ?? ''}|${entry.gtins[0] || entry.gtin || ''}|${entry.externalId || ''}|${entry.sku || ''}|${entry.isExpansion ? 1 : 0}|${pr}`;
 }
 
-function partitionAndOrderTargets(targets) {
+function hasPageLayout() {
+  try {
+    return Boolean(document.body?.getBoundingClientRect?.().width > 0);
+  } catch {
+    return false;
+  }
+}
+
+function partitionAndOrderTargets(targets, { skipHidden = hasPageLayout() } = {}) {
   const viewportHeight =
     typeof globalThis.innerHeight === 'number' && globalThis.innerHeight > 0
       ? globalThis.innerHeight
@@ -246,7 +254,7 @@ function partitionAndOrderTargets(targets) {
     const rect = target.img?.getBoundingClientRect?.();
     const isVisible = Boolean(rect && rect.width > 0 && rect.height > 0);
     if (!isVisible) {
-      hidden.push(target);
+      if (!skipHidden) hidden.push(target);
     } else if (rect.bottom >= 0 && rect.top <= viewportHeight) {
       inViewport.push({ target, top: rect.top });
     } else {
@@ -1159,14 +1167,27 @@ function injectBadges(getTargets, deps = {}) {
 
   // Re-scan on DOM changes (lazy loading, SPA navigation within catalog) without starving on unrelated noise
   let scanTimer = null;
-  new MutationObserver((records) => {
-    if (!hasNonBgmMutation(records)) return;
+  const scheduleScan = () => {
     if (scanTimer) return;
     scanTimer = setTimeout(() => {
       scanTimer = null;
       scanAndBadge();
     }, 150);
+  };
+  new MutationObserver((records) => {
+    if (!hasNonBgmMutation(records)) return;
+    scheduleScan();
   }).observe(observerRoot, { childList: true, subtree: true });
+
+  // Re-scan after user clicks (e.g. switching product tabs that toggle display:none -> block)
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (isBgmUiNode(e.target)) return;
+      scheduleScan();
+    },
+    true
+  );
 }
 
 if (typeof module !== 'undefined' && module.exports) {

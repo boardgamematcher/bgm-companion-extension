@@ -358,4 +358,39 @@ describe('catalog-badges display mode discoverability', () => {
     expect(batches[1]).toEqual(['Hidden One', 'Hidden Two']);
     expect(emittedChunks[1]).toEqual(['Hidden One', 'Hidden Two']);
   });
+
+  test('readDomGames skips hidden-tab cards when page has layout so background batches do not saturate tooltip resolution', async () => {
+    document.body.getBoundingClientRect = () => ({ width: 1200, height: 800, top: 0, bottom: 800 });
+    document.body.innerHTML = `
+      <div class="hidden-tab"><img class="thumb" src="/h1.jpg" /></div>
+      <div class="podium"><img class="thumb" src="/v1.jpg" /></div>
+    `;
+    const imgs = [...document.querySelectorAll('img.thumb')];
+    imgs[0].getBoundingClientRect = () => ({ width: 0, height: 0, top: 0, bottom: 0 });
+    imgs[1].getBoundingClientRect = () => ({ width: 200, height: 200, top: 100, bottom: 300 });
+
+    globalThis.ProfileExtractor = {
+      extractShopItems: () => [
+        { name: 'Hidden Tab Game', imageElement: imgs[0] },
+        { name: 'Toy Battle', imageElement: imgs[1] },
+      ],
+    };
+
+    const batches = [];
+    const emitted = [];
+    await readDomGames(
+      { card_selector: '.product-card', selector: '.title', image_selector: '.thumb' },
+      (chunk) => emitted.push(...chunk.map((c) => c.name)),
+      {
+        lookup: async (entries) => {
+          batches.push(entries.map((e) => e.name));
+          return entries.map((e) => ({ name: e.name, game: { id: 1, name: e.name, slug: 'toy-battle' } }));
+        },
+      }
+    );
+
+    expect(batches).toEqual([['Toy Battle']]);
+    expect(emitted).toEqual(['Toy Battle']);
+    delete document.body.getBoundingClientRect;
+  });
 });
