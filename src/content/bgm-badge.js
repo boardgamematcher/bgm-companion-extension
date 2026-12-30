@@ -30,16 +30,24 @@
 
   function buildShadowTokensCss(tokensCss) {
     const css = String(tokensCss || '').replace(/:root\b/g, ':host');
-    // Expose theme-invariant brand amber tokens derived from :host (dark) so
-    // solid BGM logo badges, left accents, and stars keep #f5a623 on light shops
-    // (10.1:1 AAA contrast with #0e1114 text) instead of turning muddy #8c5200.
+    // Expose theme-invariant brand tokens derived from :host (dark) so solid BGM
+    // logo badges, Prototype B rating capsules (#14181c), and stars keep high
+    // contrast on light shops instead of shifting to light-mode tokens.
     const hostBlock = css.match(/:host\s*\{([^}]*)\}/);
     if (!hostBlock) return css;
     const amberMatch = hostBlock[1].match(/--bgm-amber\s*:\s*([^;]+);/);
     const onBtnMatch = hostBlock[1].match(/--bgm-amber-on-btn\s*:\s*([^;]+);/);
-    if (!amberMatch || !onBtnMatch) return css;
-    const extra = `\n  --bgm-brand-amber: ${amberMatch[1].trim()};\n  --bgm-brand-on-amber: ${onBtnMatch[1].trim()};`;
-    return css.replace(/:host\s*\{([^}]*)\}/, `:host {$1${extra}\n}`);
+    const bgBaseMatch = hostBlock[1].match(/--bgm-bg-base\s*:\s*([^;]+);/);
+    const extras = [];
+    if (amberMatch && onBtnMatch) {
+      extras.push(`--bgm-brand-amber: ${amberMatch[1].trim()};`);
+      extras.push(`--bgm-brand-on-amber: ${onBtnMatch[1].trim()};`);
+    }
+    if (bgBaseMatch) {
+      extras.push(`--bgm-brand-bg: ${bgBaseMatch[1].trim()};`);
+    }
+    if (extras.length === 0) return css;
+    return css.replace(/:host\s*\{([^}]*)\}/, `:host {$1\n  ${extras.join('\n  ')}\n}`);
   }
 
   function supportsAdoptedStyleSheets() {
@@ -373,7 +381,24 @@
     }
   }
 
+  function buildCompactBadgeHtml({ game = null, gameName = '' } = {}) {
+    const displayName = gameName || game?.name || '';
+    const pick = getPickDisplayRating();
+    const rawRating = game ? pick(game) : null;
+    const hasRating = typeof rawRating === 'number' && Number.isFinite(rawRating) && rawRating > 0;
+    const scoreText = hasRating ? rawRating.toFixed(1) : '';
+    const ariaLabel = hasRating
+      ? `BoardGameMatcher: ${displayName} — ★ ${scoreText}/5`
+      : `BoardGameMatcher: ${displayName}`;
+    const btnClass = hasRating
+      ? 'bgm-cat-badge bgm-badge bgm-badge--compact'
+      : 'bgm-cat-badge bgm-badge bgm-badge--compact bgm-cat-badge--compact-only';
+    const scoreHtml = hasRating ? `<span class="bgm-cat-badge-score">★ ${scoreText}</span>` : '';
+    return `<button type="button" class="${btnClass}" aria-label="${escapeAttr(ariaLabel)}" aria-haspopup="dialog" aria-expanded="false"><span class="bgm-cat-badge-logo">BGM</span>${scoreHtml}</button>`;
+  }
+
   function createCompactBadge({
+    game = null,
     gameName,
     badgeCorner = 'top-right',
     theme = null,
@@ -397,7 +422,7 @@
       cssTexts,
       theme,
       themeController,
-      innerHtml: `<button type="button" class="bgm-cat-badge bgm-badge bgm-badge--compact" aria-label="BoardGameMatcher: ${escapeAttr(gameName)}" aria-haspopup="dialog" aria-expanded="false"><span>BGM</span></button>`,
+      innerHtml: buildCompactBadgeHtml({ game, gameName }),
     });
 
     const btn = root.querySelector('.bgm-cat-badge');

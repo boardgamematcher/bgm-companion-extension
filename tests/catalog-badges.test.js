@@ -65,7 +65,10 @@ describe('catalog-badges display mode discoverability', () => {
 
     const compactHosts = document.querySelectorAll('.bgm-badge-host--compact');
     expect(compactHosts).toHaveLength(1);
-    expect(compactHosts[0].shadowRoot.querySelector('.bgm-cat-badge')).not.toBeNull();
+    const badgeBtn = compactHosts[0].shadowRoot.querySelector('.bgm-cat-badge');
+    expect(badgeBtn).not.toBeNull();
+    expect(badgeBtn.querySelector('.bgm-cat-badge-logo')?.textContent).toBe('BGM');
+    expect(badgeBtn.querySelector('.bgm-cat-badge-score')?.textContent).toBe('★ 4.1');
     expect(document.querySelectorAll('.bgm-badge-host--inline')).toHaveLength(0);
 
     const tooltip = document.getElementById('bgm-cat-tooltip');
@@ -475,5 +478,25 @@ describe('catalog-badges display mode discoverability', () => {
       gameId: 42,
       imageUrl: 'https://cdn.example.com/toy-battle.jpg',
     });
+  });
+
+  test('injectBadges renders compact [BGM] without misleading score when matched game has rating == null (BGM-1882)', async () => {
+    const unratedGame = { id: 77, name: 'Brand New Game', slug: 'brand-new-game', display_rating: null };
+
+    injectBadges(
+      async () => [{ img: document.querySelector('img'), name: 'Brand New Game', game: unratedGame }],
+      {
+        storageLocal: { get: async () => ({}), set: async () => {} },
+        sendMessage: async () => ({ game: unratedGame, collectionTypes: [], userRating: null }),
+      }
+    );
+
+    await new Promise((r) => setTimeout(r, 15));
+    const btn = document
+      .querySelector('.bgm-badge-host--compact')
+      .shadowRoot.querySelector('.bgm-cat-badge');
+    expect(btn.querySelector('.bgm-cat-badge-logo')?.textContent).toBe('BGM');
+    expect(btn.querySelector('.bgm-cat-badge-score')).toBeNull();
+    expect(btn.classList.contains('bgm-cat-badge--compact-only')).toBe(true);
   });
 });

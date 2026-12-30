@@ -713,7 +713,7 @@
         <div class="bgm-u-foot">
           <div class="bgm-u-foot-actions">
             <button type="button" class="${plCls}" data-type="wanttoplay" aria-pressed="${inPlaylist}">${plIcon}<span>${escapeHtml(plLabel)}</span></button>
-            <a class="bgm-overlay-open-link bgm-u-link" href="${escapeAttr(gameUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(tr('cardViewOnBgm', [], 'View on BGM ↗'))}</a>
+            <a class="bgm-overlay-open-link bgm-u-link" href="${escapeAttr(gameUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(tr('cardViewOnBgm', [], 'View on BoardGameMatcher ↗'))}</a>
           </div>
           ${buildReportRowMarkup(reportContext)}
         </div>

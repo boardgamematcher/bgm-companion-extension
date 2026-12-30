@@ -55,4 +55,25 @@ describe('i18n locale bundles', () => {
     }
     expect(missing).toEqual([]);
   });
+
+  test('extName uses explicit BGM — BoardGameMatcher Companion branding within CWS 45-char limit across all 5 locales (BGM-1882)', () => {
+    for (const lang of LOCALES) {
+      const extName = bundles[lang].extName?.message;
+      expect(extName).toBe('BGM — BoardGameMatcher Companion');
+      expect(extName.length).toBeLessThanOrEqual(45);
+    }
+  });
+
+  test('cardViewOnBgm uses full BoardGameMatcher brand name across all 5 locales (BGM-1882)', () => {
+    const expected = {
+      en: 'View on BoardGameMatcher ↗',
+      fr: 'Voir sur BoardGameMatcher ↗',
+      de: 'Auf BoardGameMatcher ansehen ↗',
+      es: 'Ver en BoardGameMatcher ↗',
+      it: 'Vedi su BoardGameMatcher ↗',
+    };
+    for (const lang of LOCALES) {
+      expect(bundles[lang].cardViewOnBgm?.message).toBe(expected[lang]);
+    }
+  });
 });
