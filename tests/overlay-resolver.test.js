@@ -886,4 +886,29 @@ describe('Organic GTIN and store_product_links observations via OverlayResolver'
     expect(res.game).toMatchObject({ id: 411, name: 'Solstis', slug: 'solstis' });
     expect(resolveBatches[0].items[0].bgg_id).toBe(411255);
   });
+
+  test('skips searchGameByTitle when preloadedGame with id and slug is provided (BGM-1874)', async () => {
+    const { bgmClient, resolveBatches } = createBgmHarness({});
+    const resolver = createOverlayResolver({ bgmClient });
+
+    const preloadedGame = {
+      id: 77,
+      name: 'Zenith',
+      slug: 'zenith',
+      image_url: 'https://cdn.example.com/zenith.jpg',
+    };
+    const res = await resolver.resolveOverlay({
+      title: 'Zenith',
+      preloadedGame,
+      deferCover: true,
+      catalog: true,
+      shopDomain: 'philibertnet.com',
+    });
+
+    expect(resolveBatches).toHaveLength(0);
+    expect(res.resolvedBy).toBe('preloaded');
+    expect(res.game).toEqual(preloadedGame);
+    expect(res.collectionTypes).toEqual(['own']);
+    expect(res.coverPending).toBe(true);
+  });
 });

@@ -333,6 +333,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         shopDomain,
         catalog: message.catalog === true,
         deferCover: message.deferCover === true,
+        preloadedGame: message.preloadedGame,
         tabId: sender.tab?.id,
         coverSelector: message.coverSelector,
       })

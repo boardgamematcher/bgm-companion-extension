@@ -426,4 +426,54 @@ describe('catalog-badges display mode discoverability', () => {
       tooltip.shadowRoot.querySelector('[data-type="wanttoplay"]').classList.contains('bgm-active')
     ).toBe(true);
   });
+
+  test('showFor forwards preloadedGame + deferCover and triggers injectOverlayCover when coverPending', async () => {
+    const sampleGame = {
+      id: 42,
+      name: 'Toy Battle',
+      slug: 'toy-battle',
+      display_rating: 3.9,
+      image_url: 'https://cdn.example.com/toy-battle.jpg',
+    };
+    const sentMessages = [];
+
+    injectBadges(
+      async () => [{ img: document.querySelector('img'), name: 'Toy Battle', game: sampleGame }],
+      {
+        storageLocal: { get: async () => ({}), set: async () => {} },
+        sendMessage: async (msg) => {
+          sentMessages.push(msg);
+          if (msg?.action === 'resolveGameOverlay') {
+            return {
+              game: sampleGame,
+              collectionTypes: ['owned'],
+              userRating: 4,
+              coverPending: true,
+            };
+          }
+          if (msg?.action === 'injectOverlayCover') {
+            return { imageFetched: true, coverInjected: true };
+          }
+          return null;
+        },
+      }
+    );
+
+    await new Promise((r) => setTimeout(r, 15));
+    const btn = document.querySelector('.bgm-badge-host--compact').shadowRoot.querySelector('.bgm-cat-badge');
+    btn.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 15));
+
+    const resolveCall = sentMessages.find((m) => m.action === 'resolveGameOverlay');
+    expect(resolveCall).toMatchObject({
+      preloadedGame: sampleGame,
+      deferCover: true,
+      catalog: true,
+    });
+    const coverCall = sentMessages.find((m) => m.action === 'injectOverlayCover');
+    expect(coverCall).toMatchObject({
+      gameId: 42,
+      imageUrl: 'https://cdn.example.com/toy-battle.jpg',
+    });
+  });
 });
