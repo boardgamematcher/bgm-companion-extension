@@ -51,7 +51,7 @@
     pattern.selector &&
     pattern.image_selector
   ) {
-    injectBadges(() => readDomGames(pattern));
+    injectBadges((emitTargets) => readDomGames(pattern, emitTargets));
     return;
   }
 
@@ -233,8 +233,38 @@ function buildQueryDedupeKey(entry) {
   return `${entry.query || entry.rawTitle || ''}|${entry.bggId ?? ''}|${entry.gtins[0] || entry.gtin || ''}|${entry.externalId || ''}|${entry.sku || ''}|${entry.isExpansion ? 1 : 0}|${pr}`;
 }
 
-async function readDomGames(pattern) {
-  const targets = ProfileExtractor.extractShopItems(document, pattern, {
+function partitionAndOrderTargets(targets) {
+  const viewportHeight =
+    typeof globalThis.innerHeight === 'number' && globalThis.innerHeight > 0
+      ? globalThis.innerHeight
+      : 900;
+  const inViewport = [];
+  const belowFold = [];
+  const hidden = [];
+
+  for (const target of targets) {
+    const rect = target.img?.getBoundingClientRect?.();
+    const isVisible = Boolean(rect && rect.width > 0 && rect.height > 0);
+    if (!isVisible) {
+      hidden.push(target);
+    } else if (rect.bottom >= 0 && rect.top <= viewportHeight) {
+      inViewport.push({ target, top: rect.top });
+    } else {
+      belowFold.push({ target, top: rect.top });
+    }
+  }
+
+  inViewport.sort((a, b) => a.top - b.top);
+  belowFold.sort((a, b) => a.top - b.top);
+  return [...inViewport.map((x) => x.target), ...belowFold.map((x) => x.target), ...hidden];
+}
+
+async function readDomGames(
+  pattern,
+  emitTargets,
+  { firstChunkSize = 24, restChunkSize = 60, lookup } = {}
+) {
+  const rawTargets = ProfileExtractor.extractShopItems(document, pattern, {
     includeElements: true,
     deduplicate: false,
     filterAccessories: false,
@@ -262,10 +292,38 @@ async function readDomGames(pattern) {
       isBoardgameCategory:
         item.is_boardgame_category === undefined ? null : item.is_boardgame_category,
     }));
-  await lookupKnownGames(targets);
-  return targets
-    .filter((t) => knownTitles.get(catalogEntryKey(t)))
-    .map((t) => ({ ...t, key: catalogEntryKey(t), game: knownTitles.get(catalogEntryKey(t)) }));
+
+  const ordered = partitionAndOrderTargets(rawTargets);
+  const chunks = [];
+  if (ordered.length > 0) {
+    chunks.push(ordered.slice(0, firstChunkSize));
+    for (let i = firstChunkSize; i < ordered.length; i += restChunkSize) {
+      chunks.push(ordered.slice(i, i + restChunkSize));
+    }
+  }
+
+  const allMatched = [];
+  for (const chunk of chunks) {
+    let matchedChunk;
+    if (typeof lookup === 'function') {
+      const resolved = await lookup(chunk);
+      const byName = new Map((resolved || []).map((r) => [r.name, r.game]));
+      matchedChunk = chunk
+        .filter((t) => byName.get(t.name))
+        .map((t) => ({ ...t, key: catalogEntryKey(t), game: byName.get(t.name) }));
+    } else {
+      await lookupKnownGames(chunk);
+      matchedChunk = chunk
+        .filter((t) => knownTitles.get(catalogEntryKey(t)))
+        .map((t) => ({ ...t, key: catalogEntryKey(t), game: knownTitles.get(catalogEntryKey(t)) }));
+    }
+    if (matchedChunk.length > 0) {
+      allMatched.push(...matchedChunk);
+      if (typeof emitTargets === 'function') emitTargets(matchedChunk);
+    }
+  }
+
+  return typeof emitTargets === 'function' ? [] : allMatched;
 }
 
 // Shorter title that found the game, when the retailer's full title did not
@@ -946,20 +1004,7 @@ function injectBadges(getTargets, deps = {}) {
       });
   }
 
-  async function scanOnce() {
-    const [, mode, targets] = await Promise.all([
-      stylesReady,
-      readDisplayMode(storageLocal),
-      getTargets(),
-    ]);
-    if (activeMode !== null && activeMode !== mode) {
-      resetBadgedElements();
-    }
-    activeMode = mode;
-    // Sources that list every image (Veepee) carry no game data; the inline
-    // rating needs it, so resolve those titles here.
-    if (mode === 'inline')
-      await lookupKnownGames(targets.filter((t) => !t.game).map((t) => t.name));
+  function renderTargets(targets, mode) {
     for (const { img, name: gameName, key: targetKey, game: known, badgeCorner } of targets) {
       const lookupKey = targetKey || gameName;
       const game = known || knownTitles.get(lookupKey) || knownTitles.get(gameName);
@@ -1017,6 +1062,41 @@ function injectBadges(getTargets, deps = {}) {
         },
       });
       (wrap || img.parentElement).appendChild(badge);
+    }
+  }
+
+  async function scanOnce() {
+    let resolvedMode = null;
+    let readyToRender = false;
+    const queuedChunks = [];
+    const emitTargets = (chunk) => {
+      if (!Array.isArray(chunk) || chunk.length === 0) return;
+      if (!readyToRender) {
+        queuedChunks.push(chunk);
+        return;
+      }
+      renderTargets(chunk, resolvedMode);
+    };
+
+    const targetsPromise = Promise.resolve(getTargets(emitTargets));
+    const [, mode] = await Promise.all([stylesReady, readDisplayMode(storageLocal)]);
+    if (activeMode !== null && activeMode !== mode) {
+      resetBadgedElements();
+    }
+    activeMode = mode;
+    resolvedMode = mode;
+    readyToRender = true;
+    for (const chunk of queuedChunks.splice(0)) {
+      renderTargets(chunk, mode);
+    }
+
+    const targets = await targetsPromise;
+    // Sources that list every image (Veepee) carry no game data; the inline
+    // rating needs it, so resolve those titles here.
+    if (mode === 'inline' && targets.length > 0)
+      await lookupKnownGames(targets.filter((t) => !t.game).map((t) => t.name));
+    if (targets.length > 0) {
+      renderTargets(targets, mode);
     }
   }
 
@@ -1096,5 +1176,6 @@ if (typeof module !== 'undefined' && module.exports) {
     readDisplayMode,
     renderGame,
     waitForAmazonCatalogDom,
+    readDomGames,
   };
 }
