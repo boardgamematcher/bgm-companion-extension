@@ -299,6 +299,10 @@ async function readDomGames(
     })
     .map((item) => ({
       img: item.imageElement,
+      card:
+        item.cardElement ||
+        (pattern.card_selector ? item.imageElement.closest?.(pattern.card_selector) : null) ||
+        null,
       name: item.name,
       titleVariants: Array.isArray(item.titleVariants) ? item.titleVariants : [],
       bggId: item.bgg_id ?? null,
@@ -698,6 +702,33 @@ function inlineAnchor(el) {
   return el;
 }
 
+// Choose the container where the compact badge is mounted:
+// 1. Skip `<picture>` (inline responsive wrapper, not a layout box).
+// 2. Escape low stacking-context image wrappers (`z-index <= 0`, e.g. Esprit Jeu
+//    `.pictureContainer` and `.bp_image`) up to the card boundary so sibling
+//    ribbon overlays (`.bp_etiquette` at `z-index: 2`) cannot sit above the
+//    badge and swallow hover/click pointer events.
+function resolveBadgeContainer(img, card = null) {
+  let wrap = img.parentElement;
+  while (wrap && wrap.tagName === 'PICTURE' && wrap.parentElement) {
+    wrap = wrap.parentElement;
+  }
+  let probe = wrap;
+  for (let depth = 0; depth < 5 && probe && probe !== document.body; depth++) {
+    if (card && probe === card) break;
+    const parent = probe.parentElement;
+    if (!parent || parent === document.body) break;
+    if (card && !card.contains(parent)) break;
+    if (!card && parent.querySelectorAll?.('img').length > 3) break;
+    const z = Number.parseInt(getComputedStyle(probe).zIndex, 10);
+    if (!Number.isNaN(z) && z <= 0) {
+      wrap = parent;
+    }
+    probe = parent;
+  }
+  return wrap || img.parentElement;
+}
+
 // ── Main badge injection ───────────────────────────────────────────────────
 
 // Veepee: badge every <img> whose URL is listed in __NEXT_DATA__, strictly on
@@ -1084,15 +1115,19 @@ function injectBadges(getTargets, deps = {}) {
   }
 
   function renderTargets(targets, mode) {
-    for (const { img, name: gameName, key: targetKey, game: known, badgeCorner } of targets) {
+    for (const { img, card, name: gameName, key: targetKey, game: known, badgeCorner } of targets) {
       const lookupKey = targetKey || gameName;
       const game = known || knownTitles.get(lookupKey) || knownTitles.get(gameName);
-      if (img.dataset.bgmBadged) continue;
+      const wrap = resolveBadgeContainer(img, card);
+      if (img.dataset.bgmBadged) {
+        const staleClone = wrap?.querySelector?.(':scope > .bgm-badge-host');
+        if (!staleClone || staleClone.shadowRoot) continue;
+        staleClone.remove();
+      }
       img.dataset.bgmBadged = '1';
 
-      // The badge is positioned absolutely inside the image's closest
-      // positioned ancestor; if there isn't one, make the parent relative.
-      const wrap = img.parentElement;
+      // The badge is positioned absolutely inside the resolved container;
+      // if it isn't positioned yet, make it relative.
       if (wrap && getComputedStyle(wrap).position === 'static') {
         wrap.style.position = 'relative';
       }
@@ -1273,5 +1308,6 @@ if (typeof module !== 'undefined' && module.exports) {
     renderGame,
     waitForAmazonCatalogDom,
     readDomGames,
+    resolveBadgeContainer,
   };
 }
