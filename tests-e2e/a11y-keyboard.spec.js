@@ -396,6 +396,14 @@ test.describe('WCAG 2.2 AA keyboard & ARIA navigation (BGM-1741)', () => {
       'true'
     );
 
+    // First Escape collapses expanded floating card to compact pill (instead of destroying it)
+    await page.keyboard.press('Escape');
+    await expect(overlay).toBeVisible();
+    await expect(overlay.locator('.bgm-floating-pill')).toBeVisible();
+    await expect(overlay.locator('.bgm-floating-pill')).toHaveAttribute('aria-expanded', 'false');
+    await expect(overlay.locator('.bgm-floating-pill')).toBeFocused();
+
+    // Second Escape on compact floating pill dismisses the overlay
     await page.keyboard.press('Escape');
     await expect(overlay).toHaveCount(0);
   });

@@ -2686,5 +2686,14 @@
   },
   "overlayMissingSent": {
     "message": "Gemeldet, danke!"
+  },
+  "overlayCollapse": {
+    "message": "Auf kompakte Pille reduzieren"
+  },
+  "overlayExpand": {
+    "message": "Aufklappen"
+  },
+  "overlayExpandCard": {
+    "message": "BoardGameMatcher-Karte aufklappen"
   }
 }
