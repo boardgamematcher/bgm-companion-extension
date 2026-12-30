@@ -330,11 +330,24 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         pageType: message.pageType,
         shopDomain,
         catalog: message.catalog === true,
+        deferCover: message.deferCover === true,
         tabId: sender.tab?.id,
         coverSelector: message.coverSelector,
       })
       .then(sendResponse)
       .catch(() => sendResponse({ error: 'resolve_failed' }));
+    return true;
+  }
+
+  if (message.action === 'injectOverlayCover') {
+    overlayResolver
+      .injectOverlayCover({
+        gameId: message.gameId,
+        imageUrl: message.imageUrl,
+        tabId: sender.tab?.id,
+      })
+      .then(sendResponse)
+      .catch(() => sendResponse({ imageFetched: false, coverInjected: false }));
     return true;
   }
 

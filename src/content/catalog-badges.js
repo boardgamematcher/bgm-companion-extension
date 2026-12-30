@@ -13,28 +13,33 @@
   ) {
     return;
   }
-  await BgmClient.getBaseUrl().catch(() => {});
-
-  // Respect Panel 5 Settings toggle (bgmOverlaysEnabled, default true)
-  try {
-    const pref = await chrome.storage?.local?.get?.('bgmOverlaysEnabled');
-    if (pref && pref.bgmOverlaysEnabled === false) return;
-  } catch {
-    // ignore
-  }
-
-  // Get the matched pattern (for name cleanup config)
+  // Run startup IPC/storage checks in parallel so DOM scan begins immediately at document_end.
   let pattern;
   try {
-    const res = await chrome.runtime.sendMessage({
-      action: 'checkSiteSupport',
-      domain: location.hostname,
-      url: location.href,
-    });
+    const [, pref, res] = await Promise.all([
+      BgmClient.getBaseUrl().catch(() => {}),
+      Promise.resolve(chrome.storage?.local?.get?.('bgmOverlaysEnabled')).catch(() => null),
+      chrome.runtime.sendMessage({
+        action: 'checkSiteSupport',
+        domain: location.hostname,
+        url: location.href,
+      }),
+    ]);
+    if (pref && pref.bgmOverlaysEnabled === false) return;
     if (res?.supported) pattern = res.pattern;
   } catch {
     return;
   }
+
+  const isAmazonCatalog =
+    /amazon\./i.test(location.hostname) &&
+    Boolean(pattern?.catalog_badges && pattern.card_selector);
+  if (isAmazonCatalog) {
+    await waitForAmazonCatalogDom(document, pattern.card_selector);
+  } else {
+    await waitForDomReady(document);
+  }
+  if (!document.body) return;
 
   // Veepee's product page is outside the catalog profile
   if (isVeepeeHost()) watchVeepeeProductPage();
@@ -62,6 +67,58 @@
 
   injectNextDataBadges(games);
 })();
+
+function waitForDomReady(doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc || doc.readyState !== 'loading') return Promise.resolve();
+  return new Promise((resolve) => {
+    doc.addEventListener('DOMContentLoaded', resolve, { once: true });
+  });
+}
+
+function waitForAmazonCatalogDom(
+  doc = typeof document !== 'undefined' ? document : null,
+  cardSelector,
+  batchWaitMs = 120
+) {
+  if (!doc || doc.readyState !== 'loading') return Promise.resolve();
+  const hasCard = () => Boolean(doc.body && cardSelector && doc.querySelector?.(cardSelector));
+
+  return new Promise((resolve) => {
+    let settled = false;
+    let observer = null;
+    let batchTimer = null;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(batchTimer);
+      observer?.disconnect();
+      doc.removeEventListener?.('DOMContentLoaded', finish);
+      resolve();
+    };
+    const scheduleBatch = () => {
+      if (batchTimer) return;
+      batchTimer = setTimeout(finish, batchWaitMs);
+    };
+    doc.addEventListener?.('DOMContentLoaded', finish, { once: true });
+    if (hasCard()) {
+      scheduleBatch();
+      return;
+    }
+    const target = doc.documentElement || doc.body;
+    if (typeof MutationObserver !== 'undefined' && target) {
+      observer = new MutationObserver(() => {
+        if (doc.readyState !== 'loading') {
+          finish();
+          return;
+        }
+        if (hasCard()) {
+          scheduleBatch();
+        }
+      });
+      observer.observe(target, { childList: true, subtree: true });
+    }
+  });
+}
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -679,7 +736,9 @@ function injectBadges(getTargets, deps = {}) {
   } = badgeApi.prepare(CATALOG_CSS_FILES, deps);
 
   const tooltip = createTooltip({ showDisplayModeControl: true, themeController });
-  document.body.appendChild(tooltip);
+  const observerRoot = document.body || document.documentElement;
+  if (!observerRoot) return;
+  observerRoot.appendChild(tooltip);
   let hideTimer = null;
   let currentGame = null;
   let activeMode = null;
@@ -888,13 +947,15 @@ function injectBadges(getTargets, deps = {}) {
   }
 
   async function scanOnce() {
-    await stylesReady;
-    const mode = await readDisplayMode(storageLocal);
+    const [, mode, targets] = await Promise.all([
+      stylesReady,
+      readDisplayMode(storageLocal),
+      getTargets(),
+    ]);
     if (activeMode !== null && activeMode !== mode) {
       resetBadgedElements();
     }
     activeMode = mode;
-    const targets = await getTargets();
     // Sources that list every image (Veepee) carry no game data; the inline
     // rating needs it, so resolve those titles here.
     if (mode === 'inline')
@@ -988,12 +1049,44 @@ function injectBadges(getTargets, deps = {}) {
     scanAndBadge();
   });
 
-  // Re-scan on DOM changes (lazy loading, SPA navigation within catalog)
-  let scanTimer;
-  new MutationObserver(() => {
-    clearTimeout(scanTimer);
-    scanTimer = setTimeout(scanAndBadge, 200);
-  }).observe(document.body, { childList: true, subtree: true });
+  function isBgmUiNode(node) {
+    if (!node || node.nodeType !== 1) return false;
+    if (
+      node.id === 'bgm-cat-tooltip' ||
+      node.id === 'bgm-ct-product-card' ||
+      node.id === 'bgm-overlay' ||
+      node.classList?.contains('bgm-badge-host')
+    ) {
+      return true;
+    }
+    return Boolean(
+      node.closest?.('#bgm-cat-tooltip, #bgm-ct-product-card, #bgm-overlay, .bgm-badge-host')
+    );
+  }
+
+  function hasNonBgmMutation(records) {
+    for (const rec of records) {
+      if (isBgmUiNode(rec.target)) continue;
+      for (const node of rec.addedNodes || []) {
+        if (node.nodeType === 1 && !isBgmUiNode(node)) return true;
+      }
+      for (const node of rec.removedNodes || []) {
+        if (node.nodeType === 1 && !isBgmUiNode(node)) return true;
+      }
+    }
+    return false;
+  }
+
+  // Re-scan on DOM changes (lazy loading, SPA navigation within catalog) without starving on unrelated noise
+  let scanTimer = null;
+  new MutationObserver((records) => {
+    if (!hasNonBgmMutation(records)) return;
+    if (scanTimer) return;
+    scanTimer = setTimeout(() => {
+      scanTimer = null;
+      scanAndBadge();
+    }, 150);
+  }).observe(observerRoot, { childList: true, subtree: true });
 }
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -1002,5 +1095,6 @@ if (typeof module !== 'undefined' && module.exports) {
     injectBadges,
     readDisplayMode,
     renderGame,
+    waitForAmazonCatalogDom,
   };
 }

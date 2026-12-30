@@ -33,6 +33,7 @@ const AMAZON_PDP_PROFILE = BUILT_IN_PROFILES.find((p) => p.name === 'Amazon Prod
 const {
   extractRetailOverlayPayload,
   createAmazonOverlayController,
+  waitForAmazonOverlayDom,
 } = require('../src/content/game-overlay.js');
 
 function buildDoc(html, url = 'https://www.amazon.fr/dp/B07FCLL8JB') {
@@ -303,5 +304,283 @@ describe('Amazon /dp/ guardrails, post-match injection, Twister & 0-PII misses (
     ).toBe('https://boardgamematcher.com/game/catan-seafarers');
 
     ctrl.disconnect();
+  });
+
+  test('manifest.json injects game-overlay.js and catalog-badges.js at document_start (BGM-1876)', () => {
+    const manifest = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, '../manifest.json'), 'utf8')
+    );
+    const overlayEntry = manifest.content_scripts.find((cs) =>
+      cs.js?.includes('src/content/game-overlay.js')
+    );
+    const badgesEntry = manifest.content_scripts.find((cs) =>
+      cs.js?.includes('src/content/catalog-badges.js')
+    );
+    expect(overlayEntry?.run_at).toBe('document_start');
+    expect(badgesEntry?.run_at).toBe('document_start');
+  });
+
+  test('renders banner immediately with cover skeleton when coverPending: true, updates on injectOverlayCover, and falls back to initials on error (BGM-1876)', async () => {
+    document.body.innerHTML = `
+      <div id="wayfinding-breadcrumbs_feature_div"><ul><li><a>Jeux de société</a></li></ul></div>
+      <div id="title_feature_div"><h1 id="productTitle">Azul</h1></div>
+    `;
+    let resolveCover;
+    const sent = [];
+
+    const ctrl = createAmazonOverlayController({
+      doc: document,
+      url: 'https://www.amazon.fr/dp/B07FCLL8JB',
+      hostname: 'amazon.fr',
+      profile: AMAZON_PDP_PROFILE,
+      sendMessage: async (msg) => {
+        sent.push(msg);
+        if (msg.action === 'resolveGameOverlay') {
+          return {
+            game: {
+              id: '1',
+              name: 'Azul',
+              slug: 'azul',
+              display_rating: 3.9,
+              image_url: 'https://images.boardgamematcher.com/azul.png',
+            },
+            collectionTypes: [],
+            userRating: null,
+            coverPending: true,
+            coverInjected: false,
+            imageFetched: false,
+          };
+        }
+        if (msg.action === 'injectOverlayCover') {
+          return new Promise((resolve) => {
+            resolveCover = resolve;
+          });
+        }
+        return null;
+      },
+      debounceMs: 0,
+    });
+
+    const evalRes = await ctrl.evaluate();
+    expect(evalRes.status).toBe('matched');
+    expect(sent[0]).toMatchObject({ action: 'resolveGameOverlay', deferCover: true });
+
+    const overlay = document.getElementById('bgm-overlay');
+    expect(overlay).not.toBeNull();
+    const coverEl = overlay.shadowRoot.querySelector('.bgm-u-cover');
+    expect(coverEl).not.toBeNull();
+    expect(coverEl.classList.contains('bgm-u-cover--loading')).toBe(true);
+    expect(coverEl.classList.contains('bgm-u-cover--ph')).toBe(false);
+
+    // Wait microtask so deferred cover call is dispatched
+    await new Promise((r) => setTimeout(r, 0));
+    expect(sent[1]).toEqual({
+      action: 'injectOverlayCover',
+      gameId: '1',
+      imageUrl: 'https://images.boardgamematcher.com/azul.png',
+    });
+
+    // Cover succeeds -> removes loading class cleanly
+    resolveCover({ imageFetched: true, coverInjected: true });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(coverEl.classList.contains('bgm-u-cover--loading')).toBe(false);
+    expect(coverEl.classList.contains('bgm-u-cover--ph')).toBe(false);
+    ctrl.disconnect();
+
+    // Cover failure -> falls back to 2-letter placeholder initials
+    let resolveFailCover;
+    const failCtrl = createAmazonOverlayController({
+      doc: document,
+      url: 'https://www.amazon.fr/dp/B07FCLL8JB',
+      hostname: 'amazon.fr',
+      profile: AMAZON_PDP_PROFILE,
+      sendMessage: async (msg) => {
+        if (msg.action === 'resolveGameOverlay') {
+          return {
+            game: {
+              id: '1',
+              name: 'Azul',
+              slug: 'azul',
+              display_rating: 3.9,
+              image_url: 'https://images.boardgamematcher.com/missing.png',
+            },
+            collectionTypes: [],
+            userRating: null,
+            coverPending: true,
+            coverInjected: false,
+            imageFetched: false,
+          };
+        }
+        if (msg.action === 'injectOverlayCover') {
+          return new Promise((resolve) => {
+            resolveFailCover = resolve;
+          });
+        }
+        return null;
+      },
+      debounceMs: 0,
+    });
+    await failCtrl.evaluate();
+    await new Promise((r) => setTimeout(r, 0));
+    resolveFailCover({ imageFetched: true, coverInjected: false });
+    await new Promise((r) => setTimeout(r, 0));
+
+    const failCover = document.getElementById('bgm-overlay').shadowRoot.querySelector('.bgm-u-cover');
+    expect(failCover.classList.contains('bgm-u-cover--loading')).toBe(false);
+    expect(failCover.classList.contains('bgm-u-cover--ph')).toBe(true);
+    expect(failCover.textContent).toBe('AZ');
+    failCtrl.disconnect();
+  });
+
+  test('ignores stale injectOverlayCover completion after Twister variation switch (BGM-1876)', async () => {
+    document.body.innerHTML = `
+      <div id="wayfinding-breadcrumbs_feature_div"><ul><li><a>Jeux de société</a></li></ul></div>
+      <div id="title_feature_div"><h1 id="productTitle">Catan</h1></div>
+      <input type="hidden" id="ASIN" value="B000CATAN1" />
+    `;
+    let currentHref = 'https://www.amazon.fr/dp/B000CATAN1';
+    let resolveCatanCover;
+    const resolveCalls = [];
+
+    const ctrl = createAmazonOverlayController({
+      doc: document,
+      win: window,
+      getUrl: () => currentHref,
+      hostname: 'amazon.fr',
+      profile: AMAZON_PDP_PROFILE,
+      sendMessage: async (msg) => {
+        if (msg.action === 'resolveGameOverlay') {
+          resolveCalls.push(msg.externalId);
+          if (msg.externalId === 'B000CATAN1') {
+            return {
+              game: {
+                id: '13',
+                name: 'Catan',
+                slug: 'catan',
+                display_rating: 3.6,
+                image_url: 'https://img/catan.png',
+              },
+              collectionTypes: [],
+              userRating: null,
+              coverPending: true,
+            };
+          }
+          return {
+            game: {
+              id: '1138',
+              name: 'Catan: Seafarers',
+              slug: 'catan-seafarers',
+              display_rating: 3.8,
+              image_url: 'https://img/seafarers.png',
+            },
+            collectionTypes: [],
+            userRating: null,
+            coverPending: true,
+          };
+        }
+        if (msg.action === 'injectOverlayCover') {
+          if (msg.gameId === '13') {
+            return new Promise((resolve) => {
+              resolveCatanCover = resolve;
+            });
+          }
+          return { imageFetched: true, coverInjected: true };
+        }
+        return null;
+      },
+      debounceMs: 10,
+    });
+
+    ctrl.observe();
+    await ctrl.evaluate();
+    await new Promise((r) => setTimeout(r, 0));
+
+    // Switch Twister before Catan's cover finishes
+    currentHref = 'https://www.amazon.fr/dp/B000SEAFAR?th=1';
+    document.getElementById('ASIN').value = 'B000SEAFAR';
+    document.getElementById('productTitle').textContent = 'Catan - Extension Marins';
+    window.history.replaceState({}, '', '?th=1');
+
+    await new Promise((r) => setTimeout(r, 50));
+
+    // Now Catan's old cover fails late -> must NOT corrupt Seafarers' cover
+    resolveCatanCover({ imageFetched: false, coverInjected: false });
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(resolveCalls).toEqual(['B000CATAN1', 'B000SEAFAR']);
+    const overlay = document.getElementById('bgm-overlay');
+    expect(overlay.dataset.gameId).toBe('1138');
+    const seafarersCover = overlay.shadowRoot.querySelector('.bgm-u-cover');
+    expect(seafarersCover.classList.contains('bgm-u-cover--ph')).toBe(false);
+    expect(seafarersCover.classList.contains('bgm-u-cover--loading')).toBe(false);
+    ctrl.disconnect();
+  });
+
+  test('MutationObserver mounts inline overlay as soon as #productTitle arrives after document_end without duplicate requests (BGM-1876)', async () => {
+    document.body.innerHTML = '';
+    const resolveCalls = [];
+    const ctrl = createAmazonOverlayController({
+      doc: document,
+      url: 'https://www.amazon.fr/dp/B07P653L12',
+      hostname: 'amazon.fr',
+      profile: AMAZON_PDP_PROFILE,
+      sendMessage: async (msg) => {
+        if (msg.action === 'resolveGameOverlay') {
+          resolveCalls.push(msg.title);
+          return {
+            game: { id: '266192', name: 'Wingspan', slug: 'wingspan', display_rating: 4.1 },
+            collectionTypes: [],
+            userRating: null,
+          };
+        }
+        return null;
+      },
+      debounceMs: 10,
+    });
+
+    ctrl.observe();
+    const initial = await ctrl.evaluate();
+    expect(initial.status).toBe('abstained');
+    expect(resolveCalls).toEqual([]);
+
+    // Delayed title/breadcrumbs arrive a few ms after document_end
+    document.body.innerHTML = `
+      <div id="wayfinding-breadcrumbs_feature_div"><ul><li><a>Jeux de société</a></li></ul></div>
+      <div id="title_feature_div"><h1 id="productTitle">Wingspan</h1></div>
+    `;
+    await new Promise((r) => setTimeout(r, 50));
+
+    expect(resolveCalls).toEqual(['Wingspan']);
+    const overlay = document.getElementById('bgm-overlay');
+    expect(overlay).not.toBeNull();
+    expect(overlay.classList.contains('bgm-overlay-inline')).toBe(true);
+
+    // Late input#ASIN insertion matching URL ASIN must NOT trigger a duplicate resolve
+    const asinInput = document.createElement('input');
+    asinInput.type = 'hidden';
+    asinInput.id = 'ASIN';
+    asinInput.value = 'B07P653L12';
+    document.body.appendChild(asinInput);
+    await new Promise((r) => setTimeout(r, 40));
+    expect(resolveCalls).toEqual(['Wingspan']);
+
+    ctrl.disconnect();
+  });
+
+  test('waitForAmazonOverlayDom resolves while readyState is still loading as soon as #productTitle and #title_feature_div appear (BGM-1876)', async () => {
+    const doc = document.implementation.createHTMLDocument('Amazon Loading');
+    Object.defineProperty(doc, 'readyState', { value: 'loading', configurable: true });
+
+    let resolved = false;
+    const promise = waitForAmazonOverlayDom(doc).then(() => {
+      resolved = true;
+    });
+
+    await new Promise((r) => setTimeout(r, 10));
+    expect(resolved).toBe(false);
+
+    doc.body.innerHTML = '<div id="title_feature_div"><h1 id="productTitle">Wingspan</h1></div>';
+    await promise;
+    expect(resolved).toBe(true);
   });
 });

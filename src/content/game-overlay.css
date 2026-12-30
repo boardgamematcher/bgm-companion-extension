@@ -328,6 +328,20 @@
   color: var(--bgm-text-muted);
 }
 
+.bgm-u-cover--loading {
+  animation: bgm-cover-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes bgm-cover-pulse {
+  0%,
+  100% {
+    background-color: var(--bgm-bg-elevated);
+  }
+  50% {
+    background-color: var(--bgm-bg-hover);
+  }
+}
+
 .bgm-u-info {
   min-width: 0;
   flex: 1;
