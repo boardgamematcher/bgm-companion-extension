@@ -684,12 +684,20 @@ function msg(key, fallback) {
 }
 
 // Rating strip shown right under the card image.
-function createInlineRating(game, { themeController = null, cssFiles, sendMessage } = {}) {
+function createInlineRating(
+  game,
+  { themeController = null, cssFiles, sendMessage, onSwitchToBadge = null } = {}
+) {
   const badgeApi = getBgmBadge();
   return badgeApi.createInlineBadge({
     kind: 'catalog',
     game,
     seeMoreLabel: msg('catalogSeeMore', 'See more on BGM'),
+    switchToBadgeLabel: msg(
+      'inlineSwitchToBadge',
+      'Switch back to compact badge (details on hover)'
+    ),
+    onSwitchToBadge,
     themeController,
     cssFiles: cssFiles || [badgeApi.TOKENS_CSS_FILE, badgeApi.BASE_CSS_FILE, ...CATALOG_CSS_FILES],
     sendMessage,
@@ -982,17 +990,22 @@ function injectBadges(getTargets, deps = {}) {
     });
   }
 
+  async function switchDisplayMode(nextMode) {
+    await Promise.resolve(
+      storageLocal?.set?.({ catalogDisplayMode: nextMode, bgmDisplayModeHintDismissed: true })
+    ).catch(() => {});
+    if (activeMode !== nextMode) {
+      activeMode = nextMode;
+      resetBadgedElements();
+      scanAndBadge();
+    }
+  }
+
   tooltipRoot(tooltip)
     .querySelector('.bgm-ct-mode-btn')
-    ?.addEventListener('click', async (e) => {
+    ?.addEventListener('click', (e) => {
       e.stopPropagation();
-      await Promise.resolve(
-        storageLocal?.set?.({ catalogDisplayMode: 'inline', bgmDisplayModeHintDismissed: true })
-      ).catch(() => {});
-      if (activeMode !== 'inline') {
-        resetBadgedElements();
-        scanAndBadge();
-      }
+      void switchDisplayMode('inline');
     });
 
   tooltipRoot(tooltip)
@@ -1147,7 +1160,12 @@ function injectBadges(getTargets, deps = {}) {
         if (game)
           inlineAnchor(wrap || img).insertAdjacentElement(
             'afterend',
-            createInlineRating(game, { themeController, cssFiles, sendMessage })
+            createInlineRating(game, {
+              themeController,
+              cssFiles,
+              sendMessage,
+              onSwitchToBadge: () => switchDisplayMode('badge'),
+            })
           );
         continue;
       }

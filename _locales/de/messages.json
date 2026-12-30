@@ -1257,6 +1257,9 @@
   "tooltipSwitchToInline": {
     "message": "Zur Inline-Leiste wechseln"
   },
+  "inlineSwitchToBadge": {
+    "message": "Zurück zum kompakten Badge (Details beim Darüberfahren)"
+  },
   "tooltipDisplaySettings": {
     "message": "Anzeige-Einstellungen"
   },

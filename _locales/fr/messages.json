@@ -1257,6 +1257,9 @@
   "tooltipSwitchToInline": {
     "message": "Passer en barre inline"
   },
+  "inlineSwitchToBadge": {
+    "message": "Revenir en mode pastille compacte (détails au survol)"
+  },
   "tooltipDisplaySettings": {
     "message": "Paramètres d’affichage"
   },

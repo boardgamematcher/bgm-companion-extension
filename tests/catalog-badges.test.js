@@ -128,6 +128,83 @@ describe('catalog-badges display mode discoverability', () => {
     expect(document.querySelectorAll('.bgm-badge-host--compact')).toHaveLength(1);
   });
 
+  test('clicking switch-to-badge button on inline bar persists badge mode and live-switches round-trip badge -> inline -> badge (BGM-1910)', async () => {
+    document.body.innerHTML = `
+      <div class="card">
+        <a class="card-link" href="/game/wingspan">
+          <div class="img-wrap">
+            <img src="https://shop.example/wingspan.jpg" alt="Wingspan" />
+          </div>
+        </a>
+      </div>
+    `;
+    const storageData = {};
+    const listeners = [];
+    const sampleGame = { id: 42, name: 'Wingspan', slug: 'wingspan', display_rating: 8.2 };
+    let parentLinkClicked = false;
+    document.querySelector('.card-link').addEventListener('click', (e) => {
+      e.preventDefault();
+      parentLinkClicked = true;
+    });
+
+    injectBadges(
+      async () => [{ img: document.querySelector('img'), name: 'Wingspan', game: sampleGame }],
+      {
+        storageLocal: {
+          get: async () => ({ ...storageData }),
+          set: async (vals) => {
+            const prev = storageData.catalogDisplayMode;
+            Object.assign(storageData, vals);
+            if ('catalogDisplayMode' in vals) {
+              for (const fn of listeners) {
+                fn({ catalogDisplayMode: { oldValue: prev, newValue: vals.catalogDisplayMode } }, 'local');
+              }
+            }
+          },
+        },
+        storageChanged: {
+          addListener: (fn) => listeners.push(fn),
+        },
+        sendMessage: async () => ({ game: sampleGame, collectionTypes: [], userRating: null }),
+      }
+    );
+
+    await new Promise((r) => setTimeout(r, 0));
+    expect(document.querySelectorAll('.bgm-badge-host--compact')).toHaveLength(1);
+
+    // 1. badge -> inline via tooltip button
+    const tooltip = document.getElementById('bgm-cat-tooltip');
+    tooltip.shadowRoot.querySelector('.bgm-ct-mode-btn').click();
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(storageData.catalogDisplayMode).toBe('inline');
+    expect(document.querySelectorAll('.bgm-badge-host--compact')).toHaveLength(0);
+    const inlineHost = document.querySelector('.bgm-badge-host--inline');
+    expect(inlineHost).not.toBeNull();
+
+    // 2. inline -> badge via inline bar button
+    const backBtn = inlineHost.shadowRoot.querySelector('.bgm-cat-inline-mode-btn');
+    expect(backBtn).not.toBeNull();
+    expect(backBtn.getAttribute('title')).toBeTruthy();
+    expect(backBtn.getAttribute('aria-label')).toBe(backBtn.getAttribute('title'));
+
+    backBtn.click();
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(parentLinkClicked).toBe(false);
+    expect(storageData.catalogDisplayMode).toBe('badge');
+    expect(storageData.bgmDisplayModeHintDismissed).toBe(true);
+    expect(document.querySelectorAll('.bgm-badge-host--inline')).toHaveLength(0);
+    expect(document.querySelectorAll('.bgm-badge-host--compact')).toHaveLength(1);
+
+    // 3. badge -> inline again to confirm repeatable round-trip
+    tooltip.shadowRoot.querySelector('.bgm-ct-mode-btn').click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(storageData.catalogDisplayMode).toBe('inline');
+    expect(document.querySelectorAll('.bgm-badge-host--inline')).toHaveLength(1);
+    expect(document.querySelectorAll('.bgm-badge-host--compact')).toHaveLength(0);
+  });
+
   test('renderGame forwards reportContext so retail catalog tooltips expose Wrong game? micro-report', () => {
     const tooltip = createTooltip({ showDisplayModeControl: true });
     renderGame(tooltip, {

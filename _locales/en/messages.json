@@ -1473,6 +1473,10 @@
     "message": "Switch to inline bar",
     "description": "Action link in the catalog badge hover tooltip to switch to inline bar display mode."
   },
+  "inlineSwitchToBadge": {
+    "message": "Switch back to compact badge (details on hover)",
+    "description": "Tooltip and accessible label on the catalog inline bar button to switch back to compact corner badge mode."
+  },
   "tooltipDisplaySettings": {
     "message": "Display settings",
     "description": "Accessible label for the settings gear icon in the catalog badge hover tooltip."
