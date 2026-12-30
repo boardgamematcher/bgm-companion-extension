@@ -246,6 +246,10 @@ function partitionAndOrderTargets(targets, { skipHidden = hasPageLayout() } = {}
     typeof globalThis.innerHeight === 'number' && globalThis.innerHeight > 0
       ? globalThis.innerHeight
       : 900;
+  const viewportWidth =
+    typeof globalThis.innerWidth === 'number' && globalThis.innerWidth > 0
+      ? globalThis.innerWidth
+      : 1440;
   const inViewport = [];
   const belowFold = [];
   const hidden = [];
@@ -253,7 +257,11 @@ function partitionAndOrderTargets(targets, { skipHidden = hasPageLayout() } = {}
   for (const target of targets) {
     const rect = target.img?.getBoundingClientRect?.();
     const isVisible = Boolean(rect && rect.width > 0 && rect.height > 0);
-    if (!isVisible) {
+    const isHorizOffscreen =
+      typeof rect?.left === 'number' &&
+      typeof rect?.right === 'number' &&
+      (rect.right <= 0 || rect.left >= viewportWidth);
+    if (!isVisible || (skipHidden && isHorizOffscreen)) {
       if (!skipHidden) hidden.push(target);
     } else if (rect.bottom >= 0 && rect.top <= viewportHeight) {
       inViewport.push({ target, top: rect.top });
@@ -941,7 +949,12 @@ function injectBadges(getTargets, deps = {}) {
       ).catch(() => {});
     });
 
-  function showFor(badge, gameName, targetKey = gameName, { moveFocus = false } = {}) {
+  function showFor(
+    badge,
+    gameName,
+    targetKey = gameName,
+    { moveFocus = false, knownGame = null } = {}
+  ) {
     keepTooltip();
     tooltip.classList.remove('bgm-ct-hidden');
     positionTooltip(tooltip, badge);
@@ -959,9 +972,29 @@ function injectBadges(getTargets, deps = {}) {
     }
     currentGame = targetKey;
     pendingFocusTooltip = moveFocus;
-    setLoading(tooltip);
 
     const meta = titleMetadata.get(targetKey) || titleMetadata.get(gameName);
+    const reportContext = {
+      shopDomain: location.hostname,
+      externalId: meta?.externalId || null,
+      gtin14: meta?.gtin || meta?.gtins?.[0] || null,
+      suggestedTitle: gameName,
+    };
+    const preloaded = knownGame || knownTitles.get(targetKey) || knownTitles.get(gameName) || null;
+    if (preloaded) {
+      renderGame(tooltip, {
+        game: preloaded,
+        collectionTypes: [],
+        userRating: null,
+        hasCover: false,
+        reportContext,
+      });
+      positionTooltip(tooltip, badge);
+      if (pendingFocusTooltip) focusFirstInTooltip();
+    } else {
+      setLoading(tooltip);
+    }
+
     Promise.resolve(
       sendMessage({
         action: 'resolveGameOverlay',
@@ -988,24 +1021,22 @@ function injectBadges(getTargets, deps = {}) {
       .then((res) => {
         if (currentGame !== targetKey) return;
         if (!res?.game) {
-          setError(tooltip, res?.error || 'not_found');
-          if (pendingFocusTooltip) focusFirstInTooltip();
+          if (!preloaded) {
+            setError(tooltip, res?.error || 'not_found');
+            if (pendingFocusTooltip) focusFirstInTooltip();
+          }
           return;
         }
+        const hadFocusInside = Boolean(tooltipRoot(tooltip)?.activeElement);
         renderGame(tooltip, {
           ...res,
-          reportContext: {
-            shopDomain: location.hostname,
-            externalId: meta?.externalId || null,
-            gtin14: meta?.gtin || meta?.gtins?.[0] || null,
-            suggestedTitle: gameName,
-          },
+          reportContext,
         });
         positionTooltip(tooltip, badge);
-        if (pendingFocusTooltip) focusFirstInTooltip();
+        if (pendingFocusTooltip || hadFocusInside) focusFirstInTooltip();
       })
       .catch(() => {
-        if (currentGame === targetKey) {
+        if (currentGame === targetKey && !preloaded) {
           setError(tooltip, 'error');
           if (pendingFocusTooltip) focusFirstInTooltip();
         }
@@ -1042,21 +1073,21 @@ function injectBadges(getTargets, deps = {}) {
         badgeCorner,
         themeController,
         cssFiles,
-        onMouseEnter: (host) => showFor(host, gameName, lookupKey),
+        onMouseEnter: (host) => showFor(host, gameName, lookupKey, { knownGame: game }),
         onMouseLeave: scheduleHide,
         onFocus: (host, btn) => {
           if (suppressFocusOpenBtn === btn) {
             suppressFocusOpenBtn = null;
             return;
           }
-          showFor(host, gameName, lookupKey);
+          showFor(host, gameName, lookupKey, { knownGame: game });
         },
         onBlur: (_host, _btn, e) => {
           if (e?.relatedTarget !== tooltip && !pendingFocusTooltip && !focusEnteredTooltip) {
             scheduleHide();
           }
         },
-        onClick: (host) => showFor(host, gameName, lookupKey, { moveFocus: true }),
+        onClick: (host) => showFor(host, gameName, lookupKey, { moveFocus: true, knownGame: game }),
         onKeyDown: (host, _btn, e) => {
           if (e.key === 'Escape') {
             e.preventDefault();
@@ -1065,7 +1096,7 @@ function injectBadges(getTargets, deps = {}) {
           } else if (e.key === 'ArrowDown') {
             e.preventDefault();
             e.stopPropagation();
-            showFor(host, gameName, lookupKey, { moveFocus: true });
+            showFor(host, gameName, lookupKey, { moveFocus: true, knownGame: game });
           }
         },
       });
