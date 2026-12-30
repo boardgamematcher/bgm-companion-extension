@@ -2,6 +2,8 @@
  * @jest-environment jsdom
  */
 const { describe, test, expect, beforeEach } = require('@jest/globals');
+const fs = require('node:fs');
+const path = require('node:path');
 const {
   POST_GAME_STORAGE_KEYS,
   DISMISS_COOLDOWN_MS,
@@ -15,8 +17,18 @@ const {
   extractBgaTableId,
   isBgaEndgameDom,
   extractBgaTableGameTitle,
+  extractBgaTableGameSlug,
   extractBgaTablePlayMetadata,
 } = require('../src/lib/post-game-guardrails.js');
+
+const ACTIVE_TABLE_FIXTURE = fs.readFileSync(
+  path.resolve(__dirname, 'fixtures/bga-table-active.html'),
+  'utf8'
+);
+const FINISHED_TABLE_FIXTURE = fs.readFileSync(
+  path.resolve(__dirname, 'fixtures/bga-table-finished.html'),
+  'utf8'
+);
 
 const NOW = 1_766_700_000_000;
 const BASE_GAME = { id: 'game-uuid-1', name: 'Ark Nova', slug: 'ark-nova', bgg_id: 342942 };
@@ -256,6 +268,35 @@ describe('BGA /table* endgame detection & metadata extraction (BGM-1675)', () =>
       gameName: 'Ark Nova',
       playedAt: '2026-12-25',
       playerCount: 3,
+    });
+  });
+
+  test('real BGA /table fixture: active table with display:none #game_result_panel is NOT endgame; finished table IS endgame (BGM-1902)', () => {
+    document.documentElement.innerHTML = ACTIVE_TABLE_FIXTURE;
+    expect(isBgaEndgameDom(document)).toBe(false);
+    expect(extractBgaTableGameTitle(document)).toBe('Solstis');
+    expect(extractBgaTableGameSlug(document)).toBe('solstis');
+
+    // Nested endgame selectors inside a hidden ancestor must still return false
+    document.getElementById('game_result_content').innerHTML =
+      '<div class="board-score-entry">1st - PlayerAlpha</div>';
+    expect(isBgaEndgameDom(document)).toBe(false);
+
+    document.documentElement.innerHTML = FINISHED_TABLE_FIXTURE;
+    expect(isBgaEndgameDom(document)).toBe(true);
+    expect(extractBgaTableGameTitle(document)).toBe('Solstis');
+    expect(extractBgaTableGameSlug(document)).toBe('solstis');
+
+    const meta = extractBgaTablePlayMetadata(
+      document,
+      { search: '?table=965213460&nr=true' },
+      { now: new Date('2026-12-30T16:00:00Z').getTime() }
+    );
+    expect(meta).toEqual({
+      bgaTableId: 965213460,
+      gameName: 'Solstis',
+      playedAt: '2026-12-30',
+      playerCount: 2,
     });
   });
 });
@@ -585,5 +626,53 @@ describe('BGA post-game prompt UI flow & consent (BGM-1675)', () => {
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
     );
     expect(host.classList.contains('bgm-hidden')).toBe(true);
+  });
+
+  test('initPostGameObserver triggers on #game_result_panel unhide + sends bgaSlug in resolvePostGamePrompt (BGM-1902)', async () => {
+    document.documentElement.innerHTML = ACTIVE_TABLE_FIXTURE;
+    const calls = [];
+    const sendMock = async (msg) => {
+      calls.push(msg);
+      if (msg.action === 'resolvePostGamePrompt') {
+        return {
+          authenticated: true,
+          user: { username: 'julien', ratings_count: 5 },
+          game: { id: 'solstis-uuid', name: 'Solstis', slug: 'solstis', bgg_id: 411255 },
+          userRating: null,
+          coverInjected: false,
+        };
+      }
+      return {};
+    };
+
+    const obs = BgmPostGamePrompt.initPostGameObserver({
+      doc: document,
+      loc: {
+        hostname: 'boardgamearena.com',
+        pathname: '/table',
+        search: '?table=970477301&nr=true',
+      },
+      storageLocal: storage,
+      sendMessage: sendMock,
+      now: () => NOW,
+    });
+
+    // Active state must not fire
+    await new Promise((r) => setTimeout(r, 50));
+    expect(calls).toHaveLength(0);
+    expect(document.getElementById('bgm-post-game-prompt')).toBeNull();
+
+    // Simulate BGA finishing the game: unhide #game_result_panel and populate #game_result_content
+    const panel = document.getElementById('game_result_panel');
+    const content = document.getElementById('game_result_content');
+    content.innerHTML =
+      '<div class="rank_row"><a class="playername" href="/player?id=1001">PlayerAlpha</a></div>';
+    panel.style.display = 'block';
+
+    await new Promise((r) => setTimeout(r, 400));
+    obs.disconnect();
+
+    expect(calls).toEqual([{ action: 'resolvePostGamePrompt', title: 'Solstis', bgaSlug: 'solstis' }]);
+    expect(document.getElementById('bgm-post-game-prompt')).not.toBeNull();
   });
 });

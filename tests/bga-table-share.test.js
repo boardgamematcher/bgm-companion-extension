@@ -10,8 +10,19 @@ const { createPopupState } = require('../src/popup/popup-state.js');
 const {
   isBgaTableUrl,
   isValidBgaTableLink,
+  normalizeBgaTableLink,
+  extractBgaTableInfoFromPage,
   createBgaTableShareWorkflow,
 } = require('../src/popup/bga-table-share.js');
+
+const ACTIVE_TABLE_FIXTURE = fs.readFileSync(
+  path.resolve(__dirname, 'fixtures/bga-table-active.html'),
+  'utf8'
+);
+const FINISHED_TABLE_FIXTURE = fs.readFileSync(
+  path.resolve(__dirname, 'fixtures/bga-table-finished.html'),
+  'utf8'
+);
 
 const popupHtml = fs.readFileSync(path.resolve(__dirname, '../src/popup/popup.html'), 'utf8');
 const enMessages = JSON.parse(
@@ -243,5 +254,95 @@ describe('BGA table share banner (src/popup/bga-table-share.js, BGM-1674)', () =
     h.workflow.init();
     await new Promise((r) => setTimeout(r, 20));
     expect(document.getElementById('bga-table-share-banner').style.display).toBe('none');
+  });
+
+  test('normalizes &nr=true BGA table URLs to canonical https://boardgamearena.com/table?table=<id> (BGM-1902)', async () => {
+    expect(
+      normalizeBgaTableLink('https://boardgamearena.com/table?table=970477301&nr=true')
+    ).toBe('https://boardgamearena.com/table?table=970477301');
+    expect(
+      normalizeBgaTableLink('https://fr.boardgamearena.com/table?nr=true&table=970477301')
+    ).toBe('https://boardgamearena.com/table?table=970477301');
+    expect(normalizeBgaTableLink('https://bga.li/t/970477301')).toBe(
+      'https://bga.li/t/970477301'
+    );
+    expect(normalizeBgaTableLink('https://evilboardgamearena.com/table?table=970477301&nr=true')).toBeNull();
+
+    expect(isValidBgaTableLink('https://boardgamearena.com/table?table=970477301&nr=true')).toBe(
+      true
+    );
+
+    const h = setupHarness({
+      tabUrl: 'https://boardgamearena.com/table?table=970477301&nr=true',
+      extracted: { gameName: 'Solstis', bgaSlug: 'solstis', inviteUrl: '', isEndgame: false },
+      acceptedInvitations: [
+        {
+          id: 'inv-99',
+          sender_id: 'u-me',
+          sender_username: 'julien',
+          recipient_id: 'u-camille',
+          recipient_username: 'camille',
+          recipient_display_name: 'Camille',
+          boardgame_name: 'Solstis',
+        },
+      ],
+    });
+    h.workflow.init();
+    await new Promise((r) => setTimeout(r, 20));
+
+    const input = document.getElementById('bga-share-url-input');
+    const shareBtn = document.querySelector('[data-share-partner="camille"]');
+    input.value = 'https://en.boardgamearena.com/table?table=970477301&nr=true';
+    input.dispatchEvent(new Event('input'));
+    expect(shareBtn.disabled).toBe(false);
+
+    shareBtn.click();
+    await new Promise((r) => setTimeout(r, 20));
+    const postCall = h.requests.find(
+      (r) => r.method === 'POST' && r.url.endsWith('/api/play-invitations/inv-99/table-link')
+    );
+    expect(JSON.parse(postCall.body)).toEqual({
+      table_url: 'https://boardgamearena.com/table?table=970477301',
+    });
+  });
+
+  test('extractBgaTableInfoFromPage reads a#table_name, bgaSlug, and endgame state on real BGA DOM (BGM-1902)', () => {
+    document.documentElement.innerHTML = ACTIVE_TABLE_FIXTURE;
+    expect(extractBgaTableInfoFromPage()).toEqual({
+      gameName: 'Solstis',
+      bgaSlug: 'solstis',
+      inviteUrl: 'https://bga.li/t/970477301',
+      isEndgame: false,
+    });
+
+    document.documentElement.innerHTML = FINISHED_TABLE_FIXTURE;
+    expect(extractBgaTableInfoFromPage()).toEqual({
+      gameName: 'Solstis',
+      bgaSlug: 'solstis',
+      inviteUrl: '',
+      isEndgame: true,
+    });
+  });
+
+  test('hides BGA table share banner without fetching invitations when active /table tab is already finished (BGM-1902)', async () => {
+    const h = setupHarness({
+      tabUrl: 'https://boardgamearena.com/table?table=965213460',
+      extracted: { gameName: 'Solstis', bgaSlug: 'solstis', inviteUrl: '', isEndgame: true },
+      acceptedInvitations: [
+        {
+          id: 'inv-99',
+          sender_id: 'u-me',
+          sender_username: 'julien',
+          recipient_id: 'u-camille',
+          recipient_username: 'camille',
+          recipient_display_name: 'Camille',
+          boardgame_name: 'Solstis',
+        },
+      ],
+    });
+    h.workflow.init();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(document.getElementById('bga-table-share-banner').style.display).toBe('none');
+    expect(h.requests).toHaveLength(0);
   });
 });

@@ -868,4 +868,22 @@ describe('Organic GTIN and store_product_links observations via OverlayResolver'
     });
     expect(imageFetchCount).toBe(1);
   });
+
+  test('resolves BGA slug via patterns/bga-mapping.json to bgg_id before title fallback (BGM-1902)', async () => {
+    const { bgmClient, resolveBatches } = createBgmHarness({
+      'bgg:411255': { id: 411, bgg_id: 411255, name: 'Solstis', slug: 'solstis' },
+    });
+    const resolver = createOverlayResolver({
+      bgmClient,
+      bgaMapping: { mappings: { solstis: 411255 } },
+    });
+
+    const res = await resolver.resolveOverlay({
+      title: 'Solstis',
+      bgaSlug: 'solstis',
+    });
+
+    expect(res.game).toMatchObject({ id: 411, name: 'Solstis', slug: 'solstis' });
+    expect(resolveBatches[0].items[0].bgg_id).toBe(411255);
+  });
 });

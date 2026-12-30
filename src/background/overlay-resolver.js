@@ -39,11 +39,15 @@ function createOverlayResolver({
   storageSession,
   storageLocal,
   gtinObserver,
+  bgaMapping = null,
   now = Date.now,
 } = {}) {
   const client = bgmClient || globalThis.BgmClient;
   const collectionsCache = new Map();
   const deferredCovers = new Map();
+  let bgaMappingCache =
+    bgaMapping && typeof bgaMapping === 'object' ? bgaMapping.mappings || bgaMapping : null;
+  let bgaMappingPromise = null;
   const observer =
     gtinObserver ||
     (typeof gtinObserverFactory === 'function'
@@ -55,6 +59,36 @@ function createOverlayResolver({
       return fetchImpl(...args);
     }
     return globalThis.fetch(...args);
+  }
+
+  async function loadBgaMapping() {
+    if (bgaMappingCache) return bgaMappingCache;
+    if (!bgaMappingPromise) {
+      bgaMappingPromise = (async () => {
+        const url = globalThis.chrome?.runtime?.getURL?.('patterns/bga-mapping.json');
+        if (!url) {
+          bgaMappingCache = {};
+          return bgaMappingCache;
+        }
+        try {
+          const res = await doFetch(url);
+          const data = res?.ok ? await res.json().catch(() => null) : null;
+          bgaMappingCache =
+            data && typeof data.mappings === 'object' && data.mappings ? data.mappings : {};
+        } catch {
+          bgaMappingCache = {};
+        }
+        return bgaMappingCache;
+      })();
+    }
+    return bgaMappingPromise;
+  }
+
+  async function resolveBgaSlugToBggId(bgaSlug) {
+    if (typeof bgaSlug !== 'string' || !bgaSlug.trim()) return null;
+    const mappings = await loadBgaMapping();
+    const mapped = mappings[bgaSlug.trim().toLowerCase()];
+    return typeof mapped === 'number' && Number.isSafeInteger(mapped) && mapped > 0 ? mapped : null;
   }
 
   async function readSessionCache(cacheKey) {
@@ -307,6 +341,7 @@ function createOverlayResolver({
     const {
       title,
       titleVariants,
+      bgaSlug,
       bggId,
       gtin,
       gtins,
@@ -328,10 +363,12 @@ function createOverlayResolver({
 
     const resolvedPageType = pageType || (catalog ? 'catalog' : 'product');
     const primaryGtin = gtin || (Array.isArray(gtins) ? gtins[0] : null);
+    const effectiveBggId =
+      bggId != null ? bggId : bgaSlug ? await resolveBgaSlugToBggId(bgaSlug) : undefined;
 
     const found = await searchGameByTitle(title, {
       titleVariants,
-      bggId,
+      bggId: effectiveBggId,
       gtin: primaryGtin,
       gtins,
       externalId,

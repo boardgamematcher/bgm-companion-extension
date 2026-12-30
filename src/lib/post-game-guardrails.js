@@ -41,12 +41,21 @@
   ];
 
   const GAME_TITLE_SELECTORS = [
+    'a#table_name',
+    '#table_name',
     'a#game_name',
     'span#game_name',
     '#table_game_name',
     '.table_game_name',
     '.gamename',
     'a[href*="/gamepanel?game="]',
+  ];
+
+  const GAME_SLUG_LINK_SELECTORS = [
+    'a#table_name[href*="gamepanel?game="]',
+    'a#game_name[href*="gamepanel?game="]',
+    'a[href*="/gamepanel?game="]',
+    'a[href*="gamepanel?game="]',
   ];
 
   /**
@@ -197,11 +206,42 @@
     return Number.isSafeInteger(num) ? num : null;
   }
 
+  function isElementVisible(el, doc) {
+    if (!el) return false;
+    const view = doc?.defaultView;
+    let cur = el;
+    while (cur && cur.nodeType === 1) {
+      if (cur.hidden === true) return false;
+      if (cur.style && cur.style.display === 'none') return false;
+      if (view && typeof view.getComputedStyle === 'function') {
+        if (view.getComputedStyle(cur).display === 'none') return false;
+      }
+      cur = cur.parentElement;
+    }
+    return true;
+  }
+
   function isBgaEndgameDom(doc = typeof document !== 'undefined' ? document : null) {
     if (!doc || typeof doc.querySelector !== 'function') return false;
+
+    const resultPanel = doc.querySelector('#game_result_panel');
+    if (isElementVisible(resultPanel, doc)) {
+      const resultContent = doc.querySelector('#game_result_content');
+      if (
+        !resultContent ||
+        resultContent.children?.length > 0 ||
+        Boolean(resultContent.textContent?.trim())
+      ) {
+        return true;
+      }
+    }
+
+    const endLinks = doc.querySelector('#game_end_links');
+    if (isElementVisible(endLinks, doc)) return true;
+
     for (const sel of ENDGAME_SELECTORS) {
       const el = doc.querySelector(sel);
-      if (el) return true;
+      if (isElementVisible(el, doc)) return true;
     }
     for (const sel of ACTIVE_STATUS_SELECTORS) {
       if (doc.querySelector(sel)) return false;
@@ -211,11 +251,32 @@
 
   function cleanBgaDocTitle(raw) {
     if (!raw || typeof raw !== 'string') return null;
-    const cleaned = raw
+    let cleaned = raw
       .replace(/\s*[•·\-|–]\s*Board\s*Game\s*Arena.*$/i, '')
       .replace(/^Table\s*#?\d+\s*[•·\-|–:]\s*/i, '')
       .trim();
+    const victoryMatch = cleaned.match(/^(.+?):\s+[^:]+\s+victory!$/i);
+    if (victoryMatch) {
+      cleaned = victoryMatch[1].trim();
+    }
     return cleaned || null;
+  }
+
+  function extractBgaTableGameSlug(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || typeof doc.querySelector !== 'function') return null;
+    for (const sel of GAME_SLUG_LINK_SELECTORS) {
+      const el = doc.querySelector(sel);
+      const href = el?.getAttribute?.('href') || el?.href || '';
+      if (!href) continue;
+      try {
+        const parsed = new URL(href, 'https://boardgamearena.com');
+        const slug = (parsed.searchParams.get('game') || '').trim().toLowerCase();
+        if (slug && /^[a-z0-9_-]+$/.test(slug)) return slug;
+      } catch {
+        // Ignore malformed href
+      }
+    }
+    return null;
   }
 
   function extractBgaTableGameTitle(doc = typeof document !== 'undefined' ? document : null) {
@@ -241,6 +302,27 @@
     return `${yyyy}-${mm}-${dd}`;
   }
 
+  function extractBgaPlayerCount(doc) {
+    if (!doc || typeof doc.querySelectorAll !== 'function') return null;
+    const scoreEntries = doc.querySelectorAll('.board-score-entry');
+    if (scoreEntries.length > 0) return scoreEntries.length;
+
+    const resultPlayers = doc.querySelectorAll(
+      '#game_result_content .playername, #game_result .playername'
+    );
+    if (resultPlayers.length > 0) {
+      const unique = new Set();
+      for (const el of resultPlayers) {
+        const key = el.getAttribute?.('href') || el.textContent?.trim();
+        if (key) unique.add(key);
+      }
+      return unique.size > 0 ? unique.size : resultPlayers.length;
+    }
+
+    const fallbackRows = doc.querySelectorAll('.table_player, .player_score_row');
+    return fallbackRows.length > 0 ? fallbackRows.length : null;
+  }
+
   function extractBgaTablePlayMetadata(
     doc = typeof document !== 'undefined' ? document : null,
     loc = typeof location !== 'undefined' ? location : null,
@@ -248,13 +330,7 @@
   ) {
     const bgaTableId = extractBgaTableId(loc);
     const gameName = extractBgaTableGameTitle(doc);
-    const scoreEntries = doc?.querySelectorAll?.('.board-score-entry') || [];
-    const fallbackRows =
-      scoreEntries.length > 0
-        ? scoreEntries
-        : doc?.querySelectorAll?.('.table_player, .player_score_row, #game_result .playername') ||
-          [];
-    const playerCount = fallbackRows.length > 0 ? fallbackRows.length : null;
+    const playerCount = extractBgaPlayerCount(doc);
 
     return {
       bgaTableId,
@@ -278,6 +354,7 @@
     extractBgaTableId,
     isBgaEndgameDom,
     extractBgaTableGameTitle,
+    extractBgaTableGameSlug,
     extractBgaTablePlayMetadata,
   };
 
