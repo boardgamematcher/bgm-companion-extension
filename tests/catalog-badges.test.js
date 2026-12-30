@@ -16,6 +16,7 @@ const {
   injectBadges,
   renderGame,
   waitForAmazonCatalogDom,
+  readDomGames,
 } = require('../src/content/catalog-badges.js');
 
 describe('catalog-badges display mode discoverability', () => {
@@ -298,5 +299,63 @@ describe('catalog-badges display mode discoverability', () => {
     doc.body.innerHTML = '<div data-component-type="s-search-result" data-asin="B07P653L12"></div>';
     await promise;
     expect(resolved).toBe(true);
+  });
+
+  test('readDomGames prioritizes visible cards and emits badges progressively per chunk without waiting for hidden tabs', async () => {
+    document.body.innerHTML = `
+      <div class="hidden-tab">
+        <div class="product-card"><img class="thumb" src="/h1.jpg" /><a class="title">Hidden One</a></div>
+        <div class="product-card"><img class="thumb" src="/h2.jpg" /><a class="title">Hidden Two</a></div>
+      </div>
+      <div class="podium">
+        <div class="product-card"><img class="thumb" src="/v1.jpg" /><a class="title">Toy Battle</a></div>
+        <div class="product-card"><img class="thumb" src="/v2.jpg" /><a class="title">Zenith</a></div>
+      </div>
+    `;
+    const imgs = [...document.querySelectorAll('img.thumb')];
+    imgs[0].getBoundingClientRect = () => ({ width: 0, height: 0, top: 0, bottom: 0 });
+    imgs[1].getBoundingClientRect = () => ({ width: 0, height: 0, top: 0, bottom: 0 });
+    imgs[2].getBoundingClientRect = () => ({ width: 200, height: 200, top: 100, bottom: 300 });
+    imgs[3].getBoundingClientRect = () => ({ width: 200, height: 200, top: 100, bottom: 300 });
+
+    globalThis.ProfileExtractor = {
+      extractShopItems: () => [
+        { name: 'Hidden One', imageElement: imgs[0] },
+        { name: 'Hidden Two', imageElement: imgs[1] },
+        { name: 'Toy Battle', imageElement: imgs[2] },
+        { name: 'Zenith', imageElement: imgs[3] },
+      ],
+    };
+
+    const batches = [];
+    let releaseSecondBatch;
+    const secondBatchGate = new Promise((r) => {
+      releaseSecondBatch = r;
+    });
+    const emittedChunks = [];
+
+    const lookupMock = async (entries) => {
+      batches.push(entries.map((e) => e.name));
+      if (batches.length === 2) await secondBatchGate;
+      return entries.map((e) => ({
+        name: e.name,
+        game: { id: batches.length, name: e.name, slug: e.name.toLowerCase().replace(/\s+/g, '-') },
+      }));
+    };
+
+    const runPromise = readDomGames(
+      { card_selector: '.product-card', selector: '.title', image_selector: '.thumb' },
+      (chunk) => emittedChunks.push(chunk.map((c) => c.name)),
+      { firstChunkSize: 2, restChunkSize: 2, lookup: lookupMock }
+    );
+
+    await new Promise((r) => setTimeout(r, 20));
+    expect(batches[0]).toEqual(['Toy Battle', 'Zenith']);
+    expect(emittedChunks[0]).toEqual(['Toy Battle', 'Zenith']);
+
+    releaseSecondBatch();
+    await runPromise;
+    expect(batches[1]).toEqual(['Hidden One', 'Hidden Two']);
+    expect(emittedChunks[1]).toEqual(['Hidden One', 'Hidden Two']);
   });
 });
