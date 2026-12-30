@@ -1145,6 +1145,7 @@ describe('createPlayImportBridge + 5 platform scraper adapters', () => {
 
     const postMsg = runtime.sentMessages.find((m) => m.action === 'postPlays');
     expect(postMsg.plays.map((play) => play.external_play_id)).toEqual(['bgg:1', 'bgg:1:1', 'bgg:2']);
+    expect(postMsg.sourceUsername).toBe('alice');
 
     const colRes = await bridge.handleRequest({
       action: 'runPlatformImport',

@@ -245,6 +245,9 @@ async function scrapeYucataPlays(ctx = {}) {
   }
 
   const scraper = ctx.scraper || YucataScraper(ctx.fetchImpl);
+  const rawLogin =
+    typeof scraper.getLoggedInUsername === 'function' ? scraper.getLoggedInUsername() : null;
+  const sourceUsername = typeof rawLogin === 'string' && rawLogin.trim() ? rawLogin.trim() : null;
   const rawPlays = await scraper.extractPlays(ctx.onProgress);
 
   if (rawPlays.length === 0) {
@@ -290,6 +293,7 @@ async function scrapeYucataPlays(ctx = {}) {
     plays: mappedPlays,
     totalScraped: rawPlays.length,
     preSkipped: unmapped,
+    ...(sourceUsername ? { sourceUsername } : {}),
   };
 }
 

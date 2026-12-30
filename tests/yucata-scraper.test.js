@@ -208,4 +208,24 @@ describe('YucataScraper', () => {
     expect(plays).toHaveLength(1);
     expect(plays[0].gameName).toBe('Maori');
   });
+
+  test('scrapeYucataPlays returns sourceUsername from scraper.getLoggedInUsername()', async () => {
+    const res = await YucataScraper.scrapeYucataPlays({
+      mapper: { mapGameId: () => 266192 },
+      scraper: {
+        getLoggedInUsername: () => '  YucataPlayer  ',
+        extractPlays: async () => [
+          {
+            yucataId: '57',
+            gameName: 'Maori',
+            date: '2026-04-09',
+            playerCount: 2,
+            outcome: 'win',
+            external_play_id: 'yucata:123',
+          },
+        ],
+      },
+    });
+    expect(res.sourceUsername).toBe('YucataPlayer');
+  });
 });

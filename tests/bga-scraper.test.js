@@ -3,10 +3,12 @@ const {
   BGAScraper,
   extractLabel,
   extractPlayerId,
+  extractUsername,
   isWinLabel,
   isLossLabel,
   coopOutcomeFromLabel,
   resolveOutcome,
+  scrapeBgaPlays,
 } = require('../src/content/bga-scraper.js');
 
 describe('BGAScraper', () => {
@@ -471,6 +473,33 @@ describe('BGAScraper', () => {
         </script>
       `;
       expect(extractPlayerId()).toBe('101279872');
+      expect(extractUsername()).toBe('bgm_e2e_companion');
+      document.body.innerHTML = '';
+    });
+
+    test('scrapeBgaPlays returns bgaUsername when globalUserInfos provides name', async () => {
+      document.body.innerHTML = `
+        <script>
+          globalUserInfos={"id":"101279872","name":"bgm_e2e_companion"};
+        </script>
+      `;
+      const result = await scrapeBgaPlays({
+        scraper: {
+          extractPlays: async () => [
+            {
+              bgaTableId: 955666251,
+              bgaSlug: 'catan',
+              gameName: 'Catan',
+              date: '2024-04-09',
+              playerCount: 2,
+              outcome: 'win',
+            },
+          ],
+        },
+        mappingData: { mappings: { catan: 13 } },
+      });
+      expect(result.bgaPlayerId).toBe('101279872');
+      expect(result.bgaUsername).toBe('bgm_e2e_companion');
       document.body.innerHTML = '';
     });
   });

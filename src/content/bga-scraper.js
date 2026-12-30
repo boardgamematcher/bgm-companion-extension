@@ -324,21 +324,29 @@ function extractLabel(text) {
  *
  * @returns {string|null}
  */
+function readInlineBgaScriptField(scriptFilterRegex, fieldRegex) {
+  if (typeof document === 'undefined') return null;
+  const scripts = document.querySelectorAll('script:not([src])');
+  for (const script of scripts) {
+    const text = script.textContent || '';
+    if (!scriptFilterRegex.test(text)) continue;
+    const m = text.match(fieldRegex);
+    if (m && m[1].trim()) return m[1].trim();
+  }
+  return null;
+}
+
 function extractPlayerId() {
   if (document.body) {
     const bodyId = document.body.getAttribute('data-current-user-id');
     if (bodyId && bodyId !== '0') return bodyId;
   }
 
-  const scripts = document.querySelectorAll('script:not([src])');
-  for (const script of scripts) {
-    const text = script.textContent || '';
-    if (!/bgaConfig|globalUserInfos/i.test(text)) continue;
-    const m = text.match(
-      /(?:bgaConfig|globalUserInfos)[\s\S]{0,500}?(?:["']id["']|\bid)\s*:\s*["']?(\d+)/i
-    );
-    if (m) return m[1];
-  }
+  const scriptId = readInlineBgaScriptField(
+    /bgaConfig|globalUserInfos/i,
+    /(?:bgaConfig|globalUserInfos)[\s\S]{0,500}?(?:["']id["']|\bid)\s*:\s*["']?(\d+)/i
+  );
+  if (scriptId) return scriptId;
 
   const cookieId = readPlayerIdFromCookie(document.cookie || '');
   if (cookieId) return cookieId;
@@ -358,6 +366,17 @@ function extractPlayerId() {
         ? url.searchParams.get('id')
         : null;
   return profileId && /^[1-9]\d*$/.test(profileId) ? profileId : null;
+}
+
+/**
+ * Resolve the logged-in player's BGA display username from inline `globalUserInfos`.
+ * @returns {string|null}
+ */
+function extractUsername() {
+  return readInlineBgaScriptField(
+    /globalUserInfos/i,
+    /globalUserInfos[\s\S]{0,500}?["']name["']\s*:\s*["']([^"']+)["']/i
+  );
 }
 
 /**
@@ -425,6 +444,7 @@ async function scrapeBgaPlays(ctx = {}) {
     err.code = 'NOT_LOGGED_IN_BGA';
     throw err;
   }
+  const bgaUsername = extractUsername();
 
   const mappings = ctx.mappingData?.mappings || {};
   const scraper = ctx.scraper || BGAScraper(ctx.fetchImpl, ctx.tokenOverride);
@@ -493,6 +513,7 @@ async function scrapeBgaPlays(ctx = {}) {
     allowEmptySummary: true,
     playerStats,
     bgaPlayerId: String(playerId),
+    ...(bgaUsername ? { bgaUsername } : {}),
   };
 }
 
@@ -519,6 +540,7 @@ if (typeof window !== 'undefined') {
   window.coopOutcomeFromLabel = coopOutcomeFromLabel;
   window.resolveOutcome = resolveOutcome;
   window.extractPlayerId = extractPlayerId;
+  window.extractUsername = extractUsername;
   window.readPlayerIdFromCookie = readPlayerIdFromCookie;
 }
 
@@ -532,6 +554,7 @@ if (typeof module !== 'undefined' && module.exports) {
     coopOutcomeFromLabel,
     resolveOutcome,
     extractPlayerId,
+    extractUsername,
     readPlayerIdFromCookie,
     scrapeBgaPlays,
     registerBgaPlayScraper,

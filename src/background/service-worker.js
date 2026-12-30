@@ -232,6 +232,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       platformSlug: message.platformSlug,
       bgaPlayerId: message.bgaPlayerId,
       bgaUsername: message.bgaUsername,
+      sourceUsername: message.sourceUsername,
     })
       .then((results) => sendResponse({ success: true, results }))
       .catch((error) => sendResponse({ success: false, error: error.message }));
@@ -539,12 +540,13 @@ async function getAllowedTournamentGroups({ force = false } = {}) {
   return groupIds;
 }
 
-async function postPlays(plays, { platformSlug, bgaPlayerId, bgaUsername } = {}) {
+async function postPlays(plays, { platformSlug, bgaPlayerId, bgaUsername, sourceUsername } = {}) {
   const res = await BgmClient.postPlays(plays, platformSlug, {
     batchSize: 200,
     platformSlug,
     bgaPlayerId,
     bgaUsername,
+    sourceUsername,
     onProgress: ({ sent, total }) => {
       chrome.runtime
         .sendMessage({
