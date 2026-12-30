@@ -363,6 +363,9 @@
           msg.bgaPlayerId = String(rawObj.bgaPlayerId);
           if (rawObj.bgaUsername) msg.bgaUsername = String(rawObj.bgaUsername);
         }
+        if (i === 0 && typeof rawObj.sourceUsername === 'string' && rawObj.sourceUsername.trim()) {
+          msg.sourceUsername = rawObj.sourceUsername.trim();
+        }
         const bgRes = await sendRuntimeMessage(msg);
 
         if (!bgRes || !bgRes.success) {

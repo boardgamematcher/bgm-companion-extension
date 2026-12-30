@@ -354,6 +354,46 @@ describe('BgmClient', () => {
       expect(res429.success).toBe(false);
       expect(res429.errors).toEqual(['Rate limited by BGM']);
     });
+
+    test('includes source_username on first chunk only when provided', async () => {
+      const bodies = [];
+      const client = createBgmClient({
+        fetchImpl: (url, opts) => {
+          if (url.endsWith('/api/csrf')) return jsonResponse({ csrftoken: 'tok' });
+          bodies.push(JSON.parse(opts.body));
+          return jsonResponse({ play_sessions: [{ id: 1 }], skipped_games: [], skipped_duplicates: 0 });
+        },
+      });
+
+      await client.postPlays(makePlays(150), 'bgg', {
+        platformSlug: 'boardgamegeek',
+        sourceUsername: '  JulienBGG  ',
+      });
+
+      expect(bodies).toHaveLength(2);
+      expect(bodies[0].source_username).toBe('JulienBGG');
+      expect(bodies[1].source_username).toBeUndefined();
+
+      const retryBodies = [];
+      let attempt = 0;
+      const retryClient = createBgmClient({
+        fetchImpl: (url, opts) => {
+          if (url.endsWith('/api/csrf')) return jsonResponse({ csrftoken: 'tok' });
+          attempt += 1;
+          retryBodies.push(JSON.parse(opts.body));
+          if (attempt === 1) return jsonResponse({ error: 'transient' }, 500);
+          return jsonResponse({ play_sessions: [{ id: 1 }], skipped_games: [], skipped_duplicates: 0 });
+        },
+      });
+      await retryClient.postPlays(makePlays(250), 'bgg', {
+        platformSlug: 'boardgamegeek',
+        sourceUsername: 'JulienBGG',
+      });
+      expect(retryBodies).toHaveLength(3);
+      expect(retryBodies[0].source_username).toBe('JulienBGG');
+      expect(retryBodies[1].source_username).toBe('JulienBGG');
+      expect(retryBodies[2].source_username).toBeUndefined();
+    });
   });
 
   describe('canonical URL builders', () => {

@@ -241,7 +241,15 @@ function createBgmClient({
   async function postPlays(
     plays,
     source,
-    { batchSize = 100, onProgress, platformSlug, endpoint, bgaPlayerId, bgaUsername } = {}
+    {
+      batchSize = 100,
+      onProgress,
+      platformSlug,
+      endpoint,
+      bgaPlayerId,
+      bgaUsername,
+      sourceUsername,
+    } = {}
   ) {
     const normalizedSource = source ? PLAY_SOURCE_MAP[source] || source : undefined;
     const resolvedPlatformSlug =
@@ -280,6 +288,10 @@ function createBgmClient({
       };
     }
 
+    const trimmedSourceUsername =
+      typeof sourceUsername === 'string' && sourceUsername.trim() ? sourceUsername.trim() : null;
+    let sentSourceUsername = false;
+
     for (let i = 0; i < total; i += chunkSize) {
       const chunk = allPlays.slice(i, i + chunkSize);
       const body = { plays: chunk };
@@ -289,6 +301,9 @@ function createBgmClient({
       if (isBgaKeyed && i === 0 && bgaPlayerId) {
         body.bga_player_id = String(bgaPlayerId);
         if (bgaUsername) body.bga_username = String(bgaUsername);
+      }
+      if (!sentSourceUsername && trimmedSourceUsername) {
+        body.source_username = trimmedSourceUsername;
       }
 
       const res = await request(targetEndpoint, {
@@ -315,6 +330,8 @@ function createBgmClient({
         errors.push(`API error ${res.status}: ${text}`);
         continue;
       }
+
+      if (body.source_username) sentSourceUsername = true;
 
       const result = await res.json();
       const postedBatch = Array.isArray(result.play_sessions) ? result.play_sessions : [];

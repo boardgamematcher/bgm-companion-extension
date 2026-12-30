@@ -274,6 +274,7 @@ async function scrapeBggPlays(ctx = {}) {
     })),
     totalScraped: plays.length,
     preSkipped: 0,
+    sourceUsername: username,
   };
 }
 

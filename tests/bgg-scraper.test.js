@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 const { describe, test, expect } = require('@jest/globals');
-const { BGGScraper } = require('../src/content/bgg-scraper.js');
+const { BGGScraper, scrapeBggPlays } = require('../src/content/bgg-scraper.js');
 
 describe('BGGScraper', () => {
   test('parsePlaysXml counts <player> elements when numplayers is absent and expands quantity', () => {
@@ -87,5 +87,30 @@ describe('BGGScraper', () => {
     expect(calls).toHaveLength(2);
     expect(plays).toHaveLength(201);
     expect(plays[200].gameName).toBe('Ark Nova');
+  });
+
+  test('scrapeBggPlays returns sourceUsername from options.username or scraper.getUsername()', async () => {
+    const fakeScraper = {
+      getUsername: () => 'DomBggUser',
+      extractPlays: async () => [
+        {
+          bggId: 266192,
+          gameName: 'Wingspan',
+          date: '2026-12-01',
+          playerCount: 3,
+          outcome: 'win',
+          external_play_id: 'bgg:10',
+        },
+      ],
+    };
+
+    const fromOption = await scrapeBggPlays({
+      scraper: fakeScraper,
+      options: { username: '  CookieBggUser  ' },
+    });
+    expect(fromOption.sourceUsername).toBe('CookieBggUser');
+
+    const fromDom = await scrapeBggPlays({ scraper: fakeScraper });
+    expect(fromDom.sourceUsername).toBe('DomBggUser');
   });
 });
