@@ -2963,5 +2963,17 @@
   "overlayMissingSent": {
     "message": "Suggested, thanks!",
     "description": "Confirmation text shown after suggesting a missing board game."
+  },
+  "overlayCollapse": {
+    "message": "Collapse to compact pill",
+    "description": "Tooltip and aria-label for the − button that collapses the overlay card to a compact pill."
+  },
+  "overlayExpand": {
+    "message": "Expand",
+    "description": "Short button label on the compact inline pill to expand the full BGM card."
+  },
+  "overlayExpandCard": {
+    "message": "Expand BoardGameMatcher card",
+    "description": "Accessible aria-label and tooltip for expanding the compact BGM pill."
   }
 }

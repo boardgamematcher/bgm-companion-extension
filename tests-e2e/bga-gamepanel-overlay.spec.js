@@ -21,18 +21,37 @@ test('BGA game panel renders the BGM overlay', async ({ context }) => {
   const overlay = page.locator('#bgm-overlay');
   await expect(overlay).toBeVisible({ timeout: 8000 });
   await expect(overlay.locator('.bgm-floating-pill')).toBeVisible();
+  await expect(overlay.locator('.bgm-floating-pill')).toHaveAttribute('aria-expanded', 'false');
   await expect(overlay.locator('.bgm-floating-pill-label')).toHaveText('★ 3.8');
+  await expect(overlay.locator('.bgm-pill-collection')).toBeVisible();
   await expect(overlay.locator('.bgm-strip-card')).toBeHidden();
 
   // Clicking the compact floating badge expands the full BGM card
   await overlay.locator('.bgm-floating-pill').click();
   await expect(overlay.locator('.bgm-strip-card')).toBeVisible();
+  await expect(overlay.locator('.bgm-overlay-collapse')).toBeVisible();
+  await expect(overlay.locator('.bgm-overlay-collapse')).toHaveAttribute('aria-expanded', 'true');
   await expect(overlay.locator('.bgm-strip-comm')).toHaveText('★ 3.8');
   await expect(overlay.locator('.bgm-strip-pl[data-type="wanttoplay"].bgm-active')).toHaveCount(1);
   await expect(overlay.locator('.bgm-overlay-open-link')).toHaveAttribute(
     'href',
     'https://boardgamematcher.com/game/cafe'
   );
+
+  // Escape collapses expanded floating card back to compact pill without dismissing
+  await overlay.locator('.bgm-overlay-collapse').focus();
+  await page.keyboard.press('Escape');
+  await expect(overlay).toBeVisible();
+  await expect(overlay.locator('.bgm-strip-card')).toBeHidden();
+  await expect(overlay.locator('.bgm-floating-pill')).toBeVisible();
+  await expect(overlay.locator('.bgm-floating-pill')).toHaveAttribute('aria-expanded', 'false');
+
+  // Re-expand via + button and collapse via − button
+  await overlay.locator('.bgm-pill-expand').click();
+  await expect(overlay.locator('.bgm-strip-card')).toBeVisible();
+  await overlay.locator('.bgm-overlay-collapse').click();
+  await expect(overlay.locator('.bgm-strip-card')).toBeHidden();
+  await expect(overlay.locator('.bgm-floating-pill')).toBeVisible();
 });
 
 // ── Subdomain variant ─────────────────────────────────────────────────────────

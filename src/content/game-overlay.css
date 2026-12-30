@@ -47,61 +47,26 @@
   box-shadow: var(--bgm-shadow-sm);
 }
 
-:host(#bgm-overlay.bgm-overlay-inline) .bgm-overlay-header {
-  display: none;
-}
-
-.bgm-inline-dismiss {
-  display: none;
-}
-
-:host(#bgm-overlay.bgm-overlay-inline) .bgm-inline-dismiss {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: none;
-  border-radius: var(--bgm-radius-sm);
-  background: transparent;
-  color: var(--bgm-text-muted);
-  font-size: 15px;
-  line-height: 1;
-  cursor: pointer;
-  opacity: 0.55;
-  transition:
-    opacity var(--bgm-duration-fast) var(--bgm-ease),
-    color var(--bgm-duration-fast) var(--bgm-ease),
-    background var(--bgm-duration-fast) var(--bgm-ease);
-}
-
-:host(#bgm-overlay.bgm-overlay-inline) .bgm-inline-dismiss:hover,
-:host(#bgm-overlay.bgm-overlay-inline) .bgm-inline-dismiss:focus-visible {
-  opacity: 1;
-  color: var(--bgm-text-primary);
-  background: var(--bgm-bg-elevated);
-}
-
-:host(#bgm-overlay.bgm-overlay-inline) .bgm-u-body {
-  padding-right: 32px;
-}
-
-/* ── Compact floating badge mode (BGA /gamepanel) ── */
+/* ── Unified expanded / compact pill state (BGA floating & inline retail/BGG/Yucata) ── */
 :host(#bgm-overlay.bgm-overlay-bga) {
   bottom: 52px;
   right: 16px;
 }
 
-:host(#bgm-overlay.bgm-overlay-badge-mode:not(.bgm-overlay-expanded)) {
+:host(#bgm-overlay:not(.bgm-overlay-expanded):not(.bgm-overlay-miss)) .bgm-overlay-panel {
+  display: none;
+}
+
+:host(#bgm-overlay.bgm-overlay-expanded) .bgm-floating-pill-wrap {
+  display: none;
+}
+
+:host(#bgm-overlay.bgm-overlay-badge-mode:not(.bgm-overlay-expanded):not(.bgm-overlay-miss)) {
   width: auto;
 }
 
-:host(#bgm-overlay.bgm-overlay-badge-mode:not(.bgm-overlay-expanded)) .bgm-shadow-root {
+:host(#bgm-overlay.bgm-overlay-badge-mode:not(.bgm-overlay-expanded):not(.bgm-overlay-miss))
+  .bgm-shadow-root {
   width: auto;
   border-top: 1px solid var(--bgm-border-hover);
   border-radius: var(--bgm-radius-pill);
@@ -109,19 +74,22 @@
   background: var(--bgm-bg-base);
 }
 
-:host(#bgm-overlay.bgm-overlay-badge-mode:not(.bgm-overlay-expanded)) .bgm-overlay-panel {
-  display: none;
-}
-
-:host(#bgm-overlay.bgm-overlay-badge-mode.bgm-overlay-expanded) .bgm-floating-pill-wrap {
-  display: none;
-}
-
 .bgm-floating-pill-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 4px 6px 4px 6px;
+  gap: 4px;
+  padding: 4px 6px;
+}
+
+:host(#bgm-overlay.bgm-overlay-inline:not(.bgm-overlay-expanded):not(.bgm-overlay-miss))
+  .bgm-floating-pill-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  box-sizing: border-box;
+  gap: 10px;
+  padding: 6px 10px 6px 12px;
 }
 
 .bgm-floating-pill {
@@ -137,6 +105,7 @@
   font-weight: 700;
   cursor: pointer;
   line-height: 1;
+  min-width: 0;
 }
 
 .bgm-floating-pill:hover .bgm-floating-pill-label {
@@ -149,15 +118,98 @@
   white-space: nowrap;
 }
 
+:host(#bgm-overlay.bgm-overlay-retail) .bgm-floating-pill-label {
+  color: var(--bgm-amber);
+}
+
+.bgm-pill-collection {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--bgm-radius-pill);
+  background: var(--bgm-amber-glow);
+  color: var(--bgm-amber);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bgm-pill-collection[hidden] {
+  display: none;
+}
+
+.bgm-pill-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.bgm-pill-expand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--bgm-brand-amber, var(--bgm-amber));
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: var(--bgm-radius-sm);
+  min-width: 20px;
+  min-height: 20px;
+  padding: 0;
+  transition:
+    color var(--bgm-duration-fast) var(--bgm-ease),
+    background var(--bgm-duration-fast) var(--bgm-ease);
+}
+
+.bgm-pill-expand:hover,
+.bgm-pill-expand:focus-visible {
+  background: var(--bgm-bg-elevated);
+  color: var(--bgm-text-primary);
+}
+
+.bgm-pill-expand-text {
+  display: none;
+}
+
+:host(#bgm-overlay.bgm-overlay-inline) .bgm-pill-expand {
+  padding: 3px 9px;
+  min-height: 24px;
+  background: var(--bgm-bg-elevated);
+  border: 1px solid var(--bgm-border-hover);
+  color: var(--bgm-text-primary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+:host(#bgm-overlay.bgm-overlay-inline) .bgm-pill-expand:hover,
+:host(#bgm-overlay.bgm-overlay-inline) .bgm-pill-expand:focus-visible {
+  background: var(--bgm-bg-hover);
+}
+
+:host(#bgm-overlay.bgm-overlay-inline) .bgm-pill-expand-text {
+  display: inline;
+}
+
+:host(#bgm-overlay.bgm-overlay-inline) .bgm-pill-expand-icon {
+  display: none;
+}
+
 .bgm-floating-pill-dismiss {
   min-width: 20px;
   min-height: 20px;
   font-size: 14px;
   padding: 0;
-  opacity: 0.6;
+  opacity: 0.7;
 }
 
-.bgm-floating-pill-dismiss:hover {
+.bgm-floating-pill-dismiss:hover,
+.bgm-floating-pill-dismiss:focus-visible {
   opacity: 1;
 }
 
@@ -335,13 +387,8 @@
   font-size: 11px;
 }
 
-:host(#bgm-overlay.bgm-overlay-retail) .bgm-u-badge {
-  display: inline-flex;
-  align-items: center;
-}
-
 :host(#bgm-overlay.bgm-overlay-retail) .bgm-u-body {
-  padding: 10px 32px 8px 14px;
+  padding: 10px 14px 8px;
 }
 
 :host(#bgm-overlay.bgm-overlay-retail) .bgm-u-info {
@@ -579,9 +626,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 9px 12px 8px;
+  padding: 7px 12px;
   border-bottom: 1px solid var(--bgm-border);
   background: var(--bgm-amber-glow);
+}
+
+:host(#bgm-overlay.bgm-overlay-inline) .bgm-overlay-header {
+  padding: 6px 12px;
+}
+
+.bgm-overlay-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .bgm-overlay-brand {
@@ -615,6 +672,7 @@
   letter-spacing: 0.3px;
 }
 
+.bgm-overlay-collapse,
 .bgm-overlay-dismiss {
   background: none;
   border: none;
@@ -624,16 +682,23 @@
   min-height: 24px;
   padding: 2px 4px;
   font-size: 16px;
+  font-weight: 700;
   line-height: 1;
   border-radius: var(--bgm-radius-sm);
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: color var(--bgm-duration-fast) var(--bgm-ease);
+  transition:
+    color var(--bgm-duration-fast) var(--bgm-ease),
+    background var(--bgm-duration-fast) var(--bgm-ease);
 }
 
-.bgm-overlay-dismiss:hover {
+.bgm-overlay-collapse:hover,
+.bgm-overlay-collapse:focus-visible,
+.bgm-overlay-dismiss:hover,
+.bgm-overlay-dismiss:focus-visible {
   color: var(--bgm-text-primary);
+  background: var(--bgm-bg-elevated);
 }
 
 /* Body */

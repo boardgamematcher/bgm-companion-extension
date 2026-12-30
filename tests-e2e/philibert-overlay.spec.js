@@ -45,9 +45,32 @@ test('Philibert product page renders the BGM overlay (BGM-976)', async ({ contex
     'href',
     'https://boardgamematcher.com/game/catan'
   );
-  // Discrete × dismiss button is visible on inline retail overlays and hides the card
-  const dismissBtn = overlay.locator('.bgm-inline-dismiss');
+
+  // Prototype B unified mini-header: − (collapse) and × (dismiss)
+  const collapseBtn = overlay.locator('.bgm-overlay-collapse');
+  const dismissBtn = overlay.locator('.bgm-overlay-header .bgm-overlay-dismiss');
+  await expect(collapseBtn).toBeVisible();
+  await expect(collapseBtn).toHaveAttribute('aria-expanded', 'true');
   await expect(dismissBtn).toBeVisible();
+
+  // Collapse in place to compact pill (shows 5★ rating + collection status) and persists per domain
+  await collapseBtn.click();
+  await expect(overlay.locator('.bgm-strip-card')).toBeHidden();
+  await expect(overlay.locator('.bgm-floating-pill')).toBeVisible();
+  await expect(overlay.locator('.bgm-floating-pill')).toHaveAttribute('aria-expanded', 'false');
+  await expect(overlay.locator('.bgm-floating-pill-label')).toHaveText('★ 3.6');
+  await expect(overlay.locator('.bgm-pill-collection')).toBeVisible();
+
+  // Reloading Philibert remembers compact mode for philibertnet.com
+  await page.reload();
+  await expect(overlay).toBeVisible({ timeout: 8000 });
+  await expect(overlay.locator('.bgm-strip-card')).toBeHidden();
+  await expect(overlay.locator('.bgm-pill-expand')).toBeVisible();
+
+  // Expand back via explicit Expand/Déplier button, then dismiss via ×
+  await overlay.locator('.bgm-pill-expand').click();
+  await expect(overlay.locator('.bgm-strip-card')).toBeVisible();
+  await expect(collapseBtn).toHaveAttribute('aria-expanded', 'true');
   await dismissBtn.click();
   await expect(overlay).toHaveCount(0, { timeout: 2000 });
 });
