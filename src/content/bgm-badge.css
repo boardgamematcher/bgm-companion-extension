@@ -146,7 +146,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 4px 8px;
+  padding: 2px 6px 2px 8px;
   background: var(--bgm-bg-surface);
   border-top: 2px solid var(--bgm-brand-amber, var(--bgm-amber));
   font-size: 11px;
@@ -158,6 +158,7 @@
   font-weight: 800;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .bgm-cat-inline-rating small {
@@ -171,6 +172,13 @@
   letter-spacing: 0.5px;
 }
 
+.bgm-cat-inline-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
 .bgm-cat-inline-link {
   color: var(--bgm-amber);
   font-weight: 600;
@@ -181,6 +189,31 @@
 .bgm-cat-inline-link:hover {
   color: var(--bgm-amber-bright);
   text-decoration: underline;
+}
+
+.bgm-cat-inline-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--bgm-radius-sm);
+  color: var(--bgm-text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    color var(--bgm-duration-fast) var(--bgm-ease),
+    background var(--bgm-duration-fast) var(--bgm-ease),
+    border-color var(--bgm-duration-fast) var(--bgm-ease);
+}
+
+.bgm-cat-inline-mode-btn:hover {
+  color: var(--bgm-amber);
+  background: var(--bgm-amber-glow);
+  border-color: color-mix(in srgb, var(--bgm-amber) 35%, transparent);
 }
 
 /* ── Inline wishlist badge ──────────────────────────────────────────────── */

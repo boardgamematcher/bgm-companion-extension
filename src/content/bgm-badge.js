@@ -338,7 +338,11 @@
     return `<a class="bgm-wishlist-badge bgm-badge bgm-badge--inline" href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer"><span class="bgm-wishlist-mark">BGM</span>${escapeHtml(label)}</a>`;
   }
 
-  function buildCatalogInlineHtml({ game, seeMoreLabel }) {
+  function buildCatalogInlineHtml({
+    game,
+    seeMoreLabel,
+    switchToBadgeLabel = 'Switch back to compact badge (details on hover)',
+  }) {
     const pick = getPickDisplayRating();
     const rating = pick(game);
     const ratingHtml =
@@ -346,7 +350,19 @@
         ? `<span class="bgm-cat-inline-rating">★ ${rating.toFixed(1)}<small>/5</small></span>`
         : `<span class="bgm-cat-inline-rating bgm-cat-inline-none">BGM</span>`;
     const gameUrl = resolveGameUrl(game?.slug || '');
-    return `<div class="bgm-cat-inline bgm-badge bgm-badge--inline">${ratingHtml}<a class="bgm-cat-inline-link" href="${escapeAttr(gameUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(seeMoreLabel)} →</a></div>`;
+    const safeSwitchLabel = escapeAttr(switchToBadgeLabel);
+    const badgeIconSvg =
+      '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+      '<rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.5" />' +
+      '<rect x="7.5" y="3.75" width="4.75" height="3" rx="1" fill="currentColor" />' +
+      '</svg>';
+    return (
+      `<div class="bgm-cat-inline bgm-badge bgm-badge--inline">${ratingHtml}` +
+      `<span class="bgm-cat-inline-actions">` +
+      `<a class="bgm-cat-inline-link" href="${escapeAttr(gameUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(seeMoreLabel)} →</a>` +
+      `<button type="button" class="bgm-cat-inline-mode-btn" title="${safeSwitchLabel}" aria-label="${safeSwitchLabel}">${badgeIconSvg}</button>` +
+      `</span></div>`
+    );
   }
 
   function getPickDisplayRating() {
@@ -456,6 +472,8 @@
     href = '',
     label = '',
     seeMoreLabel = 'See more on BGM',
+    switchToBadgeLabel = 'Switch back to compact badge (details on hover)',
+    onSwitchToBadge = null,
     theme = null,
     themeController = null,
     cssFiles = [TOKENS_CSS_FILE, BASE_CSS_FILE],
@@ -470,7 +488,7 @@
 
     const innerHtml = isWishlist
       ? buildWishlistInlineHtml({ href, label })
-      : buildCatalogInlineHtml({ game, seeMoreLabel });
+      : buildCatalogInlineHtml({ game, seeMoreLabel, switchToBadgeLabel });
 
     const { root } = mountShadow(host, {
       cssFiles,
@@ -480,7 +498,17 @@
       innerHtml,
     });
 
-    if (!isWishlist) bindOpenTab(root, sendMessage);
+    if (!isWishlist) {
+      bindOpenTab(root, sendMessage);
+      const modeBtn = root.querySelector('.bgm-cat-inline-mode-btn');
+      if (modeBtn && typeof onSwitchToBadge === 'function') {
+        modeBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onSwitchToBadge(host, modeBtn, e);
+        });
+      }
+    }
     return host;
   }
 

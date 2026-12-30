@@ -200,4 +200,12 @@ test('Veepee catalog, badge mode: hovering badge opens tooltip with inline-mode 
 
   await expect(page.locator('.bgm-cat-inline')).toHaveCount(1, { timeout: 5000 });
   await expect(page.locator('.bgm-cat-badge')).toHaveCount(0);
+
+  // Click the inline bar's switch-to-badge button -> live-switches inline strips back to compact badges
+  const inlineBackBtn = page.locator('.bgm-cat-inline .bgm-cat-inline-mode-btn');
+  await expect(inlineBackBtn).toBeVisible();
+  await inlineBackBtn.click();
+
+  await expect(page.locator('.bgm-cat-badge')).toHaveCount(1, { timeout: 5000 });
+  await expect(page.locator('.bgm-cat-inline')).toHaveCount(0);
 });

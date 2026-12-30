@@ -1257,6 +1257,9 @@
   "tooltipSwitchToInline": {
     "message": "Passa alla barra inline"
   },
+  "inlineSwitchToBadge": {
+    "message": "Torna al badge compatto (dettagli al passaggio)"
+  },
   "tooltipDisplaySettings": {
     "message": "Impostazioni di visualizzazione"
   },

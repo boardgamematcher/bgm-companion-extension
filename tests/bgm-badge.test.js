@@ -176,6 +176,29 @@ describe('BgmBadge unified Shadow DOM component (BGM-1560)', () => {
     expect(anchor).not.toBeNull();
     expect(anchor.getAttribute('href')).toBe('https://boardgamematcher.com/game/catan');
     expect(anchor.textContent).toContain('✓ On your wishlist');
+    expect(wishlistHost.shadowRoot.querySelector('.bgm-cat-inline-mode-btn')).toBeNull();
+  });
+
+  test('catalog inline badge renders monochrome switch-to-badge button and triggers onSwitchToBadge on click (BGM-1910)', () => {
+    const onSwitchToBadge = jest.fn();
+    const host = BgmBadge.createInlineBadge({
+      kind: 'catalog',
+      game: { id: 1, name: 'Wingspan', slug: 'wingspan', display_rating: 8.2 },
+      seeMoreLabel: 'See more on BGM',
+      switchToBadgeLabel: 'Switch back to compact badge (details on hover)',
+      onSwitchToBadge,
+      theme: 'dark',
+    });
+
+    const btn = host.shadowRoot.querySelector('.bgm-cat-inline-mode-btn');
+    expect(btn).not.toBeNull();
+    expect(btn.getAttribute('type')).toBe('button');
+    expect(btn.getAttribute('title')).toBe('Switch back to compact badge (details on hover)');
+    expect(btn.getAttribute('aria-label')).toBe('Switch back to compact badge (details on hover)');
+    expect(btn.querySelector('svg')).not.toBeNull();
+
+    btn.click();
+    expect(onSwitchToBadge).toHaveBeenCalledTimes(1);
   });
 
   test('detail surface mounts BgmGameCard inside open Shadow DOM', () => {
