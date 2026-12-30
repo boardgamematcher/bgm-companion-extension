@@ -3,9 +3,6 @@
 // zero clipboardRead permission — on-demand activeTab/scripting extraction + manual paste).
 // Loaded via <script src="bga-table-share.js"> in popup.html and CommonJS require() in Jest.
 (function (root) {
-  const BGA_TABLE_LINK_RE =
-    /^https:\/\/(?:bga\.li\/t\/[1-9]\d*|(?:[a-z0-9-]+\.)*boardgamearena\.com\/table\?table=[1-9]\d*)$/i;
-
   function resolveHelpers() {
     if (root.BgmPopupHelpers) return root.BgmPopupHelpers;
     if (typeof module !== 'undefined' && typeof module.require === 'function') {
@@ -26,9 +23,34 @@
     }
   }
 
+  function normalizeBgaTableLink(raw) {
+    if (typeof raw !== 'string') return null;
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== 'https:') return null;
+      const host = parsed.hostname.toLowerCase();
+      if (host === 'bga.li') {
+        const match = parsed.pathname.match(/^\/t\/([1-9]\d*)\/?$/);
+        return match ? `https://bga.li/t/${match[1]}` : null;
+      }
+      if (host === 'boardgamearena.com' || host.endsWith('.boardgamearena.com')) {
+        if (!/^\/table\/?$/i.test(parsed.pathname)) return null;
+        const values = parsed.searchParams.getAll('table');
+        if (values.length !== 1) return null;
+        const tableId = values[0];
+        if (!/^[1-9]\d*$/.test(tableId)) return null;
+        return `https://boardgamearena.com/table?table=${tableId}`;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
   function isValidBgaTableLink(raw) {
-    if (typeof raw !== 'string') return false;
-    return BGA_TABLE_LINK_RE.test(raw.trim());
+    return Boolean(normalizeBgaTableLink(raw));
   }
 
   // Serialized and injected on-demand into the active BGA /table* tab via chrome.scripting.executeScript.
@@ -64,7 +86,16 @@
     }
 
     let gameName = '';
-    const nameSelectors = ['#game_name', '.gamename', '.table_game_name', 'h1'];
+    const nameSelectors = [
+      'a#table_name',
+      '#table_name',
+      'a#game_name',
+      '#game_name',
+      '.gamename',
+      '.table_game_name',
+      'a[href*="/gamepanel?game="]',
+      'h1',
+    ];
     for (const sel of nameSelectors) {
       const node = document.querySelector(sel);
       const txt = (node?.textContent || '').trim();
@@ -78,9 +109,87 @@
         .replace(/\s*[•·|-]\s*Board Game Arena.*$/i, '')
         .replace(/^Play\s+/i, '')
         .trim();
+      const victoryMatch = gameName.match(/^(.+?):\s+[^:]+\s+victory!$/i);
+      if (victoryMatch) gameName = victoryMatch[1].trim();
     }
 
-    return { gameName, inviteUrl };
+    let bgaSlug = '';
+    const slugSelectors = [
+      'a#table_name[href*="gamepanel?game="]',
+      'a#game_name[href*="gamepanel?game="]',
+      'a[href*="/gamepanel?game="]',
+      'a[href*="gamepanel?game="]',
+    ];
+    for (const sel of slugSelectors) {
+      const node = document.querySelector(sel);
+      const href = node?.getAttribute?.('href') || node?.href || '';
+      if (!href) continue;
+      try {
+        const parsed = new URL(href, 'https://boardgamearena.com');
+        const slug = (parsed.searchParams.get('game') || '').trim().toLowerCase();
+        if (slug && /^[a-z0-9_-]+$/.test(slug)) {
+          bgaSlug = slug;
+          break;
+        }
+      } catch {
+        // Ignore malformed href
+      }
+    }
+
+    const isVisible = (el) => {
+      if (!el) return false;
+      let cur = el;
+      while (cur && cur.nodeType === 1) {
+        if (cur.hidden === true) return false;
+        if (cur.style && cur.style.display === 'none') return false;
+        if (typeof getComputedStyle === 'function' && getComputedStyle(cur).display === 'none') {
+          return false;
+        }
+        cur = cur.parentElement;
+      }
+      return true;
+    };
+
+    let isEndgame = false;
+    const resultPanel = document.querySelector('#game_result_panel');
+    if (isVisible(resultPanel)) {
+      const resultContent = document.querySelector('#game_result_content');
+      if (
+        !resultContent ||
+        resultContent.children?.length > 0 ||
+        Boolean(resultContent.textContent?.trim())
+      ) {
+        isEndgame = true;
+      }
+    }
+    if (!isEndgame && isVisible(document.querySelector('#game_end_links'))) {
+      isEndgame = true;
+    }
+    if (!isEndgame) {
+      const legacySelectors = [
+        '#game_result',
+        '#endgame_result',
+        '#table_stats',
+        '.table_stats',
+        '.endgame_panel',
+        '#ranking_result',
+        '.game_result_box',
+        '.bga-endgame',
+        '[data-table-status="finished"]',
+        '.table_status_finished',
+        '.table_finished',
+        '.board-score-entry',
+        'table.statstable',
+      ];
+      for (const sel of legacySelectors) {
+        if (isVisible(document.querySelector(sel))) {
+          isEndgame = true;
+          break;
+        }
+      }
+    }
+
+    return { gameName, bgaSlug, inviteUrl, isEndgame };
   }
 
   function createBgaTableShareWorkflow({
@@ -101,7 +210,9 @@
     let activeKey = null;
     let collapsed = false;
     let loading = false;
+    let tableIsEndgame = false;
     let detectedGameName = '';
+    let detectedBgaSlug = '';
     let detectedInviteUrl = '';
     let manualUrl = '';
     let invitations = [];
@@ -127,7 +238,7 @@
 
     function getActiveTableUrl() {
       const candidate = (detectedInviteUrl || manualUrl || '').trim();
-      return isValidBgaTableLink(candidate) ? candidate : '';
+      return normalizeBgaTableLink(candidate) || '';
     }
 
     function resolvePartner(inv, currentUser) {
@@ -169,7 +280,7 @@
 
     async function extractFromTab(tab) {
       if (!tab?.id || !scriptingApi || typeof scriptingApi.executeScript !== 'function') {
-        return { gameName: '', inviteUrl: '' };
+        return { gameName: '', bgaSlug: '', inviteUrl: '', isEndgame: false };
       }
       try {
         const results = await scriptingApi.executeScript({
@@ -177,26 +288,41 @@
           func: extractBgaTableInfoFromPage,
         });
         const res = results?.[0]?.result;
+        const normalizedInvite =
+          typeof res?.inviteUrl === 'string' ? normalizeBgaTableLink(res.inviteUrl) || '' : '';
         return {
           gameName: typeof res?.gameName === 'string' ? res.gameName.trim() : '',
-          inviteUrl:
-            typeof res?.inviteUrl === 'string' && isValidBgaTableLink(res.inviteUrl)
-              ? res.inviteUrl.trim()
-              : '',
+          bgaSlug: typeof res?.bgaSlug === 'string' ? res.bgaSlug.trim().toLowerCase() : '',
+          inviteUrl: normalizedInvite,
+          isEndgame: Boolean(res?.isEndgame),
         };
       } catch {
-        return { gameName: '', inviteUrl: '' };
+        return { gameName: '', bgaSlug: '', inviteUrl: '', isEndgame: false };
       }
     }
 
     async function loadForTab(tab, user) {
-      loading = true;
       sentSummary = null;
       errorMsg = '';
+
+      const pageInfo = await extractFromTab(tab);
+      detectedGameName = pageInfo.gameName || '';
+      detectedBgaSlug = pageInfo.bgaSlug || '';
+      detectedInviteUrl = pageInfo.inviteUrl || '';
+      tableIsEndgame = Boolean(pageInfo.isEndgame);
+
+      if (tableIsEndgame) {
+        loading = false;
+        invitations = [];
+        recentSenders = [];
+        render();
+        return;
+      }
+
+      loading = true;
       render();
 
-      const [pageInfo, invRes, unreadRes, storedMsg] = await Promise.all([
-        extractFromTab(tab),
+      const [invRes, unreadRes, storedMsg] = await Promise.all([
         bgmClient && typeof bgmClient.listPlayInvitations === 'function'
           ? bgmClient
               .listPlayInvitations()
@@ -218,24 +344,27 @@
           : Promise.resolve({}),
       ]);
 
-      detectedGameName = pageInfo.gameName || '';
-      detectedInviteUrl = pageInfo.inviteUrl || '';
-
       const rawAccepted = Array.isArray(invRes?.accepted) ? invRes.accepted : [];
       const lowerGame = detectedGameName.toLowerCase();
       invitations = rawAccepted
         .map((inv) => {
           const partner = resolvePartner(inv, user);
+          const slugMatch =
+            Boolean(detectedBgaSlug) &&
+            String(inv.boardgame_slug || '')
+              .replace(/-/g, '')
+              .toLowerCase() === detectedBgaSlug.replace(/-/g, '');
+          const nameMatch =
+            Boolean(lowerGame) &&
+            String(inv.boardgame_name || '')
+              .toLowerCase()
+              .includes(lowerGame);
           return {
             id: inv.id,
             boardgameName: inv.boardgame_name || '',
             partnerUsername: partner.username,
             partnerDisplayName: partner.displayName || partner.username,
-            matchesGame:
-              Boolean(lowerGame) &&
-              String(inv.boardgame_name || '')
-                .toLowerCase()
-                .includes(lowerGame),
+            matchesGame: slugMatch || nameMatch,
           };
         })
         .filter((inv) => inv.id && inv.partnerUsername)
@@ -373,7 +502,9 @@
       if (!el) return;
 
       const snap = state?.getState?.() || {};
-      const shouldShow = Boolean(snap.user && isBgaTableUrl(snap.activeTab?.url));
+      const shouldShow = Boolean(
+        snap.user && isBgaTableUrl(snap.activeTab?.url) && !tableIsEndgame
+      );
       const overlayOpen =
         doc.getElementById('view-settings')?.style.display === 'flex' ||
         doc.getElementById('view-account')?.style.display === 'flex';
@@ -670,6 +801,7 @@
         }
       } else {
         activeKey = null;
+        tableIsEndgame = false;
         render();
       }
     }
@@ -701,14 +833,15 @@
   }
 
   root.isBgaTableUrl = isBgaTableUrl;
+  root.normalizeBgaTableLink = normalizeBgaTableLink;
   root.isValidBgaTableLink = isValidBgaTableLink;
   root.extractBgaTableInfoFromPage = extractBgaTableInfoFromPage;
   root.createBgaTableShareWorkflow = createBgaTableShareWorkflow;
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
-      BGA_TABLE_LINK_RE,
       isBgaTableUrl,
+      normalizeBgaTableLink,
       isValidBgaTableLink,
       extractBgaTableInfoFromPage,
       createBgaTableShareWorkflow,

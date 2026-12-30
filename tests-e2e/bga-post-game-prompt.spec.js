@@ -144,3 +144,71 @@ test('does not show post-game prompt when game is already rated or table is stil
   await ratedPage.waitForTimeout(600);
   await expect(ratedPage.locator('#bgm-post-game-prompt')).toHaveCount(0);
 });
+
+test('real BGA /table DOM: hidden #game_result_panel stays silent until unhidden, resolves via bga-mapping slug (BGM-1902)', async ({
+  context,
+}) => {
+  const realBgaTableHtml = `<!doctype html>
+<html>
+  <head>
+    <meta property="og:title" content="Solstis: PlayerAlpha victory!" />
+    <title>Solstis: PlayerAlpha victory! • Board Game Arena</title>
+  </head>
+  <body>
+    <h2><a id="table_name" class="bga-link" href="/gamepanel?game=solstis">Solstis</a></h2>
+    <div id="game_end_links" class="bgabuttonbar" style="display: none;">
+      <a href="#" id="open_table_final_situation">See final game situation</a>
+    </div>
+    <div id="game_result_panel" style="display:none" class="pagesection">
+      <h3 class="pagesection__title">Game result</h3>
+      <div class="pagesection__content">
+        <div id="game_result_content"></div>
+      </div>
+    </div>
+  </body>
+</html>`;
+
+  await serveHtml(context, 'https://boardgamearena.com/table?table=965213460&nr=true', realBgaTableHtml);
+  await mockJson(context, 'https://boardgamematcher.com/api/me', {
+    username: 'julien',
+    ratings_count: 4,
+  });
+
+  const resolvedPayloads = [];
+  await mockResolve(context, (item) => {
+    resolvedPayloads.push(item);
+    return {
+      id: 411,
+      bgg_id: 411255,
+      name: 'Solstis',
+      slug: 'solstis',
+      display_rating: 4.1,
+    };
+  });
+  await mockJson(context, 'https://boardgamematcher.com/api/collections/411', {
+    collection_types: [],
+  });
+  await mockJson(context, 'https://boardgamematcher.com/api/games/solstis/my-stats', {
+    my_rating: null,
+  });
+
+  const page = await context.newPage();
+  await page.goto('https://boardgamearena.com/table?table=965213460&nr=true');
+  await page.waitForLoadState('domcontentloaded');
+  await page.waitForTimeout(500);
+
+  // Hidden #game_result_panel must NOT trigger prompt
+  await expect(page.locator('#bgm-post-game-prompt')).toHaveCount(0);
+
+  // Simulate BGA finishing the game dynamically
+  await page.evaluate(() => {
+    document.getElementById('game_result_content').innerHTML =
+      '<div class="rank_row"><a class="playername" href="/player?id=1001">PlayerAlpha</a></div>';
+    document.getElementById('game_result_panel').style.display = 'block';
+  });
+
+  const prompt = page.locator('#bgm-post-game-prompt');
+  await expect(prompt).toBeVisible({ timeout: 8000 });
+  await expect(prompt.locator('.bgm-pg-title')).toHaveText('Solstis');
+  expect(resolvedPayloads[0]?.bgg_id).toBe(411255);
+});

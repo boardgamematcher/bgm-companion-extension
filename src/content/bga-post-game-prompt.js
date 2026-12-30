@@ -405,7 +405,8 @@
     if (doc.getElementById(PROMPT_HOST_ID)) return { shown: false, reason: 'already_mounted' };
 
     const title = guardrails.extractBgaTableGameTitle(doc);
-    if (!title) return { shown: false, reason: 'missing_title' };
+    const bgaSlug = guardrails.extractBgaTableGameSlug?.(doc) || null;
+    if (!title && !bgaSlug) return { shown: false, reason: 'missing_title' };
 
     // Fast local pre-flight: zero network calls if toggles off or daily cap hit
     const prefs = await guardrails.readGuardrailPrefs(storageLocal);
@@ -422,7 +423,11 @@
 
     let resolved;
     try {
-      resolved = await sendMessage({ action: 'resolvePostGamePrompt', title });
+      resolved = await sendMessage({
+        action: 'resolvePostGamePrompt',
+        title,
+        ...(bgaSlug ? { bgaSlug } : {}),
+      });
     } catch {
       return { shown: false, reason: 'resolve_failed' };
     }
@@ -489,14 +494,38 @@
     void tryRun();
 
     if (!checked && typeof MutationObserver !== 'undefined' && doc.body) {
-      observer = new MutationObserver(() => {
+      const ENDGAME_ATTR_IDS = new Set([
+        'game_result_panel',
+        'game_end_links',
+        'game_result_content',
+        'game_result',
+        'endgame_result',
+        'table_stats',
+        'ranking_result',
+        'status_detailled',
+      ]);
+      observer = new MutationObserver((mutations) => {
         if (checked || inFlight) return;
+        const relevant =
+          !Array.isArray(mutations) ||
+          mutations.some(
+            (m) =>
+              m.type !== 'attributes' ||
+              m.attributeName === 'data-table-status' ||
+              ENDGAME_ATTR_IDS.has(m.target?.id)
+          );
+        if (!relevant) return;
         clearTimeout(debounceTimer);
         debounceTimer = setTimeout(() => {
           void tryRun();
         }, 300);
       });
-      observer.observe(doc.body, { childList: true, subtree: true });
+      observer.observe(doc.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['style', 'class', 'hidden', 'data-table-status'],
+      });
     }
 
     return {

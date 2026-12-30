@@ -288,6 +288,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
       const resolved = await overlayResolver.resolveOverlay({
         title: message.title,
+        bgaSlug: message.bgaSlug,
         tabId: sender.tab?.id,
       });
       if (!resolved || resolved.error || !resolved.game) {
