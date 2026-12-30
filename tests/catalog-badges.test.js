@@ -11,7 +11,12 @@ globalThis.BgmClient = {
 globalThis.BgmGameCard = require('../src/content/bgm-game-card.js');
 globalThis.BgmBadge = require('../src/content/bgm-badge.js');
 
-const { createTooltip, injectBadges, renderGame } = require('../src/content/catalog-badges.js');
+const {
+  createTooltip,
+  injectBadges,
+  renderGame,
+  waitForAmazonCatalogDom,
+} = require('../src/content/catalog-badges.js');
 
 describe('catalog-badges display mode discoverability', () => {
   beforeEach(() => {
@@ -272,5 +277,26 @@ describe('catalog-badges display mode discoverability', () => {
 
     expect(document.querySelectorAll('.bgm-badge-host--compact')).toHaveLength(2);
     expect(getTargetsCalls).toBe(2);
+  });
+
+  test('waitForAmazonCatalogDom resolves shortly after first search card appears even while readyState is loading (BGM-1876)', async () => {
+    const doc = document.implementation.createHTMLDocument('Amazon Search Loading');
+    Object.defineProperty(doc, 'readyState', { value: 'loading', configurable: true });
+
+    let resolved = false;
+    const promise = waitForAmazonCatalogDom(
+      doc,
+      'div[data-component-type="s-search-result"]',
+      20
+    ).then(() => {
+      resolved = true;
+    });
+
+    await new Promise((r) => setTimeout(r, 10));
+    expect(resolved).toBe(false);
+
+    doc.body.innerHTML = '<div data-component-type="s-search-result" data-asin="B07P653L12"></div>';
+    await promise;
+    expect(resolved).toBe(true);
   });
 });

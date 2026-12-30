@@ -31,10 +31,13 @@
     return;
   }
 
-  if (!document.body && typeof document.addEventListener === 'function') {
-    await new Promise((resolve) => {
-      document.addEventListener('DOMContentLoaded', resolve, { once: true });
-    });
+  const isAmazonCatalog =
+    /amazon\./i.test(location.hostname) &&
+    Boolean(pattern?.catalog_badges && pattern.card_selector);
+  if (isAmazonCatalog) {
+    await waitForAmazonCatalogDom(document, pattern.card_selector);
+  } else {
+    await waitForDomReady(document);
   }
   if (!document.body) return;
 
@@ -64,6 +67,58 @@
 
   injectNextDataBadges(games);
 })();
+
+function waitForDomReady(doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc || doc.readyState !== 'loading') return Promise.resolve();
+  return new Promise((resolve) => {
+    doc.addEventListener('DOMContentLoaded', resolve, { once: true });
+  });
+}
+
+function waitForAmazonCatalogDom(
+  doc = typeof document !== 'undefined' ? document : null,
+  cardSelector,
+  batchWaitMs = 120
+) {
+  if (!doc || doc.readyState !== 'loading') return Promise.resolve();
+  const hasCard = () => Boolean(doc.body && cardSelector && doc.querySelector?.(cardSelector));
+
+  return new Promise((resolve) => {
+    let settled = false;
+    let observer = null;
+    let batchTimer = null;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(batchTimer);
+      observer?.disconnect();
+      doc.removeEventListener?.('DOMContentLoaded', finish);
+      resolve();
+    };
+    const scheduleBatch = () => {
+      if (batchTimer) return;
+      batchTimer = setTimeout(finish, batchWaitMs);
+    };
+    doc.addEventListener?.('DOMContentLoaded', finish, { once: true });
+    if (hasCard()) {
+      scheduleBatch();
+      return;
+    }
+    const target = doc.documentElement || doc.body;
+    if (typeof MutationObserver !== 'undefined' && target) {
+      observer = new MutationObserver(() => {
+        if (doc.readyState !== 'loading') {
+          finish();
+          return;
+        }
+        if (hasCard()) {
+          scheduleBatch();
+        }
+      });
+      observer.observe(target, { childList: true, subtree: true });
+    }
+  });
+}
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -1040,5 +1095,6 @@ if (typeof module !== 'undefined' && module.exports) {
     injectBadges,
     readDisplayMode,
     renderGame,
+    waitForAmazonCatalogDom,
   };
 }

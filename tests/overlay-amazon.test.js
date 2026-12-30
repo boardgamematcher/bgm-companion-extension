@@ -33,6 +33,7 @@ const AMAZON_PDP_PROFILE = BUILT_IN_PROFILES.find((p) => p.name === 'Amazon Prod
 const {
   extractRetailOverlayPayload,
   createAmazonOverlayController,
+  waitForAmazonOverlayDom,
 } = require('../src/content/game-overlay.js');
 
 function buildDoc(html, url = 'https://www.amazon.fr/dp/B07FCLL8JB') {
@@ -305,7 +306,7 @@ describe('Amazon /dp/ guardrails, post-match injection, Twister & 0-PII misses (
     ctrl.disconnect();
   });
 
-  test('manifest.json injects game-overlay.js and catalog-badges.js at document_end (BGM-1876)', () => {
+  test('manifest.json injects game-overlay.js and catalog-badges.js at document_start (BGM-1876)', () => {
     const manifest = JSON.parse(
       fs.readFileSync(path.resolve(__dirname, '../manifest.json'), 'utf8')
     );
@@ -315,8 +316,8 @@ describe('Amazon /dp/ guardrails, post-match injection, Twister & 0-PII misses (
     const badgesEntry = manifest.content_scripts.find((cs) =>
       cs.js?.includes('src/content/catalog-badges.js')
     );
-    expect(overlayEntry?.run_at).toBe('document_end');
-    expect(badgesEntry?.run_at).toBe('document_end');
+    expect(overlayEntry?.run_at).toBe('document_start');
+    expect(badgesEntry?.run_at).toBe('document_start');
   });
 
   test('renders banner immediately with cover skeleton when coverPending: true, updates on injectOverlayCover, and falls back to initials on error (BGM-1876)', async () => {
@@ -564,5 +565,22 @@ describe('Amazon /dp/ guardrails, post-match injection, Twister & 0-PII misses (
     expect(resolveCalls).toEqual(['Wingspan']);
 
     ctrl.disconnect();
+  });
+
+  test('waitForAmazonOverlayDom resolves while readyState is still loading as soon as #productTitle and #title_feature_div appear (BGM-1876)', async () => {
+    const doc = document.implementation.createHTMLDocument('Amazon Loading');
+    Object.defineProperty(doc, 'readyState', { value: 'loading', configurable: true });
+
+    let resolved = false;
+    const promise = waitForAmazonOverlayDom(doc).then(() => {
+      resolved = true;
+    });
+
+    await new Promise((r) => setTimeout(r, 10));
+    expect(resolved).toBe(false);
+
+    doc.body.innerHTML = '<div id="title_feature_div"><h1 id="productTitle">Wingspan</h1></div>';
+    await promise;
+    expect(resolved).toBe(true);
   });
 });

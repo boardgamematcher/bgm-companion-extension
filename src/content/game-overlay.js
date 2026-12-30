@@ -1368,6 +1368,40 @@ function createAmazonOverlayController({
   return { evaluate, observe, disconnect };
 }
 
+function waitForDomReady(doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc || doc.readyState !== 'loading') return Promise.resolve();
+  return new Promise((resolve) => {
+    doc.addEventListener('DOMContentLoaded', resolve, { once: true });
+  });
+}
+
+function waitForAmazonOverlayDom(doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc) return Promise.resolve();
+  const hasCoreDom = () =>
+    Boolean(doc.querySelector?.('#productTitle') && doc.querySelector?.('#title_feature_div'));
+  if (doc.readyState !== 'loading' || hasCoreDom()) return Promise.resolve();
+
+  return new Promise((resolve) => {
+    let settled = false;
+    let observer = null;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      observer?.disconnect();
+      doc.removeEventListener?.('DOMContentLoaded', finish);
+      resolve();
+    };
+    doc.addEventListener?.('DOMContentLoaded', finish, { once: true });
+    const target = doc.documentElement || doc.body;
+    if (typeof MutationObserver !== 'undefined' && target) {
+      observer = new MutationObserver(() => {
+        if (hasCoreDom() || doc.readyState !== 'loading') finish();
+      });
+      observer.observe(target, { childList: true, subtree: true });
+    }
+  });
+}
+
 async function bgmGameOverlay() {
   if (typeof chrome === 'undefined' || !chrome.runtime) return;
 
@@ -1406,14 +1440,17 @@ async function bgmGameOverlay() {
   let playerRange;
 
   if (BGA_ADAPTER.matchesHost(location.hostname)) {
+    await waitForDomReady(document);
     if (!BGA_ADAPTER.isProductPage()) return;
     activeAdapter = BGA_ADAPTER;
     title = await BGA_ADAPTER.extractTitleAsync();
   } else if (YUCATA_ADAPTER.matchesHost(location.hostname)) {
+    await waitForDomReady(document);
     if (!YUCATA_ADAPTER.isProductPage()) return;
     activeAdapter = YUCATA_ADAPTER;
     title = YUCATA_ADAPTER.extractTitle();
   } else if (BGG_ADAPTER.matchesHost(location.hostname)) {
+    await waitForDomReady(document);
     if (!BGG_ADAPTER.isProductPage()) return;
     activeAdapter = BGG_ADAPTER;
     bggId = BGG_ADAPTER.extractBggId();
@@ -1423,6 +1460,7 @@ async function bgmGameOverlay() {
     if (!profile?.product_overlay) return;
 
     if (isAmazonHost(hostname)) {
+      await waitForAmazonOverlayDom(document);
       const controller = createAmazonOverlayController({
         doc: document,
         win: window,
@@ -1433,6 +1471,8 @@ async function bgmGameOverlay() {
       await controller.evaluate();
       return;
     }
+
+    await waitForDomReady(document);
 
     overlayCfg = profile.product_overlay;
     const engine = getOverlayProfileEngine();
@@ -1561,6 +1601,7 @@ if (typeof module !== 'undefined' && module.exports) {
     resolveInsertTarget,
     resolveFlagshipPlacement,
     findRetailInlineAnchor,
+    waitForAmazonOverlayDom,
     buildContextHint,
     buildContextHintMeta,
     buildOverlayShellHtml,
