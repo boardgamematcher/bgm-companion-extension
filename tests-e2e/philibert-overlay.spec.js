@@ -95,12 +95,19 @@ test('Parkage expansion page cannot display the base game when only that game is
   await context.route(url, (route) =>
     route.fulfill({ contentType: 'text/html', body: '<h1>Root - Monde Souterrain</h1>' })
   );
-  await mockResolve(context, (item) =>
-    item.name === 'Root' ? { id: 1, name: 'Root', slug: 'root' } : null
-  );
+  let markResolved;
+  const resolveCalled = new Promise((resolve) => {
+    markResolved = resolve;
+  });
+  await mockResolve(context, (item) => {
+    markResolved();
+    return item.name === 'Root' ? { id: 1, name: 'Root', slug: 'root' } : null;
+  });
   const page = await context.newPage();
   await page.goto(url);
-  await expect(page.locator('#bgm-overlay .bgm-overlay-error')).toBeVisible();
+  await resolveCalled;
+  await page.waitForTimeout(200);
+  await expect(page.locator('#bgm-overlay')).toHaveCount(0);
   await expect(page.locator('#bgm-overlay .bgm-overlay-open-link')).toHaveCount(0);
 });
 
@@ -155,4 +162,59 @@ test('Philibert Heat uses player counts for both the overlay and popup', async (
   await expect(page.locator('#bgm-overlay .bgm-u-hint--tabletop')).toHaveText(
     /^(?:Tabletop only|Jeu physique uniquement|Nur als Brettspiel|Solo juego físico|Solo gioco fisico)$/
   );
+});
+
+test('Philibert /fr/awards/3-as-d-or renders catalog badges without floating overlay (BGM-1874)', async ({
+  context,
+}) => {
+  const url = 'https://www.philibertnet.com/fr/awards/3-as-d-or';
+  const profiles = JSON.parse(
+    await readFile(new URL('../patterns/built-in.json', import.meta.url), 'utf8')
+  );
+  await mockJson(context, /boardgamematcher\.com\/api\/companion\/profiles\.json/, profiles);
+  const worker = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));
+  await worker.evaluate(() => refreshProfiles());
+
+  await context.route(url, (route) =>
+    route.fulfill({
+      contentType: 'text/html; charset=utf-8',
+      body: `<!doctype html><html lang="fr"><body>
+        <div id="center_column">
+          <h1>As d'Or</h1>
+          <div class="product-card">
+            <img class="product-card__thumb" src="https://cdn1.philibertnet.com/1-toy.jpg" width="120" height="120" />
+            <a class="product-card__title" href="/fr/repos-production/150101-toy-battle-5425016929018.html">Toy Battle</a>
+          </div>
+          <div class="product-card">
+            <img class="product-card__thumb" src="https://cdn1.philibertnet.com/2-mookies.jpg" width="120" height="120" />
+            <a class="product-card__title" href="/fr/scorpion-masque/150102-l-ile-des-mookies-0807658009993.html">L'île des Mookies</a>
+          </div>
+          <div class="product-card">
+            <img class="product-card__thumb" src="https://cdn1.philibertnet.com/3-zenith.jpg" width="120" height="120" />
+            <a class="product-card__title" href="/fr/play-punk/150103-zenith-3770016123456.html">Zenith</a>
+          </div>
+          <div class="product-card">
+            <img class="product-card__thumb" src="https://cdn1.philibertnet.com/4-civolution.jpg" width="120" height="120" />
+            <a class="product-card__title" href="/fr/super-meeple/150104-civolution-3770023059992.html">Civolution</a>
+          </div>
+        </div>
+      </body></html>`,
+    })
+  );
+
+  const gamesByName = {
+    'Toy Battle': { id: 101, name: 'Toy Battle', slug: 'toy-battle', display_rating: 3.9 },
+    "L'île des Mookies": { id: 102, name: "L'île des Mookies", slug: 'l-ile-des-mookies', display_rating: 3.8 },
+    Zenith: { id: 103, name: 'Zenith', slug: 'zenith', display_rating: 4.1 },
+    Civolution: { id: 104, name: 'Civolution', slug: 'civolution', display_rating: 4.3 },
+  };
+  await mockResolve(context, (item) => gamesByName[item.name] || null);
+  await mockJson(context, 'https://boardgamematcher.com/api/collections/**', {
+    collection_types: [],
+  });
+
+  const page = await context.newPage();
+  await page.goto(url);
+  await expect(page.locator('.bgm-cat-badge')).toHaveCount(4, { timeout: 8000 });
+  await expect(page.locator('#bgm-overlay')).toHaveCount(0);
 });
