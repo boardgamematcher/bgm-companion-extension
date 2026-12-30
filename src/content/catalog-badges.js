@@ -31,10 +31,8 @@
     return;
   }
 
-  const isAmazonCatalog =
-    /amazon\./i.test(location.hostname) &&
-    Boolean(pattern?.catalog_badges && pattern.card_selector);
-  if (isAmazonCatalog) {
+  const hasCatalogCardSelector = Boolean(pattern?.catalog_badges && pattern.card_selector);
+  if (hasCatalogCardSelector) {
     await waitForAmazonCatalogDom(document, pattern.card_selector);
   } else {
     await waitForDomReady(document);
@@ -622,7 +620,15 @@ function setError(tooltip, code) {
 
 function renderGame(
   tooltip,
-  { game, collectionTypes, userRating, coverInjected, imageFetched, reportContext = null }
+  {
+    game,
+    collectionTypes,
+    userRating,
+    coverInjected,
+    imageFetched,
+    coverPending = false,
+    reportContext = null,
+  }
 ) {
   tooltip.dataset.gameId = String(game.id);
   const playability =
@@ -635,6 +641,7 @@ function renderGame(
     collectionTypes,
     userRating,
     hasCover: Boolean(coverInjected ?? imageFetched),
+    coverPending: Boolean(coverPending),
     showReviewLink: false,
     hideWishlist: true,
     contextHint: playability.text,
@@ -995,6 +1002,7 @@ function injectBadges(getTargets, deps = {}) {
         collectionTypes: [],
         userRating: null,
         hasCover: false,
+        coverPending: Boolean(preloaded.image_url),
         reportContext,
       });
       positionTooltip(tooltip, badge);
@@ -1021,6 +1029,8 @@ function injectBadges(getTargets, deps = {}) {
         ...(typeof meta?.isBoardgameCategory === 'boolean'
           ? { isBoardgameCategory: meta.isBoardgameCategory }
           : {}),
+        ...(preloaded?.id != null && preloaded?.slug ? { preloadedGame: preloaded } : {}),
+        deferCover: true,
         shopDomain: location.hostname,
         pageType: 'catalog',
         catalog: true,
@@ -1042,6 +1052,28 @@ function injectBadges(getTargets, deps = {}) {
         });
         positionTooltip(tooltip, badge);
         if (pendingFocusTooltip || hadFocusInside) focusFirstInTooltip();
+        if (res.coverPending && res.game?.image_url) {
+          Promise.resolve(
+            sendMessage({
+              action: 'injectOverlayCover',
+              gameId: res.game.id,
+              imageUrl: res.game.image_url,
+            })
+          )
+            .catch(() => null)
+            .then((coverRes) => {
+              if (currentGame !== targetKey || tooltip.classList.contains('bgm-ct-hidden')) {
+                return;
+              }
+              if (typeof BgmGameCard !== 'undefined') {
+                BgmGameCard.setCoverState?.(
+                  tooltipRoot(tooltip),
+                  res.game,
+                  Boolean(coverRes?.coverInjected)
+                );
+              }
+            });
+        }
       })
       .catch(() => {
         if (currentGame === targetKey && !preloaded) {

@@ -357,38 +357,54 @@ function createOverlayResolver({
       tabId,
       coverSelector,
       deferCover = false,
+      preloadedGame = null,
       catalog,
       shopDomain,
     } = typeof opts === 'string' ? { title: opts } : opts || {};
 
+    const hasPreloadedGame = Boolean(
+      preloadedGame &&
+      typeof preloadedGame === 'object' &&
+      preloadedGame.id != null &&
+      typeof preloadedGame.slug === 'string' &&
+      preloadedGame.slug.trim()
+    );
+
     const resolvedPageType = pageType || (catalog ? 'catalog' : 'product');
     const primaryGtin = gtin || (Array.isArray(gtins) ? gtins[0] : null);
-    const effectiveBggId =
-      bggId != null ? bggId : bgaSlug ? await resolveBgaSlugToBggId(bgaSlug) : undefined;
+    const effectiveBggId = hasPreloadedGame
+      ? undefined
+      : bggId != null
+        ? bggId
+        : bgaSlug
+          ? await resolveBgaSlugToBggId(bgaSlug)
+          : undefined;
 
-    const found = await searchGameByTitle(title, {
-      titleVariants,
-      bggId: effectiveBggId,
-      gtin: primaryGtin,
-      gtins,
-      externalId,
-      sku,
-      publisher,
-      designer,
-      playerRange,
-      isExpansion,
-      isBundle,
-      isBoardgameCategory,
-      pageType: resolvedPageType,
-      catalog,
-      ...(shopDomain ? { hostname: shopDomain, shopDomain } : {}),
-    });
+    const found = hasPreloadedGame
+      ? { game: preloadedGame, resolvedBy: 'preloaded', confidence: 1, gtinKnown: false }
+      : await searchGameByTitle(title, {
+          titleVariants,
+          bggId: effectiveBggId,
+          gtin: primaryGtin,
+          gtins,
+          externalId,
+          sku,
+          publisher,
+          designer,
+          playerRange,
+          isExpansion,
+          isBundle,
+          isBoardgameCategory,
+          pageType: resolvedPageType,
+          catalog,
+          ...(shopDomain ? { hostname: shopDomain, shopDomain } : {}),
+        });
     if (found.error) {
       return { error: found.error, ...(found.ignored ? { ignored: true } : {}) };
     }
     const game = found.game;
 
-    if (observer && shopDomain) {
+    if (!hasPreloadedGame && observer && shopDomain) {
       if (primaryGtin) {
         void observer
           .maybeObserve({
