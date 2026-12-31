@@ -2698,5 +2698,14 @@
   },
   "overlayExpandCard": {
     "message": "Déplier la carte BoardGameMatcher"
+  },
+  "overlayViewOnSite": {
+    "message": "Voir sur le site ↗"
+  },
+  "overlayViewOnSiteShort": {
+    "message": "Site"
+  },
+  "overlayViewOnSiteTitle": {
+    "message": "Voir ce jeu sur BoardGameMatcher"
   }
 }

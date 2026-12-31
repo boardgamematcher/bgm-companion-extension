@@ -123,7 +123,7 @@ describe('BgmGameCard', () => {
     });
     expect(container.querySelector('.bgm-u-report-btn')).toBeNull();
     expect(container.querySelector('.bgm-overlay-open-link').textContent).toBe(
-      'View on BoardGameMatcher ↗'
+      'View on the site ↗'
     );
 
     BgmGameCard.mount(container, {

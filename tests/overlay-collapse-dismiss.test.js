@@ -8,7 +8,8 @@ const ratingLib = require('../src/lib/rating.js');
 Object.assign(globalThis, ratingLib);
 globalThis.BgmClient = {
   bgmUrl: (p = '/') => `https://boardgamematcher.com${p}`,
-  gameUrl: (slug) => `https://boardgamematcher.com/game/${encodeURIComponent(slug)}`,
+  gameUrl: (slug, utm) =>
+    `https://boardgamematcher.com/game/${encodeURIComponent(slug)}${utm ? '?utm_content=' + utm : ''}`,
 };
 globalThis.BgmGameCard = require('../src/content/bgm-game-card.js');
 globalThis.BgmBadge = require('../src/content/bgm-badge.js');
@@ -57,11 +58,8 @@ describe('BGM-1834 overlay collapse/expand (−) and dismiss (×)', () => {
   });
 
   test('readDomainOverlayExpanded & writeDomainOverlayExpanded persist per-domain mode in storageLocal', async () => {
-    const {
-      OVERLAY_MODE_STORAGE_KEY,
-      readDomainOverlayExpanded,
-      writeDomainOverlayExpanded,
-    } = overlayApi;
+    const { OVERLAY_MODE_STORAGE_KEY, readDomainOverlayExpanded, writeDomainOverlayExpanded } =
+      overlayApi;
 
     const storageLocal = createMemoryStorage();
     expect(
@@ -105,7 +103,8 @@ describe('BGM-1834 overlay collapse/expand (−) and dismiss (×)', () => {
 
   test('createOverlayHost renders unified Prototype B controls (−, ×, pill expand) for inline retail and persists toggle', async () => {
     const { createOverlayHost, buildOverlayShellHtml, OVERLAY_MODE_STORAGE_KEY } = overlayApi;
-    document.body.innerHTML = '<div class="product-infos"><h1 class="product-title">Catan</h1></div>';
+    document.body.innerHTML =
+      '<div class="product-infos"><h1 class="product-title">Catan</h1></div>';
     const storageLocal = createMemoryStorage();
     const storageSession = createMemoryStorage();
 
@@ -176,12 +175,8 @@ describe('BGM-1834 overlay collapse/expand (−) and dismiss (×)', () => {
   });
 
   test('updateOverlayPillMeta renders 5-star rating + collection status and Escape collapses without destroying', () => {
-    const {
-      createOverlayHost,
-      buildOverlayShellHtml,
-      updateOverlayPillMeta,
-      BGA_ADAPTER,
-    } = overlayApi;
+    const { createOverlayHost, buildOverlayShellHtml, updateOverlayPillMeta, BGA_ADAPTER } =
+      overlayApi;
 
     // 1. Floating BGA defaults to compact, Escape collapses when expanded and restores focus to pill
     document.body.innerHTML = '<div class="game_panel_header"><a id="game_name">Ark Nova</a></div>';
@@ -336,5 +331,18 @@ describe('BGM-1834 overlay collapse/expand (−) and dismiss (×)', () => {
     expect(storageLocal.store[OVERLAY_MODE_STORAGE_KEY]['amazon.fr']).toBe('compact');
 
     ctrl.disconnect();
+  });
+
+  test('BGM-1911 compact pill exposes a Site link with overlay-pill UTM once the game is known', () => {
+    const root = document.createElement('div');
+    root.innerHTML = overlayApi.buildOverlayShellHtml({ title: 'Toy Battle' });
+    const site = root.querySelector('.bgm-pill-site');
+    expect(site).not.toBeNull();
+    expect(site.hidden).toBe(true);
+
+    overlayApi.updateOverlayPillMeta(root, { game: { slug: 'toy-battle', name: 'Toy Battle' } });
+    expect(site.hidden).toBe(false);
+    expect(site.href).toContain('/game/toy-battle');
+    expect(site.href).toContain('utm_content=overlay-pill');
   });
 });

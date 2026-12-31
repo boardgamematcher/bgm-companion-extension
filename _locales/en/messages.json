@@ -2979,5 +2979,14 @@
   "overlayExpandCard": {
     "message": "Expand BoardGameMatcher card",
     "description": "Accessible aria-label and tooltip for expanding the compact BGM pill."
+  },
+  "overlayViewOnSite": {
+    "message": "View on the site ↗"
+  },
+  "overlayViewOnSiteShort": {
+    "message": "Site"
+  },
+  "overlayViewOnSiteTitle": {
+    "message": "View this game on BoardGameMatcher"
   }
 }

@@ -192,16 +192,16 @@
     return null;
   }
 
-  function resolveGameUrl(slug) {
+  function resolveGameUrl(slug, utmContent) {
     if (global.BgmClient && typeof global.BgmClient.gameUrl === 'function') {
-      return global.BgmClient.gameUrl(slug);
+      return global.BgmClient.gameUrl(slug, utmContent);
     }
     if (typeof BgmClient !== 'undefined' && typeof BgmClient.gameUrl === 'function') {
-      return BgmClient.gameUrl(slug);
+      return BgmClient.gameUrl(slug, utmContent);
     }
     if (typeof module !== 'undefined' && typeof module.require === 'function') {
       const { BgmClient: client } = module.require('../lib/bgm-client.js');
-      return client.gameUrl(slug);
+      return client.gameUrl(slug, utmContent);
     }
     return `https://boardgamematcher.com/game/${encodeURIComponent(slug)}`;
   }
@@ -628,7 +628,6 @@
     currentRating,
     hasCover,
     coverPending = false,
-    gameUrl,
     contextHint,
     contextTone = '',
     contextTitle = '',
@@ -713,7 +712,7 @@
         <div class="bgm-u-foot">
           <div class="bgm-u-foot-actions">
             <button type="button" class="${plCls}" data-type="wanttoplay" aria-pressed="${inPlaylist}">${plIcon}<span>${escapeHtml(plLabel)}</span></button>
-            <a class="bgm-overlay-open-link bgm-u-link" href="${escapeAttr(gameUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(tr('cardViewOnBgm', [], 'View on BoardGameMatcher ↗'))}</a>
+            <a class="bgm-overlay-open-link bgm-u-link" href="${escapeAttr(resolveGameUrl(game.slug, 'overlay-cta'))}" target="_blank" rel="noopener noreferrer">${escapeHtml(tr('overlayViewOnSite', [], 'View on the site ↗'))}</a>
           </div>
           ${buildReportRowMarkup(reportContext)}
         </div>

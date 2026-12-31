@@ -645,6 +645,13 @@ function updateOverlayPillMeta(overlayRoot, { game, collectionTypes = [] } = {})
         : game?.name || 'BGM';
   }
 
+  const siteEl = overlayRoot.querySelector('.bgm-pill-site');
+  const bgmClient = typeof BgmClient !== 'undefined' ? BgmClient : null;
+  if (siteEl && game?.slug && bgmClient?.gameUrl) {
+    siteEl.href = bgmClient.gameUrl(game.slug, 'overlay-pill');
+    siteEl.hidden = false;
+  }
+
   const colEl = overlayRoot.querySelector('.bgm-pill-collection');
   if (!colEl) return;
   const types = new Set(Array.isArray(collectionTypes) ? collectionTypes : []);
@@ -693,6 +700,8 @@ function buildOverlayShellHtml({
   const collapseLabel = overlayMsg('overlayCollapse', 'Collapse to compact pill');
   const expandLabel = overlayMsg('overlayExpand', 'Expand');
   const expandCardLabel = overlayMsg('overlayExpandCard', 'Expand BoardGameMatcher card');
+  const siteShortLabel = overlayMsg('overlayViewOnSiteShort', 'Site');
+  const siteTitle = overlayMsg('overlayViewOnSiteTitle', 'View this game on BoardGameMatcher');
   const loadingLabel = overlayMsg('cardLoading', 'Loading…');
   const bodyHtml = showLoading
     ? `
@@ -716,6 +725,14 @@ function buildOverlayShellHtml({
         <span class="bgm-pill-collection" hidden></span>
       </button>
       <div class="bgm-pill-actions">
+        <a
+          class="bgm-pill-site"
+          href="${escapeAttr(brandUrl)}"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="${escapeAttr(siteTitle)}"
+          hidden
+        >${escapeHtml(siteShortLabel)}<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4 10 14M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
         <button
           type="button"
           class="bgm-pill-expand"
