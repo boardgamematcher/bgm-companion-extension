@@ -71,10 +71,10 @@ const SITE_META = {
   },
   'src/content/yucata-scraper.js': {
     site: 'Yucata',
-    pageType: 'Game History',
-    exampleUrl: 'https://www.yucata.de/.../GameHistory',
+    pageType: 'Any page when logged in',
+    exampleUrl: 'https://www.yucata.de/en',
     action: 'Popup → "Import Yucata Plays"',
-    mechanism: 'Page-context script needed for DataTable API; mapping via `yucata-mapping.json`',
+    mechanism: 'Fetches Yucata JSON API (`/api/user/by-login`, `ranking-details`) from any logged-in page; mapping via `yucata-mapping.json`',
   },
   'src/content/tabletopia-scraper.js': {
     site: 'Tabletopia',

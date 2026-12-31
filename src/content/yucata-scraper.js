@@ -105,7 +105,7 @@ function YucataScraper(fetchFn) {
     /**
      * Fetch all plays directly via Yucata's JSON API (/api/user/by-login +
      * POST /api/datatables/{userId}/ranking-details). Works on any logged-in
-     * Yucata page without requiring the legacy /en/GameHistory route or jQuery.
+     * Yucata page without requiring the legacy Game History page or jQuery.
      */
     async extractPlaysFromApi(login, onProgress) {
       if (!_fetch) throw new Error('Fetch API unavailable');
