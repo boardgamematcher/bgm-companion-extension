@@ -245,6 +245,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  if (message.action === 'postYucataOpponents') {
+    BgmClient.postYucataOpponents(message.opponents)
+      .then((result) => sendResponse({ success: true, result }))
+      .catch((error) => sendResponse({ success: false, error: error.message }));
+    return true;
+  }
+
   if (message.action === 'getAllowedTournamentGroups') {
     getAllowedTournamentGroups({ force: message.force === true })
       .then((groupIds) => sendResponse({ success: true, groupIds }))

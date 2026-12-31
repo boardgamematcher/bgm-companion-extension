@@ -227,5 +227,64 @@ describe('YucataScraper', () => {
       },
     });
     expect(res.sourceUsername).toBe('YucataPlayer');
+    expect(res.opponents).toBeUndefined();
+  });
+
+  test('parsePlayedOpponents normalizes, deduplicates, and excludes self/empty', () => {
+    const scraper = YucataScraper();
+    const opponents = scraper.parsePlayedOpponents(
+      [
+        { login: 'Alice', gamesCount: 5 },
+        { username: 'alice', count: 2 },
+        { userName: 'SelfUser', games: 10 },
+        { name: '', gamesCount: 3 },
+        { login: 'Bob', wins: 2, losses: 1, draws: 1 },
+        { login: 'ZeroGuy', gamesCount: 0 },
+      ],
+      'selfuser'
+    );
+    expect(opponents).toEqual([
+      { username: 'Alice', games_count: 7 },
+      { username: 'Bob', games_count: 4 },
+    ]);
+  });
+
+  test('scrapeYucataPlays fetches /api/user/{userId}/played-opponents only when includeOpponents is true', async () => {
+    const fetchMock = jest.fn(async (url) => {
+      if (url === '/api/user/by-login/YucataPlayer') {
+        return { ok: true, status: 200, json: async () => ({ userId: 42 }) };
+      }
+      if (url === '/api/datatables/42/ranking-details') {
+        return { ok: true, status: 200, json: async () => ({ recordsTotal: 1, data: mockDataTableRows.slice(0, 1) }) };
+      }
+      if (url === '/api/user/42/played-opponents') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => [{ login: 'FrequentOpp', gamesCount: 6 }],
+        };
+      }
+      return { ok: false, status: 404 };
+    });
+
+    const scraper = YucataScraper(fetchMock);
+    scraper.getLoggedInUsername = () => 'YucataPlayer';
+
+    const withoutOptIn = await YucataScraper.scrapeYucataPlays({
+      mapper: { mapGameId: () => 266192 },
+      scraper,
+    });
+    expect(withoutOptIn.opponents).toBeUndefined();
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/user/42/played-opponents', expect.anything());
+
+    const withOptIn = await YucataScraper.scrapeYucataPlays({
+      mapper: { mapGameId: () => 266192 },
+      scraper,
+      options: { includeOpponents: true },
+    });
+    expect(withOptIn.opponents).toEqual([{ username: 'FrequentOpp', games_count: 6 }]);
+    expect(fetchMock).toHaveBeenCalledWith('/api/user/42/played-opponents', {
+      credentials: 'same-origin',
+    });
   });
 });

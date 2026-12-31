@@ -125,6 +125,8 @@
     return null;
   }
 
+  const YUCATA_OPPONENTS_OPT_IN_KEY = 'yucataOpponentsOptIn';
+
   function createPlayImportController({
     platforms = DEFAULT_PLATFORMS,
     state = null,
@@ -133,6 +135,7 @@
     tabsApi = typeof chrome !== 'undefined' ? chrome.tabs : null,
     scriptingApi = typeof chrome !== 'undefined' ? chrome.scripting : null,
     runtimeApi = typeof chrome !== 'undefined' ? chrome.runtime : null,
+    storageApi = typeof chrome !== 'undefined' && chrome.storage ? chrome.storage.local : null,
     i18nApi = typeof chrome !== 'undefined' ? chrome.i18n : null,
     doc = typeof document !== 'undefined' ? document : null,
   } = {}) {
@@ -493,11 +496,32 @@
           return { success: false, error: msg };
         }
 
+        const optInOptions = {};
+        if (desc.id === 'yucata') {
+          const cb = doc ? doc.getElementById('yucataOpponentsOptIn') : null;
+          let includeOpponents = Boolean(cb && cb.checked);
+          if (!cb && storageApi && typeof storageApi.get === 'function') {
+            try {
+              const stored = await storageApi.get({ [YUCATA_OPPONENTS_OPT_IN_KEY]: false });
+              includeOpponents = Boolean(stored?.[YUCATA_OPPONENTS_OPT_IN_KEY]);
+            } catch (_e) {
+              includeOpponents = false;
+            }
+          }
+          if (includeOpponents) {
+            optInOptions.includeOpponents = true;
+          }
+        }
+        const mergedOptions =
+          actionOpts.options || Object.keys(optInOptions).length > 0
+            ? { ...optInOptions, ...(actionOpts.options || {}) }
+            : null;
+
         const message = {
           action: 'runPlatformImport',
           platform: desc.id,
           mode,
-          ...(actionOpts.options ? { options: actionOpts.options } : {}),
+          ...(mergedOptions ? { options: mergedOptions } : {}),
         };
 
         let response = await sendTabMessage(tab.id, message);
@@ -588,6 +612,28 @@
         }
       }
 
+      if (doc) {
+        const cb = doc.getElementById('yucataOpponentsOptIn');
+        if (cb) {
+          if (storageApi && typeof storageApi.get === 'function') {
+            Promise.resolve(storageApi.get({ [YUCATA_OPPONENTS_OPT_IN_KEY]: false }))
+              .then((res) => {
+                cb.checked = Boolean(res?.[YUCATA_OPPONENTS_OPT_IN_KEY]);
+              })
+              .catch(() => {});
+          }
+          const onOptInChange = () => {
+            if (storageApi && typeof storageApi.set === 'function') {
+              Promise.resolve(
+                storageApi.set({ [YUCATA_OPPONENTS_OPT_IN_KEY]: Boolean(cb.checked) })
+              ).catch(() => {});
+            }
+          };
+          cb.addEventListener('change', onOptInChange);
+          boundHandlers.push({ el: cb, event: 'change', listener: onOptInChange });
+        }
+      }
+
       return syncPanelVisibility();
     }
 
@@ -596,8 +642,8 @@
         runtimeApi.onMessage.removeListener(progressListener);
       }
       progressListener = null;
-      for (const { el, listener } of boundHandlers) {
-        el.removeEventListener('click', listener);
+      for (const { el, event, listener } of boundHandlers) {
+        el.removeEventListener(event || 'click', listener);
       }
       boundHandlers.length = 0;
       activeJob = null;

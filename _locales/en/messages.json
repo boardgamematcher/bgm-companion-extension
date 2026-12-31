@@ -2994,5 +2994,8 @@
   },
   "optionsAnalyticsHelp": {
     "message": "Off by default. Sends anonymous counts of overlay clicks (no page URL, no account, no browsing history)."
+  },
+  "popupYucataOpponentsOptIn": {
+    "message": "Also match frequent Yucata opponents with BGM members (opt-in; non-members are never stored)"
   }
 }

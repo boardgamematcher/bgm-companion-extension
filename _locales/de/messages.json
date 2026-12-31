@@ -2713,5 +2713,8 @@
   },
   "optionsAnalyticsHelp": {
     "message": "Standardmäßig aus. Sendet anonyme Zählungen von Overlay-Klicks (keine Seiten-URL, kein Konto, kein Verlauf)."
+  },
+  "popupYucataOpponentsOptIn": {
+    "message": "Häufige Yucata-Gegner auch mit BGM-Mitgliedern abgleichen (Opt-in; Nicht-Mitglieder werden nie gespeichert)"
   }
 }
