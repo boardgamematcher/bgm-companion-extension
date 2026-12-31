@@ -670,9 +670,7 @@
         cb.addEventListener('change', () => {
           yucataOpponentsOptIn = Boolean(cb.checked);
           if (storageLocal && typeof storageLocal.set === 'function') {
-            Promise.resolve(
-              storageLocal.set({ yucataOpponentsOptIn })
-            ).catch(() => {});
+            Promise.resolve(storageLocal.set({ yucataOpponentsOptIn })).catch(() => {});
           }
         });
 
