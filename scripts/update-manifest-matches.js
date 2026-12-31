@@ -25,6 +25,7 @@ const BGA_GAMEPANEL_MATCHES = [
   '*://*.boardgamearena.com/gamepanel*',
   '*://*.yucata.de/*/GameInfo*',
   '*://*.yucata.de/GameInfo*',
+  '*://boardgamegeek.com/boardgame/*',
   '*://*.boardgamegeek.com/boardgame/*',
 ];
 

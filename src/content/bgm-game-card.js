@@ -301,6 +301,7 @@
     showReviewLink,
     gameUrl,
     hideWishlist = false,
+    hideCommunityRating = false,
     contextHint = '',
     reportContext = null,
   }) {
@@ -308,7 +309,7 @@
     const coverHtml = hasCover
       ? `<div class="${v.coverClass}" data-game-id="${escapeAttr(game.id)}"></div>`
       : '';
-    const ratingHtml = buildRatingHtml(game, v);
+    const ratingHtml = hideCommunityRating ? '' : buildRatingHtml(game, v);
     const nameHtml = `<p class="${v.nameClass}" title="${escapeAttr(game.name)}">${escapeHtml(game.name)}</p>`;
 
     const infoHtml = v.ratingInsideMeta
@@ -628,13 +629,14 @@
     currentRating,
     hasCover,
     coverPending = false,
+    hideCommunityRating = false,
     contextHint,
     contextTone = '',
     contextTitle = '',
     reportContext = null,
   }) {
     const rating = getRatingHelpers();
-    const bggRating = rating ? rating.pickDisplayRating(game) : null;
+    const bggRating = !hideCommunityRating && rating ? rating.pickDisplayRating(game) : null;
     const votesLabel = rating && bggRating != null ? rating.formatVoteCount(game.users_rated) : '';
     const inPlaylist = new Set(collectionTypes || []).has('wanttoplay');
 
@@ -731,6 +733,7 @@
       coverPending = false,
       showReviewLink = false,
       hideWishlist = false,
+      hideCommunityRating = false,
       contextHint = '',
       contextTone = '',
       contextTitle = '',
@@ -753,6 +756,7 @@
         currentRating: initialRating,
         hasCover: Boolean(hasCover),
         coverPending: Boolean(coverPending),
+        hideCommunityRating: Boolean(hideCommunityRating),
         gameUrl,
         contextHint: typeof contextHint === 'string' ? contextHint : '',
         contextTone: typeof contextTone === 'string' ? contextTone : '',
@@ -794,6 +798,7 @@
       showReviewLink: Boolean(showReviewLink),
       gameUrl,
       hideWishlist: Boolean(hideWishlist),
+      hideCommunityRating: Boolean(hideCommunityRating),
       contextHint: typeof contextHint === 'string' ? contextHint : '',
       reportContext: normalizedReport,
     });
