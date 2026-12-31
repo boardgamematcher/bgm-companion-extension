@@ -197,9 +197,11 @@ describe('popup-state & detectSiteContext (src/popup/popup-state.js)', () => {
     });
   });
 
-  test('resolveInitialPopupTab opens Import on BGA tabs and preserves Discover/Dashboard defaults elsewhere (BGM-1551)', () => {
+  test('resolveInitialPopupTab opens Import on BGA and Yucata tabs and preserves Discover/Dashboard defaults elsewhere (BGM-1551)', () => {
     expect(resolveInitialPopupTab({ siteContext: 'bga', user: { id: 1 } })).toBe('extract');
     expect(resolveInitialPopupTab({ siteContext: 'bga', user: null })).toBe('extract');
+    expect(resolveInitialPopupTab({ siteContext: 'yucata', user: { id: 1 } })).toBe('extract');
+    expect(resolveInitialPopupTab({ siteContext: 'yucata', user: null })).toBe('extract');
     expect(resolveInitialPopupTab({ siteContext: 'neutral', user: { id: 1 } })).toBe('discover');
     expect(resolveInitialPopupTab({ siteContext: 'neutral', user: null })).toBe('dashboard');
     expect(resolveInitialPopupTab({ siteContext: 'shop', user: { id: 1 } })).toBe('discover');
