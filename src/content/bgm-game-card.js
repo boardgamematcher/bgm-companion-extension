@@ -51,7 +51,7 @@
     'apple-app-store': 'App Store',
     spielbyweb: 'SpielByWeb',
     'vassal-1': 'Vassal',
-    'tabletop-simulator-mod-tts-1': 'TTS',
+    'tabletop-simulator-mod-tts-1': 'Tabletop Simulator',
     'rally-the-troops': 'Rally the Troops',
     brettspielwelt: 'BrettspielWelt',
   };
