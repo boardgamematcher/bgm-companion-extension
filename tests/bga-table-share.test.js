@@ -162,6 +162,25 @@ describe('BGA table share banner (src/popup/bga-table-share.js, BGM-1674)', () =
     expect(isValidBgaTableLink('https://evil.com/table?table=123')).toBe(false);
   });
 
+  test('accepts launched-table URLs /<num>/<game>?table=<id> on fr.boardgamearena.com (BGM-1835)', () => {
+    const url = 'https://fr.boardgamearena.com/12/solstis?table=970477301';
+    expect(isBgaTableUrl(url)).toBe(true);
+    expect(isBgaTableUrl('https://fr.boardgamearena.com/12/solstis')).toBe(false);
+    expect(isBgaTableUrl('https://evilboardgamearena.com/12/solstis?table=1')).toBe(false);
+    expect(normalizeBgaTableLink(url)).toBe('https://boardgamearena.com/table?table=970477301');
+    expect(isValidBgaTableLink('https://fr.boardgamearena.com/12/solstis?table=abc')).toBe(false);
+  });
+
+  test('extractBgaTableInfoFromPage strips FR "Jouer à" document.title prefix (BGM-1835)', () => {
+    document.documentElement.innerHTML = '<head></head><body></body>';
+    document.title = 'Jouer à Solstis • Board Game Arena';
+    expect(extractBgaTableInfoFromPage().gameName).toBe('Solstis');
+    document.title = 'Play Solstis • Board Game Arena';
+    expect(extractBgaTableInfoFromPage().gameName).toBe('Solstis');
+    document.title = "Jouer à L'Auberge sanglante | Board Game Arena";
+    expect(extractBgaTableInfoFromPage().gameName).toBe("L'Auberge sanglante");
+  });
+
   test('State 1: detected bga.li/t/... link enables 1-click share to accepted PlayInvitation & marks seen locally', async () => {
     const h = setupHarness({
       acceptedInvitations: [
@@ -257,16 +276,16 @@ describe('BGA table share banner (src/popup/bga-table-share.js, BGM-1674)', () =
   });
 
   test('normalizes &nr=true BGA table URLs to canonical https://boardgamearena.com/table?table=<id> (BGM-1902)', async () => {
-    expect(
-      normalizeBgaTableLink('https://boardgamearena.com/table?table=970477301&nr=true')
-    ).toBe('https://boardgamearena.com/table?table=970477301');
+    expect(normalizeBgaTableLink('https://boardgamearena.com/table?table=970477301&nr=true')).toBe(
+      'https://boardgamearena.com/table?table=970477301'
+    );
     expect(
       normalizeBgaTableLink('https://fr.boardgamearena.com/table?nr=true&table=970477301')
     ).toBe('https://boardgamearena.com/table?table=970477301');
-    expect(normalizeBgaTableLink('https://bga.li/t/970477301')).toBe(
-      'https://bga.li/t/970477301'
-    );
-    expect(normalizeBgaTableLink('https://evilboardgamearena.com/table?table=970477301&nr=true')).toBeNull();
+    expect(normalizeBgaTableLink('https://bga.li/t/970477301')).toBe('https://bga.li/t/970477301');
+    expect(
+      normalizeBgaTableLink('https://evilboardgamearena.com/table?table=970477301&nr=true')
+    ).toBeNull();
 
     expect(isValidBgaTableLink('https://boardgamearena.com/table?table=970477301&nr=true')).toBe(
       true
