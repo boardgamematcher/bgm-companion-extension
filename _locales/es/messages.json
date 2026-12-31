@@ -2707,5 +2707,11 @@
   },
   "overlayViewOnSiteTitle": {
     "message": "Ver este juego en BoardGameMatcher"
+  },
+  "optionsAnalyticsLabel": {
+    "message": "Ayudar a mejorar BoardGameMatcher"
+  },
+  "optionsAnalyticsHelp": {
+    "message": "Desactivado por defecto. Envía recuentos anónimos de clics en el overlay (sin URL de página, sin cuenta, sin historial)."
   }
 }
