@@ -51,7 +51,9 @@ test.describe('WCAG 2.2 AA keyboard & ARIA navigation (BGM-1741)', () => {
       count: 1,
       senders: ['sophie'],
     });
-    await mockJson(context, 'https://boardgamematcher.com/api/notifications', { notifications: [] });
+    await mockJson(context, 'https://boardgamematcher.com/api/notifications', {
+      notifications: [],
+    });
     await mockJson(context, 'https://boardgamematcher.com/api/matches/new', { matches: [] });
     await mockJson(context, 'https://boardgamematcher.com/api/messages/threads', {
       threads: [
@@ -65,7 +67,9 @@ test.describe('WCAG 2.2 AA keyboard & ARIA navigation (BGM-1741)', () => {
     });
     await mockJson(context, 'https://boardgamematcher.com/api/messages/thread/sophie**', {
       other_user: { username: 'sophie', display_name: 'Sophie' },
-      messages: [{ id: 1, from: 'sophie', body: 'Ready for Ark Nova?', created_at: '2026-12-28T10:00:00Z' }],
+      messages: [
+        { id: 1, from: 'sophie', body: 'Ready for Ark Nova?', created_at: '2026-12-28T10:00:00Z' },
+      ],
     });
 
     const ratingBodies = [];
@@ -126,7 +130,9 @@ test.describe('WCAG 2.2 AA keyboard & ARIA navigation (BGM-1741)', () => {
     await expect(popup.locator('#players-tab-activity')).toHaveAttribute('aria-selected', 'true');
 
     // 4. Open DM thread via Enter on unread button row, verify thread input gets focus, Escape restores focus
-    const sophieRow = popup.locator('#players-content button.pl-row--btn[data-username="sophie"]').first();
+    const sophieRow = popup
+      .locator('#players-content button.pl-row--btn[data-username="sophie"]')
+      .first();
     await expect(sophieRow).toBeVisible({ timeout: 5000 });
     await sophieRow.focus();
     await popup.keyboard.press('Enter');
@@ -228,7 +234,11 @@ test.describe('WCAG 2.2 AA keyboard & ARIA navigation (BGM-1741)', () => {
     context,
   }) => {
     await context.route('https://boardgamearena.com/table?table=54829999', (route) =>
-      route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: FINISHED_TABLE_HTML })
+      route.fulfill({
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        body: FINISHED_TABLE_HTML,
+      })
     );
     await mockJson(context, 'https://boardgamematcher.com/api/me', {
       username: 'julien',

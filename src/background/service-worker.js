@@ -1,4 +1,4 @@
-/* global createProfileRepository, createNotificationPoller, createOverlayResolver, createImportRunner */
+/* global createOverlayAnalytics, createProfileRepository, createNotificationPoller, createOverlayResolver, createImportRunner */
 // Background service worker (Chrome/Edge MV3) and event-page entrypoint (Firefox MV3).
 if (typeof importScripts === 'function') {
   importScripts(
@@ -10,6 +10,7 @@ if (typeof importScripts === 'function') {
     './profile-repository.js',
     './notification-poller.js',
     './overlay-resolver.js',
+    './overlay-analytics.js',
     './import-runner.js'
   );
 }
@@ -52,6 +53,11 @@ const overlayResolver = createOverlayResolver({
   bgmClient: BgmClient,
   storageSession: chrome.storage.session,
   storageLocal: chrome.storage.local,
+});
+const overlayAnalytics = createOverlayAnalytics({
+  storageLocal: chrome.storage.local,
+  getBaseUrl: () => BgmClient.getBaseUrl(),
+  fetchFn: (...args) => fetch(...args),
 });
 const importRunner = createImportRunner({
   tabsApi: chrome.tabs,
@@ -440,6 +446,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
     sendResponse({ success: true });
     return false;
+  }
+
+  if (message.action === 'trackOverlayEvent') {
+    overlayAnalytics
+      .track({ name: message.name, data: message.data })
+      .then(() => sendResponse({ success: true }))
+      .catch(() => sendResponse({ success: false }));
+    return true;
   }
 
   if (message.action === 'openOptions') {

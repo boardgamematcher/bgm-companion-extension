@@ -2698,5 +2698,20 @@
   },
   "overlayExpandCard": {
     "message": "Espandi la scheda BoardGameMatcher"
+  },
+  "overlayViewOnSite": {
+    "message": "Vedi sul sito ↗"
+  },
+  "overlayViewOnSiteShort": {
+    "message": "Sito"
+  },
+  "overlayViewOnSiteTitle": {
+    "message": "Vedi questo gioco su BoardGameMatcher"
+  },
+  "optionsAnalyticsLabel": {
+    "message": "Aiuta a migliorare BoardGameMatcher"
+  },
+  "optionsAnalyticsHelp": {
+    "message": "Disattivato per impostazione predefinita. Invia conteggi anonimi dei clic sull'overlay (nessun URL di pagina, nessun account, nessuna cronologia)."
   }
 }

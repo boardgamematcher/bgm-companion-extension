@@ -26,7 +26,10 @@ async function fetchBgmJson(context, bgmBaseUrl, apiPath) {
     });
     if (res.status() === 429 && attempt < 3) {
       const retryAfterSec = Number(res.headers()['retry-after'] || 0);
-      const waitMs = Math.min(10_000, Math.max(2_000, retryAfterSec * 1000 || 2_500 * (attempt + 1)));
+      const waitMs = Math.min(
+        10_000,
+        Math.max(2_000, retryAfterSec * 1000 || 2_500 * (attempt + 1))
+      );
       await new Promise((r) => setTimeout(r, waitMs));
       continue;
     }
@@ -34,7 +37,13 @@ async function fetchBgmJson(context, bgmBaseUrl, apiPath) {
   }
 }
 
-async function resetPlatformPlays(context, bgmBaseUrl, username, platformPattern, { force = false } = {}) {
+async function resetPlatformPlays(
+  context,
+  bgmBaseUrl,
+  username,
+  platformPattern,
+  { force = false } = {}
+) {
   const playsRes = await fetchBgmJson(context, bgmBaseUrl, '/api/plays/?limit=100');
   expect(playsRes.status).toBe(200);
   const allPlays = Array.isArray(playsRes.data?.plays) ? playsRes.data.plays : [];
@@ -53,20 +62,23 @@ async function resetPlatformPlays(context, bgmBaseUrl, username, platformPattern
     await resetPage.goto(`${bgmBaseUrl}/u/${encodeURIComponent(username)}?tab=diary`, {
       waitUntil: 'domcontentloaded',
     });
-    const statuses = await resetPage.evaluate(async (playIds) => {
-      const csrfRes = await fetch('/api/csrf', { credentials: 'include', cache: 'no-store' });
-      const { csrftoken } = await csrfRes.json();
-      const out = [];
-      for (const id of playIds) {
-        const res = await fetch(`/api/plays/${id}`, {
-          method: 'DELETE',
-          credentials: 'include',
-          headers: { 'X-CSRFToken': csrftoken },
-        });
-        out.push({ id, status: res.status });
-      }
-      return out;
-    }, targetPlays.map((p) => p.id));
+    const statuses = await resetPage.evaluate(
+      async (playIds) => {
+        const csrfRes = await fetch('/api/csrf', { credentials: 'include', cache: 'no-store' });
+        const { csrftoken } = await csrfRes.json();
+        const out = [];
+        for (const id of playIds) {
+          const res = await fetch(`/api/plays/${id}`, {
+            method: 'DELETE',
+            credentials: 'include',
+            headers: { 'X-CSRFToken': csrftoken },
+          });
+          out.push({ id, status: res.status });
+        }
+        return out;
+      },
+      targetPlays.map((p) => p.id)
+    );
 
     for (const { id, status } of statuses) {
       expect(status, `DELETE /api/plays/${id} should succeed`).toBe(200);
@@ -107,7 +119,10 @@ async function runLivePlatformDoubleImport({
   try {
     const session = await checkPlatformSession(context);
     if (!session.authenticated) {
-      testInfo.skip(true, `${platformId.toUpperCase()} session not initialized in profile. Run: ${authHint}`);
+      testInfo.skip(
+        true,
+        `${platformId.toUpperCase()} session not initialized in profile. Run: ${authHint}`
+      );
       return;
     }
 

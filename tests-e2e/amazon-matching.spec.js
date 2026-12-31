@@ -106,7 +106,7 @@ test('Amazon /dp/ boardgame match, title_exact_boardgame_category 0-PII observat
   await expect(overlay.locator('.bgm-strip-card')).toBeVisible({ timeout: 8000 });
   await expect(overlay.locator('.bgm-overlay-open-link')).toHaveAttribute(
     'href',
-    'https://boardgamematcher.com/game/catan'
+    /^https:\/\/boardgamematcher\.com\/game\/catan\?.*utm_content=overlay-cta$/
   );
 
   expect(resolveCalls[0].body.items[0]).toMatchObject({
@@ -144,7 +144,7 @@ test('Amazon /dp/ boardgame match, title_exact_boardgame_category 0-PII observat
 
   await expect(overlay.locator('.bgm-overlay-open-link')).toHaveAttribute(
     'href',
-    'https://boardgamematcher.com/game/catan-seafarers',
+    /^https:\/\/boardgamematcher\.com\/game\/catan-seafarers\?.*utm_content=overlay-cta$/,
     { timeout: 8000 }
   );
   expect(resolveCalls).toHaveLength(2);
@@ -161,7 +161,7 @@ test('Amazon /dp/ boardgame match, title_exact_boardgame_category 0-PII observat
   });
   await expect(overlay.locator('.bgm-overlay-open-link')).toHaveAttribute(
     'href',
-    'https://boardgamematcher.com/game/catan-cities-knights',
+    /^https:\/\/boardgamematcher\.com\/game\/catan-cities-knights\?.*utm_content=overlay-cta$/,
     { timeout: 8000 }
   );
   expect(resolveCalls).toHaveLength(3);

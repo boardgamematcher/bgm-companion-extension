@@ -43,9 +43,9 @@ test('Philibert product page renders the BGM overlay (BGM-976)', async ({ contex
   await expect(overlay.locator('[data-type="wishlist"]')).toHaveCount(0);
   await expect(overlay.locator('.bgm-overlay-open-link')).toHaveAttribute(
     'href',
-    'https://boardgamematcher.com/game/catan'
+    /^https:\/\/boardgamematcher\.com\/game\/catan\?.*utm_content=overlay-cta$/
   );
-  await expect(overlay.locator('.bgm-overlay-open-link')).toContainText(/BoardGameMatcher ↗$/);
+  await expect(overlay.locator('.bgm-overlay-open-link')).toContainText(/View on the site ↗$/);
 
   // Prototype B unified mini-header: − (collapse) and × (dismiss)
   const collapseBtn = overlay.locator('.bgm-overlay-collapse');
@@ -152,7 +152,8 @@ test('Philibert Heat uses player counts for both the overlay and popup', async (
   await mockJson(context, 'https://boardgamematcher.com/api/me', {}, 401);
   const page = await context.newPage();
   await page.goto(url);
-  const expected = 'https://boardgamematcher.com/game/heat-pedal-to-the-metal';
+  const expected =
+    /^https:\/\/boardgamematcher\.com\/game\/heat-pedal-to-the-metal\?.*utm_content=overlay-cta$/;
   await expect(page.locator('#bgm-overlay .bgm-overlay-open-link')).toHaveAttribute(
     'href',
     expected
@@ -205,7 +206,12 @@ test('Philibert /fr/awards/3-as-d-or renders catalog badges without floating ove
 
   const gamesByName = {
     'Toy Battle': { id: 101, name: 'Toy Battle', slug: 'toy-battle', display_rating: 3.9 },
-    "L'île des Mookies": { id: 102, name: "L'île des Mookies", slug: 'l-ile-des-mookies', display_rating: 3.8 },
+    "L'île des Mookies": {
+      id: 102,
+      name: "L'île des Mookies",
+      slug: 'l-ile-des-mookies',
+      display_rating: 3.8,
+    },
     Zenith: { id: 103, name: 'Zenith', slug: 'zenith', display_rating: 4.1 },
     Civolution: { id: 104, name: 'Civolution', slug: 'civolution', display_rating: 4.3 },
   };
@@ -217,7 +223,9 @@ test('Philibert /fr/awards/3-as-d-or renders catalog badges without floating ove
   const page = await context.newPage();
   await page.goto(url);
   await expect(page.locator('.bgm-cat-badge')).toHaveCount(4, { timeout: 8000 });
-  await expect(page.locator('.bgm-cat-badge').first().locator('.bgm-cat-badge-logo')).toHaveText('BGM');
+  await expect(page.locator('.bgm-cat-badge').first().locator('.bgm-cat-badge-logo')).toHaveText(
+    'BGM'
+  );
   await expect(page.locator('.bgm-cat-badge').first().locator('.bgm-cat-badge-score')).toHaveText(
     '★ 3.9'
   );

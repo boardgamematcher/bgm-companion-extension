@@ -17,6 +17,18 @@ function overlayMsg(key, fallback) {
   return (typeof chrome !== 'undefined' && chrome.i18n?.getMessage?.(key)) || fallback;
 }
 
+// Opt-in, 0-PII analytics (BGM-1913): fire-and-forget straight to the background, which drops
+// the event unless the user opted in. Kept off the overlay's own sendMessage channel.
+function trackOverlayEvent(name, data) {
+  try {
+    const rt = typeof chrome !== 'undefined' ? chrome.runtime : null;
+    if (!rt?.sendMessage) return;
+    Promise.resolve(rt.sendMessage({ action: 'trackOverlayEvent', name, data })).catch(() => {});
+  } catch {
+    // analytics must never break the overlay
+  }
+}
+
 function formatOverlayError(code) {
   if (code === 'no_game' || code === 'not_found') {
     return overlayMsg('overlayErrNotFound', 'Game not found on BoardGameMatcher');
@@ -645,6 +657,13 @@ function updateOverlayPillMeta(overlayRoot, { game, collectionTypes = [] } = {})
         : game?.name || 'BGM';
   }
 
+  const siteEl = overlayRoot.querySelector('.bgm-pill-site');
+  const bgmClient = typeof BgmClient !== 'undefined' ? BgmClient : null;
+  if (siteEl && game?.slug && bgmClient?.gameUrl) {
+    siteEl.href = bgmClient.gameUrl(game.slug, 'overlay-pill');
+    siteEl.hidden = false;
+  }
+
   const colEl = overlayRoot.querySelector('.bgm-pill-collection');
   if (!colEl) return;
   const types = new Set(Array.isArray(collectionTypes) ? collectionTypes : []);
@@ -693,6 +712,8 @@ function buildOverlayShellHtml({
   const collapseLabel = overlayMsg('overlayCollapse', 'Collapse to compact pill');
   const expandLabel = overlayMsg('overlayExpand', 'Expand');
   const expandCardLabel = overlayMsg('overlayExpandCard', 'Expand BoardGameMatcher card');
+  const siteShortLabel = overlayMsg('overlayViewOnSiteShort', 'Site');
+  const siteTitle = overlayMsg('overlayViewOnSiteTitle', 'View this game on BoardGameMatcher');
   const loadingLabel = overlayMsg('cardLoading', 'Loading…');
   const bodyHtml = showLoading
     ? `
@@ -716,6 +737,14 @@ function buildOverlayShellHtml({
         <span class="bgm-pill-collection" hidden></span>
       </button>
       <div class="bgm-pill-actions">
+        <a
+          class="bgm-pill-site"
+          href="${escapeAttr(brandUrl)}"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="${escapeAttr(siteTitle)}"
+          hidden
+        >${escapeHtml(siteShortLabel)}<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4 10 14M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
         <button
           type="button"
           class="bgm-pill-expand"
@@ -810,6 +839,13 @@ function createOverlayHost({
     }
   };
 
+  const trackOverlay = (name, extra = {}) =>
+    trackOverlayEvent(name, {
+      state: overlay.classList.contains('bgm-overlay-expanded') ? 'expanded' : 'compact',
+      retailer: normalizeOverlayDomain(hostname),
+      ...extra,
+    });
+
   const { anchor, position, isInline } =
     placement || resolveFlagshipPlacement(doc, activeAdapter, overlayCfg, hostname);
   if (isInline) {
@@ -857,6 +893,7 @@ function createOverlayHost({
       e.preventDefault();
       e.stopPropagation();
       setExpanded(true, { persist: true });
+      trackOverlay('overlay_expand');
       overlayRoot.querySelector('.bgm-overlay-collapse')?.focus?.();
     });
   }
@@ -866,6 +903,7 @@ function createOverlayHost({
       e.preventDefault();
       e.stopPropagation();
       setExpanded(false, { persist: true });
+      trackOverlay('overlay_collapse');
       overlayRoot.querySelector('.bgm-floating-pill')?.focus?.();
     });
   }
@@ -874,9 +912,18 @@ function createOverlayHost({
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      trackOverlay('overlay_dismiss');
       void dismissOverlay();
     });
   }
+
+  overlayRoot.addEventListener('click', (e) => {
+    const link = e.target?.closest?.('.bgm-pill-site, .bgm-overlay-open-link');
+    if (!link) return;
+    trackOverlay('cta_site_click', {
+      variant: link.classList.contains('bgm-pill-site') ? 'pill' : 'card',
+    });
+  });
 
   overlayRoot.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !overlay.classList.contains('bgm-overlay-inline')) {
@@ -1465,6 +1512,10 @@ function mountOverlayGameCard({
         },
   });
   bindPillCollectionSync(overlayRoot, game, collectionTypes);
+  trackOverlayEvent('overlay_view', {
+    state: overlay?.classList?.contains('bgm-overlay-expanded') ? 'expanded' : 'compact',
+    retailer: normalizeOverlayDomain(hostname),
+  });
   if (coverPending) {
     void startDeferredOverlayCover({
       overlay,
