@@ -287,4 +287,85 @@ describe('YucataScraper', () => {
       credentials: 'same-origin',
     });
   });
+
+  test('parsePlayedGameTypes normalizes entries, deduplicates, and ignores -1', () => {
+    const scraper = YucataScraper();
+    const types = scraper.parsePlayedGameTypes([
+      { gameTypeId: 57, gameTypeName: 'Maori' },
+      { GameTypeId: 57, GameTypeName: 'Maori Duplicate' },
+      { id: 999, name: 'New Yucata Game' },
+      { GameTypeId: -1, GameTypeName: 'Secret Mystery Game' },
+    ]);
+    expect(types).toEqual([
+      { yucataId: '57', name: 'Maori' },
+      { yucataId: '999', name: 'New Yucata Game' },
+    ]);
+  });
+
+  test('scrapeYucataPlays uses played-game-types for fast sync and collects unmappedGames', async () => {
+    const fetchMock = jest.fn(async (url) => {
+      if (url === '/api/user/by-login/YucataPlayer') {
+        return { ok: true, status: 200, json: async () => ({ userId: 42 }) };
+      }
+      if (url === '/api/user/42/played-game-types') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => [
+            { gameTypeId: 57, gameTypeName: 'Maori' },
+            { gameTypeId: 9999, gameTypeName: 'Brand New Game' },
+          ],
+        };
+      }
+      if (url === '/api/datatables/42/ranking-details') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ recordsTotal: 1, data: mockDataTableRows.slice(0, 1) }),
+        };
+      }
+      return { ok: false, status: 404 };
+    });
+
+    const scraper = YucataScraper(fetchMock);
+    scraper.getLoggedInUsername = () => 'YucataPlayer';
+
+    const res = await YucataScraper.scrapeYucataPlays({
+      mapper: { mapGameId: (id) => (id === '57' ? 266192 : null) },
+      scraper,
+    });
+    expect(res.plays).toHaveLength(1);
+    expect(res.unmappedGames).toEqual([{ yucataId: '9999', name: 'Brand New Game' }]);
+
+    // Short-circuits ranking-details when 0 played game types are mapped
+    const fetchNoneMapped = jest.fn(async (url) => {
+      if (url === '/api/user/by-login/YucataPlayer') {
+        return { ok: true, status: 200, json: async () => ({ userId: 42 }) };
+      }
+      if (url === '/api/user/42/played-game-types') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => [{ gameTypeId: 9999, gameTypeName: 'Brand New Game' }],
+        };
+      }
+      return { ok: false, status: 404 };
+    });
+    const scraper2 = YucataScraper(fetchNoneMapped);
+    scraper2.getLoggedInUsername = () => 'YucataPlayer';
+
+    await expect(
+      YucataScraper.scrapeYucataPlays({
+        mapper: { mapGameId: () => null },
+        scraper: scraper2,
+      })
+    ).rejects.toMatchObject({
+      code: 'NO_MAPPED_PLAYS',
+      unmappedGames: [{ yucataId: '9999', name: 'Brand New Game' }],
+    });
+    expect(fetchNoneMapped).not.toHaveBeenCalledWith(
+      '/api/datatables/42/ranking-details',
+      expect.anything()
+    );
+  });
 });

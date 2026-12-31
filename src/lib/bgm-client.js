@@ -737,6 +737,21 @@ function createBgmClient({
     return data;
   }
 
+  async function reportYucataUnmappedGames(games) {
+    const list = Array.isArray(games) ? games.slice(0, 50) : [];
+    if (list.length === 0) return { recorded: 0 };
+    const res = await request('/api/platforms/yucata/unmapped-games', {
+      method: 'POST',
+      headers: { 'X-BGM-Source': 'toolbox' },
+      body: { games: list },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || `API error ${res.status}`);
+    }
+    return data;
+  }
+
   return {
     getBaseUrl,
     bgmUrl,
@@ -748,6 +763,7 @@ function createBgmClient({
     getAllowedTournamentGroups,
     postPlays,
     postYucataOpponents,
+    reportYucataUnmappedGames,
     postTournament,
     setCollectionType,
     setGameRating,

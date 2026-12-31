@@ -414,6 +414,17 @@
         }
       }
 
+      if (
+        platform === 'yucata' &&
+        Array.isArray(rawObj.unmappedGames) &&
+        rawObj.unmappedGames.length > 0
+      ) {
+        sendRuntimeMessage({
+          action: 'reportYucataUnmappedGames',
+          games: rawObj.unmappedGames,
+        }).catch(() => {});
+      }
+
       return {
         success: true,
         platform,
@@ -465,6 +476,16 @@
         }
         return await runPlaysImport(adapter, platform, ctx);
       } catch (err) {
+        if (
+          platform === 'yucata' &&
+          Array.isArray(err?.unmappedGames) &&
+          err.unmappedGames.length > 0
+        ) {
+          sendRuntimeMessage({
+            action: 'reportYucataUnmappedGames',
+            games: err.unmappedGames,
+          }).catch(() => {});
+        }
         const { code, message } = buildError(err);
         return {
           success: false,
