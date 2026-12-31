@@ -464,6 +464,16 @@ describe('BgmGameCard', () => {
     document.body.removeEventListener('click', hostClickSpy);
   });
 
+  test('buildPlayabilityHint spells out Tabletop Simulator instead of TTS', () => {
+    expect(
+      BgmGameCard.buildPlayabilityHint({ digital_platforms: ['tabletop-simulator-mod-tts-1'] })
+    ).toEqual({
+      text: 'Playable online: Tabletop Simulator',
+      tone: 'online',
+      title: 'Playable online: Tabletop Simulator',
+    });
+  });
+
   test('buildPlayabilityHint formats platform slugs, caps at 2 +N, and falls back to Tabletop only with localization', () => {
     expect(
       BgmGameCard.buildPlayabilityHint({
