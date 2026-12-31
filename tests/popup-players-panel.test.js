@@ -72,6 +72,7 @@ function createHarness({
   sendStatus = 200,
   matches = null,
   isColdStart = false,
+  notifsHtml = SAMPLE_NOTIF_HTML,
   i18nBundle = enMessages,
 } = {}) {
   document.documentElement.innerHTML = popupHtml;
@@ -99,7 +100,7 @@ function createHarness({
           ok: true,
           status: 200,
           headers: { get: () => 'text/html' },
-          text: async () => SAMPLE_NOTIF_HTML,
+          text: async () => notifsHtml,
         };
       }
       if (url.endsWith('/api/matches/new')) {
@@ -631,6 +632,52 @@ describe('players-panel workflow (src/popup/players-panel.js, BGM-1579)', () => 
     expect(h.createdTabs).toHaveLength(1);
     expect(h.createdTabs[0].url).toBe(
       'https://boardgamematcher.com/rate?utm_source=extension&utm_medium=companion&utm_content=popup-rate-games'
+    );
+  });
+
+  test('BGM-1878: omits redundant View button, renders discrete chevron, and deep-links badge_code', async () => {
+    const htmlWithBadge = `<div class="notif-list">
+      <div class="notif-item unread" data-badge-code="underdog_lover" onclick="fetch('/api/notifications/91/read',{method:'POST'});window.location.href='/badges';">
+        <div class="notif-body">
+          <div class="notif-text"><strong>🏆 Vous avez débloqué Underdog Lover</strong> — Argent · Notez une pépite (+30 XP)</div>
+          <div class="notif-time">il y a 2 h</div>
+        </div>
+      </div>
+      <div class="notif-item unread" data-badge-code="first_review" onclick="fetch('/api/notifications/92/read',{method:'POST'});window.location.href='/badges#badge-first_review';">
+        <div class="notif-body">
+          <div class="notif-text"><strong>🏆 Vous avez débloqué Two Cents</strong> — Bronze (+50 XP)</div>
+          <div class="notif-time">il y a 3 h</div>
+        </div>
+      </div>
+    </div>`;
+
+    const parsed = parseNotificationsHtml(htmlWithBadge, document);
+    expect(parsed[0].metadata).toEqual({ badge_code: 'underdog_lover' });
+    expect(parsed[1].metadata).toEqual({ badge_code: 'first_review' });
+
+    const h = createHarness({ notifsHtml: htmlWithBadge });
+    h.workflow.init();
+    await new Promise((r) => setTimeout(r, 20));
+
+    // No redundant "View ↗" button inside notification rows
+    expect(document.querySelectorAll('.pl-actions .pl-inline-btn')).toHaveLength(0);
+    // Discrete chevron rendered on clickable notification rows
+    const chevrons = document.querySelectorAll('.pl-row .pl-row-chevron');
+    expect(chevrons).toHaveLength(2);
+    const notifRows = Array.from(chevrons).map((c) => c.closest('.pl-row'));
+
+    // Clicking legacy /badges row with data-badge-code routes to trophy-case anchor
+    notifRows[0].click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(h.createdTabs[0].url).toBe(
+      'https://boardgamematcher.com/badges?tab=trophy-case&utm_source=extension&utm_medium=companion&utm_content=players-panel#badge-underdog_lover'
+    );
+
+    // Clicking row that already has #badge-first_review preserves its explicit anchor
+    document.querySelectorAll('.pl-row .pl-row-chevron')[1].closest('.pl-row').click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(h.createdTabs[1].url).toBe(
+      'https://boardgamematcher.com/badges?utm_source=extension&utm_medium=companion&utm_content=players-panel#badge-first_review'
     );
   });
 });
