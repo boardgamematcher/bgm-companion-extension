@@ -166,6 +166,14 @@ async function applyLanguageChange(locale) {
 async function loadDisplaySettings() {
   const { catalogDisplayMode = 'badge' } = await chrome.storage.local.get('catalogDisplayMode');
   document.getElementById('catalog-display-mode').value = catalogDisplayMode;
+  const analyticsToggle = document.getElementById('analytics-opt-in');
+  if (analyticsToggle) {
+    const { analyticsOptIn = false } = await chrome.storage.local.get('analyticsOptIn');
+    analyticsToggle.checked = analyticsOptIn === true;
+    analyticsToggle.addEventListener('change', (e) => {
+      chrome.storage.local.set({ analyticsOptIn: e.target.checked });
+    });
+  }
   chrome.storage.onChanged?.addListener((changes, area) => {
     if (area === 'local' && changes.catalogDisplayMode) {
       document.getElementById('catalog-display-mode').value =
