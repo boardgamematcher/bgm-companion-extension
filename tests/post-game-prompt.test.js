@@ -29,6 +29,10 @@ const FINISHED_TABLE_FIXTURE = fs.readFileSync(
   path.resolve(__dirname, 'fixtures/bga-table-finished.html'),
   'utf8'
 );
+const ARCHIVED_TABLE_FIXTURE = fs.readFileSync(
+  path.resolve(__dirname, 'fixtures/bga-table-archived.html'),
+  'utf8'
+);
 
 const NOW = 1_766_700_000_000;
 const BASE_GAME = { id: 'game-uuid-1', name: 'Ark Nova', slug: 'ark-nova', bgg_id: 342942 };
@@ -298,6 +302,63 @@ describe('BGA /table* endgame detection & metadata extraction (BGM-1675)', () =>
       playedAt: '2026-12-30',
       playerCount: 2,
     });
+  });
+
+  test('archived BGA /table?table=956422431 fixture: detects endgame with hidden #game_end_links, #game_result (.score-entry), and #table_stats (BGM-1959)', () => {
+    document.documentElement.innerHTML = ARCHIVED_TABLE_FIXTURE;
+    expect(isBgaEndgameDom(document)).toBe(true);
+    expect(extractBgaTableGameTitle(document)).toBe('Voyages');
+    expect(extractBgaTableGameSlug(document)).toBe('voyages');
+
+    const meta = extractBgaTablePlayMetadata(
+      document,
+      { search: '?table=956422431' },
+      { now: new Date('2026-12-31T14:00:00Z').getTime() }
+    );
+    expect(meta).toEqual({
+      bgaTableId: 956422431,
+      gameName: 'Voyages',
+      playedAt: '2026-12-31',
+      playerCount: 2,
+    });
+
+    // When #gametable_box ancestor is still display:none during initial load, endgame must be false
+    document.getElementById('gametable_box').style.display = 'none';
+    expect(isBgaEndgameDom(document)).toBe(false);
+  });
+
+  test('isBgaEndgameDom handles #table_stats visibility, data-table-status, and abandoned #game_result_panel (BGM-1959)', () => {
+    // Isolated #table_stats inside #statistics (no #game_result_panel)
+    document.body.innerHTML = `
+      <div id="statistics" style="display: none;">
+        <div id="table_stats"><div class="row-data">16 mn</div></div>
+      </div>
+    `;
+    expect(isBgaEndgameDom(document)).toBe(false);
+    document.getElementById('statistics').style.display = 'block';
+    expect(isBgaEndgameDom(document)).toBe(true);
+
+    // data-table-status values
+    document.body.innerHTML = '<div id="table" data-table-status="play"></div>';
+    expect(isBgaEndgameDom(document)).toBe(false);
+    document.body.innerHTML = '<div id="table" data-table-status="finished"></div>';
+    expect(isBgaEndgameDom(document)).toBe(true);
+    document.body.innerHTML = '<div id="table" data-table-status="ended"></div>';
+    expect(isBgaEndgameDom(document)).toBe(true);
+
+    // Active status overrides any stale endgame node
+    document.body.innerHTML =
+      '<div data-table-status="play"></div><div id="table_stats">stats</div>';
+    expect(isBgaEndgameDom(document)).toBe(false);
+
+    // Abandoned #game_result_panel without #game_result_content and with empty #game_result is NOT endgame
+    document.body.innerHTML = `
+      <div id="game_result_panel" style="display: block;">
+        <div id="game_abandonned" style="display: block;">Table abandoned</div>
+        <div id="game_result"></div>
+      </div>
+    `;
+    expect(isBgaEndgameDom(document)).toBe(false);
   });
 });
 
@@ -674,5 +735,125 @@ describe('BGA post-game prompt UI flow & consent (BGM-1675)', () => {
 
     expect(calls).toEqual([{ action: 'resolvePostGamePrompt', title: 'Solstis', bgaSlug: 'solstis' }]);
     expect(document.getElementById('bgm-post-game-prompt')).not.toBeNull();
+  });
+
+  test('initPostGameObserver triggers when #gametable_box unhides after #game_result_panel and #table_stats are already populated (BGM-1959)', async () => {
+    document.documentElement.innerHTML = ARCHIVED_TABLE_FIXTURE;
+    const box = document.getElementById('gametable_box');
+    box.style.display = 'none';
+
+    const calls = [];
+    const sendMock = async (msg) => {
+      calls.push(msg);
+      if (msg.action === 'resolvePostGamePrompt') {
+        return {
+          authenticated: true,
+          user: { username: 'julien', ratings_count: 5 },
+          game: { id: 'voyages-uuid', name: 'Voyages', slug: 'voyages', bgg_id: 350736 },
+          userRating: null,
+          coverInjected: false,
+        };
+      }
+      return {};
+    };
+
+    const obs = BgmPostGamePrompt.initPostGameObserver({
+      doc: document,
+      loc: {
+        hostname: 'boardgamearena.com',
+        pathname: '/table',
+        search: '?table=956422431',
+      },
+      storageLocal: storage,
+      sendMessage: sendMock,
+      now: () => NOW,
+    });
+
+    await new Promise((r) => setTimeout(r, 50));
+    expect(calls).toHaveLength(0);
+
+    // BGA unhides #gametable_box last once Dojo finishes populating panels
+    box.style.display = 'block';
+    await new Promise((r) => setTimeout(r, 400));
+    obs.disconnect();
+
+    expect(calls).toEqual([{ action: 'resolvePostGamePrompt', title: 'Voyages', bgaSlug: 'voyages' }]);
+    expect(document.getElementById('bgm-post-game-prompt')).not.toBeNull();
+  });
+
+  test('initPostGameObserver triggers when #statistics or ancestor #table-module unhides with #table_stats (BGM-1959)', async () => {
+    document.body.innerHTML = `
+      <div id="table-module" style="display: none;">
+        <h2><a id="table_name" href="/gamepanel?game=voyages">Voyages</a></h2>
+        <div id="statistics" style="display: none;">
+          <div id="table_stats"><div class="row-data">16 mn</div></div>
+        </div>
+      </div>
+    `;
+
+    const calls = [];
+    const sendMock = async (msg) => {
+      calls.push(msg);
+      if (msg.action === 'resolvePostGamePrompt') {
+        return {
+          authenticated: true,
+          user: { username: 'julien', ratings_count: 5 },
+          game: { id: 'voyages-uuid', name: 'Voyages', slug: 'voyages', bgg_id: 350736 },
+          userRating: null,
+          coverInjected: false,
+        };
+      }
+      return {};
+    };
+
+    const obs = BgmPostGamePrompt.initPostGameObserver({
+      doc: document,
+      loc: { hostname: 'boardgamearena.com', pathname: '/table', search: '?table=956422431' },
+      storageLocal: storage,
+      sendMessage: sendMock,
+      now: () => NOW,
+    });
+
+    await new Promise((r) => setTimeout(r, 50));
+    expect(calls).toHaveLength(0);
+
+    document.getElementById('statistics').style.display = 'block';
+    await new Promise((r) => setTimeout(r, 400));
+    expect(calls).toHaveLength(0);
+
+    document.getElementById('table-module').style.display = 'block';
+    await new Promise((r) => setTimeout(r, 400));
+    obs.disconnect();
+
+    expect(calls).toEqual([{ action: 'resolvePostGamePrompt', title: 'Voyages', bgaSlug: 'voyages' }]);
+    expect(document.getElementById('bgm-post-game-prompt')).not.toBeNull();
+  });
+
+  test('logs console.debug diagnostic when a guardrail silently blocks the prompt (BGM-1959)', async () => {
+    document.documentElement.innerHTML = ARCHIVED_TABLE_FIXTURE;
+    const debugSpy = jest.spyOn(console, 'debug').mockImplementation(() => {});
+    try {
+      const res = await BgmPostGamePrompt.runPostGamePromptFlow({
+        doc: document,
+        loc: { hostname: 'boardgamearena.com', pathname: '/table', search: '?table=956422431' },
+        storageLocal: storage,
+        sendMessage: async () => ({
+          authenticated: true,
+          user: { username: 'julien', ratings_count: 5 },
+          game: { id: 'voyages-uuid', name: 'Voyages', slug: 'voyages' },
+          userRating: 4.0,
+        }),
+        now: () => NOW,
+      });
+
+      expect(res).toEqual({ shown: false, reason: 'already_rated' });
+      expect(debugSpy).toHaveBeenCalledWith(
+        '[BGM post-game] skipped:',
+        'already_rated',
+        expect.objectContaining({ title: 'Voyages', bgaSlug: 'voyages' })
+      );
+    } finally {
+      debugSpy.mockRestore();
+    }
   });
 });
