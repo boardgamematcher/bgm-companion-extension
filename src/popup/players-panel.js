@@ -100,6 +100,7 @@
       }
       const userMatch = url.match(/\/u\/([^/?#]+)/);
       const actorUsername = userMatch ? decodeURIComponent(userMatch[1]) : '';
+      const badgeCode = (node.getAttribute('data-badge-code') || '').trim();
       const lower = `${title} ${body}`.toLowerCase();
       let type = 'general';
       if (lower.includes('follow') || lower.includes('suit') || lower.includes('suivi')) {
@@ -124,6 +125,7 @@
         time,
         image: img,
         url,
+        ...(badgeCode ? { metadata: { badge_code: badgeCode } } : {}),
         actor_username: actorUsername,
         type,
         is_read: !node.classList.contains('unread'),
@@ -663,6 +665,15 @@
       }
     }
 
+    function resolveNotificationUrl(notif) {
+      const rawUrl = String(notif?.url || '').trim();
+      const badgeCode = String(notif?.metadata?.badge_code || '').trim();
+      if (badgeCode && (!rawUrl || rawUrl === '/badges' || !rawUrl.includes('#badge-'))) {
+        return `/badges?tab=trophy-case#badge-${encodeURIComponent(badgeCode)}`;
+      }
+      return rawUrl;
+    }
+
     async function handleNotificationOpen(notif) {
       if (!notif.is_read && notif.id != null) {
         notif.is_read = true;
@@ -672,8 +683,9 @@
           .request(`/api/notifications/${encodeURIComponent(notif.id)}/read`, { method: 'POST' })
           .catch(() => {});
       }
-      if (notif.url) {
-        openUrl(notif.url);
+      const targetUrl = resolveNotificationUrl(notif);
+      if (targetUrl) {
+        openUrl(targetUrl);
       }
     }
 
@@ -865,8 +877,10 @@
       }
 
       notifications.forEach((n) => {
+        const targetUrl = resolveNotificationUrl(n);
+        const isClickable = Boolean(targetUrl || !n.is_read);
         const row = doc.createElement('div');
-        row.className = `pl-row ${n.is_read ? 'pl-row--read' : 'pl-row--unread'}`;
+        row.className = `pl-row ${n.is_read ? 'pl-row--read' : 'pl-row--unread'}${isClickable ? ' pl-row--clickable' : ''}`;
 
         row.appendChild(createUnreadDot(!n.is_read));
 
@@ -875,8 +889,7 @@
 
         const top = doc.createElement('div');
         top.className = 'pl-notif-head';
-        const titleEl =
-          n.url || !n.is_read ? doc.createElement('button') : doc.createElement('span');
+        const titleEl = isClickable ? doc.createElement('button') : doc.createElement('span');
         if (titleEl.tagName === 'BUTTON') {
           titleEl.type = 'button';
           titleEl.className = 'pl-title pl-title-link';
@@ -949,26 +962,22 @@
           actions.appendChild(inviteBtn);
         }
 
-        if (n.url) {
-          const openBtn = doc.createElement('button');
-          openBtn.type = 'button';
-          openBtn.className = 'ed-text-action pl-inline-btn';
-          const viewText = t('popupPlayersOpenTarget', [], 'View ↗');
-          openBtn.textContent = viewText;
-          if (n.title) openBtn.setAttribute('aria-label', `${n.title} — ${viewText}`);
-          openBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            handleNotificationOpen(n);
-          });
-          actions.appendChild(openBtn);
-        }
-
         if (actions.childNodes.length > 0) {
           body.appendChild(actions);
         }
 
         row.appendChild(body);
-        row.addEventListener('click', () => handleNotificationOpen(n));
+        if (targetUrl) {
+          const chevron = doc.createElement('span');
+          chevron.className = 'pl-row-chevron';
+          chevron.setAttribute('aria-hidden', 'true');
+          chevron.innerHTML =
+            '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>';
+          row.appendChild(chevron);
+        }
+        if (isClickable) {
+          row.addEventListener('click', () => handleNotificationOpen(n));
+        }
         container.appendChild(row);
       });
     }

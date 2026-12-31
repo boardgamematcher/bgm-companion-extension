@@ -3220,6 +3220,26 @@ textarea:focus-visible,
   background: var(--bgm-bg-surface);
 }
 
+.pl-row--clickable {
+  cursor: pointer;
+}
+
+.pl-row-chevron {
+  flex-shrink: 0;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  color: var(--bgm-text-muted);
+  transition:
+    color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.pl-row--clickable:hover .pl-row-chevron {
+  color: var(--bgm-amber);
+  transform: translateX(2px);
+}
+
 .pl-row--read .pl-title {
   color: var(--bgm-text-secondary);
   font-weight: 600;

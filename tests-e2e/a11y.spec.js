@@ -108,6 +108,9 @@ test.describe('WCAG 2.2 AA automated axe-core scans (BGM-1742)', () => {
       document.documentElement.setAttribute('data-theme', 'light');
       document.body.setAttribute('data-theme', 'light');
     });
+    // Wait for the 150ms CSS color transition from dark (#f5a623) to light (#8c5200) to settle.
+    await expect(options.locator('.tab-btn.active')).toHaveCSS('color', 'rgb(140, 82, 0)');
+    await expect(options.locator('#refresh-profiles-btn')).toHaveCSS('color', 'rgb(140, 82, 0)');
     const lightViolations = await analyzeWithAxe(options);
     expect(lightViolations, 'options.html Light theme axe violations').toEqual([]);
 

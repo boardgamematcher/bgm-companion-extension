@@ -96,10 +96,13 @@ function createBgmClient({
     if (!utmContent) {
       return `${origin}${cleanPath}`;
     }
-    const sep = cleanPath.includes('?') ? '&' : '?';
+    const hashIdx = cleanPath.indexOf('#');
+    const basePart = hashIdx >= 0 ? cleanPath.slice(0, hashIdx) : cleanPath;
+    const hashPart = hashIdx >= 0 ? cleanPath.slice(hashIdx) : '';
+    const sep = basePart.includes('?') ? '&' : '?';
     return (
-      `${origin}${cleanPath}${sep}` +
-      `utm_source=extension&utm_medium=companion&utm_content=${encodeURIComponent(utmContent)}`
+      `${origin}${basePart}${sep}` +
+      `utm_source=extension&utm_medium=companion&utm_content=${encodeURIComponent(utmContent)}${hashPart}`
     );
   }
 
