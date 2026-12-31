@@ -76,6 +76,7 @@
     let unsubscribeState = null;
     let storageListener = null;
     let jobs = {};
+    let yucataOpponentsOptIn = false;
     let infoExpanded = false;
     let tournamentSyncing = false;
     let tournamentTabId = null;
@@ -377,9 +378,12 @@
     async function loadJobs() {
       if (storageLocal && typeof storageLocal.get === 'function') {
         try {
-          const data = await storageLocal.get(JOBS_STORAGE_KEY);
+          const data = await storageLocal.get([JOBS_STORAGE_KEY, 'yucataOpponentsOptIn']);
           if (data && data[JOBS_STORAGE_KEY] && typeof data[JOBS_STORAGE_KEY] === 'object') {
             jobs = { ...data[JOBS_STORAGE_KEY] };
+          }
+          if (data && 'yucataOpponentsOptIn' in data) {
+            yucataOpponentsOptIn = Boolean(data.yucataOpponentsOptIn);
           }
         } catch {
           // ignore
@@ -654,6 +658,33 @@
       main.appendChild(cta);
 
       row.appendChild(main);
+      if (platform.id === 'yucata') {
+        const optInRow = doc.createElement('label');
+        optInRow.className = 'yucata-optin-row';
+        optInRow.htmlFor = 'import-yucata-opponents-optin';
+
+        const cb = doc.createElement('input');
+        cb.type = 'checkbox';
+        cb.id = 'import-yucata-opponents-optin';
+        cb.checked = yucataOpponentsOptIn;
+        cb.addEventListener('change', () => {
+          yucataOpponentsOptIn = Boolean(cb.checked);
+          if (storageLocal && typeof storageLocal.set === 'function') {
+            Promise.resolve(storageLocal.set({ yucataOpponentsOptIn })).catch(() => {});
+          }
+        });
+
+        const labelText = doc.createElement('span');
+        labelText.textContent = t(
+          'popupYucataOpponentsOptIn',
+          [],
+          'Also match frequent Yucata opponents with BGM members (opt-in; non-members are never stored)'
+        );
+
+        optInRow.appendChild(cb);
+        optInRow.appendChild(labelText);
+        row.appendChild(optInRow);
+      }
       appendJobDetails(row, platform, job);
 
       return row;
@@ -1186,6 +1217,10 @@
           if (area && area !== 'local') return;
           if (changes && changes[JOBS_STORAGE_KEY]?.newValue) {
             jobs = { ...changes[JOBS_STORAGE_KEY].newValue };
+            render();
+          }
+          if (changes && changes.yucataOpponentsOptIn) {
+            yucataOpponentsOptIn = Boolean(changes.yucataOpponentsOptIn.newValue);
             render();
           }
         };

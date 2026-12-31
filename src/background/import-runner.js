@@ -314,6 +314,17 @@
           }
         }
 
+        if (platformId === 'yucata' && storageLocal && typeof storageLocal.get === 'function') {
+          try {
+            const stored = await storageLocal.get('yucataOpponentsOptIn');
+            if (stored?.yucataOpponentsOptIn === true) {
+              runOptions = { ...(runOptions || {}), includeOpponents: true };
+            }
+          } catch {
+            // Default to opt-out if storage read fails
+          }
+        }
+
         const res = await tabsApi.sendMessage(tabId, {
           action: 'runPlatformImport',
           platform: platformId,

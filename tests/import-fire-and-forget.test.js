@@ -1278,4 +1278,65 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
     expect(result.imported).toBe(4);
     expect(createdUrls).toEqual([]);
   });
+
+  test('renders Yucata opponents opt-in checkbox in import-panel and forwards includeOpponents in importRunner', async () => {
+    document.documentElement.innerHTML = popupHtml;
+
+    const stored = { yucataOpponentsOptIn: false };
+    const state = createPopupState({ user: { id: 1, username: 'julien' } });
+    const bgmClient = createBgmClient({ defaultBaseUrl: 'https://boardgamematcher.com' });
+    const wf = createImportPanelWorkflow({
+      state,
+      bgmClient,
+      doc: document,
+      chromeApi: {
+        i18n: makeI18n(),
+        tabs: { create: () => {} },
+        runtime: { sendMessage: (_m, cb) => cb?.({ accepted: true }) },
+        storage: {
+          local: {
+            get: async () => ({ ...stored }),
+            set: async (patch) => Object.assign(stored, patch),
+          },
+          onChanged: { addListener: () => {}, removeListener: () => {} },
+        },
+      },
+    });
+    wf.init();
+    await new Promise((r) => setTimeout(r, 0));
+
+    const cb = document.getElementById('import-yucata-opponents-optin');
+    expect(cb).not.toBeNull();
+    expect(cb.checked).toBe(false);
+    cb.checked = true;
+    cb.dispatchEvent(new Event('change'));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(stored.yucataOpponentsOptIn).toBe(true);
+    wf.destroy();
+
+    let sentMsg = null;
+    const runner = createImportRunner({
+      tabsApi: {
+        query: async () => [
+          { id: 55, url: 'https://www.yucata.de/en', status: 'complete', discarded: false },
+        ],
+        onUpdated: { addListener: () => {}, removeListener: () => {} },
+        sendMessage: async (_tabId, msg) => {
+          if (msg.action === 'pingPlayImportBridge') return { pong: true, ready: true };
+          sentMsg = msg;
+          return { success: true, imported: 1, duplicates: 0, skipped: 0 };
+        },
+      },
+      scriptingApi: { executeScript: async () => {} },
+      storageLocal: { get: async () => ({ ...stored }), set: async () => {} },
+    });
+
+    await (await runner.startImport('yucata')).jobPromise;
+    expect(sentMsg).toMatchObject({
+      action: 'runPlatformImport',
+      platform: 'yucata',
+      mode: 'plays',
+      options: { includeOpponents: true },
+    });
+  });
 });
