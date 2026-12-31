@@ -75,7 +75,7 @@
   font-size: 9.5px;
   font-weight: 700;
   color: var(--bgm-amber);
-  background: var(--bgm-amber-glow);
+  background: var(--bgm-bg-surface);
   border: 1px solid color-mix(in srgb, var(--bgm-amber) 35%, transparent);
   padding: 1px 6px;
   border-radius: var(--bgm-radius-pill);
