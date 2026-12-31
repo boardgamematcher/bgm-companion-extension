@@ -391,6 +391,13 @@
     return host;
   }
 
+  function skipPostGame(reason, meta) {
+    if (typeof console !== 'undefined' && typeof console.debug === 'function') {
+      console.debug('[BGM post-game] skipped:', reason, meta);
+    }
+    return { shown: false, reason };
+  }
+
   async function runPostGamePromptFlow({
     doc = typeof document !== 'undefined' ? document : null,
     loc = typeof location !== 'undefined' ? location : null,
@@ -406,7 +413,9 @@
 
     const title = guardrails.extractBgaTableGameTitle(doc);
     const bgaSlug = guardrails.extractBgaTableGameSlug?.(doc) || null;
-    if (!title && !bgaSlug) return { shown: false, reason: 'missing_title' };
+    if (!title && !bgaSlug) {
+      return skipPostGame('missing_title', { url: loc.href || null });
+    }
 
     // Fast local pre-flight: zero network calls if toggles off or daily cap hit
     const prefs = await guardrails.readGuardrailPrefs(storageLocal);
@@ -418,7 +427,7 @@
         userRating: null,
         now: now(),
       });
-      return { shown: false, reason: preDecision.reason || 'local_blocked' };
+      return skipPostGame(preDecision.reason || 'local_blocked', { title, bgaSlug });
     }
 
     let resolved;
@@ -429,7 +438,7 @@
         ...(bgaSlug ? { bgaSlug } : {}),
       });
     } catch {
-      return { shown: false, reason: 'resolve_failed' };
+      return skipPostGame('resolve_failed', { title, bgaSlug });
     }
 
     const decision = guardrails.evaluatePostGameGuardrails({
@@ -441,7 +450,11 @@
     });
 
     if (!decision.allowed) {
-      return { shown: false, reason: decision.reason };
+      return skipPostGame(decision.reason, {
+        title,
+        bgaSlug,
+        ...(resolved?.error ? { error: resolved.error } : {}),
+      });
     }
 
     await guardrails.recordPromptShown(storageLocal, now());
@@ -495,15 +508,22 @@
 
     if (!checked && typeof MutationObserver !== 'undefined' && doc.body) {
       const ENDGAME_ATTR_IDS = new Set([
+        'table-module',
+        'table_main',
+        'gametable_box',
+        'table_status',
         'game_result_panel',
         'game_end_links',
         'game_result_content',
         'game_result',
         'endgame_result',
+        'statistics',
         'table_stats',
         'ranking_result',
         'status_detailled',
       ]);
+      const ENDGAME_DESCENDANT_SELECTOR =
+        '#game_result_panel, #game_end_links, #game_result, #table_stats, [data-table-status]';
       observer = new MutationObserver((mutations) => {
         if (checked || inFlight) return;
         const relevant =
@@ -512,7 +532,8 @@
             (m) =>
               m.type !== 'attributes' ||
               m.attributeName === 'data-table-status' ||
-              ENDGAME_ATTR_IDS.has(m.target?.id)
+              ENDGAME_ATTR_IDS.has(m.target?.id) ||
+              Boolean(m.target?.querySelector?.(ENDGAME_DESCENDANT_SELECTOR))
           );
         if (!relevant) return;
         clearTimeout(debounceTimer);

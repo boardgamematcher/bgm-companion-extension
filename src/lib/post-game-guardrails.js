@@ -17,16 +17,22 @@
     return host === 'boardgamearena.com' || host.endsWith('.boardgamearena.com');
   }
 
-  const ENDGAME_SELECTORS = [
+  const ENDGAME_CONTENT_SELECTORS = [
     '#game_result',
     '#endgame_result',
     '#table_stats',
     '.table_stats',
-    '.endgame_panel',
     '#ranking_result',
+  ];
+
+  const ENDGAME_MARKER_SELECTORS = [
+    '.endgame_panel',
     '.game_result_box',
     '.bga-endgame',
     '[data-table-status="finished"]',
+    '[data-table-status="ended"]',
+    '[data-table-status="archive"]',
+    '[data-table-status="archived"]',
     '.table_status_finished',
     '.table_finished',
     '.board-score-entry',
@@ -221,30 +227,39 @@
     return true;
   }
 
+  function hasElementContent(el) {
+    return Boolean(el && (el.children?.length > 0 || el.textContent?.trim()));
+  }
+
   function isBgaEndgameDom(doc = typeof document !== 'undefined' ? document : null) {
     if (!doc || typeof doc.querySelector !== 'function') return false;
+
+    for (const sel of ACTIVE_STATUS_SELECTORS) {
+      if (isElementVisible(doc.querySelector(sel), doc)) return false;
+    }
 
     const resultPanel = doc.querySelector('#game_result_panel');
     if (isElementVisible(resultPanel, doc)) {
       const resultContent = doc.querySelector('#game_result_content');
-      if (
-        !resultContent ||
-        resultContent.children?.length > 0 ||
-        Boolean(resultContent.textContent?.trim())
-      ) {
-        return true;
+      if (resultContent) {
+        if (hasElementContent(resultContent)) return true;
+      } else {
+        const gameResult = doc.querySelector('#game_result');
+        if (isElementVisible(gameResult, doc) && hasElementContent(gameResult)) return true;
       }
     }
 
     const endLinks = doc.querySelector('#game_end_links');
     if (isElementVisible(endLinks, doc)) return true;
 
-    for (const sel of ENDGAME_SELECTORS) {
+    for (const sel of ENDGAME_CONTENT_SELECTORS) {
+      const el = doc.querySelector(sel);
+      if (isElementVisible(el, doc) && hasElementContent(el)) return true;
+    }
+
+    for (const sel of ENDGAME_MARKER_SELECTORS) {
       const el = doc.querySelector(sel);
       if (isElementVisible(el, doc)) return true;
-    }
-    for (const sel of ACTIVE_STATUS_SELECTORS) {
-      if (doc.querySelector(sel)) return false;
     }
     return false;
   }
@@ -319,7 +334,9 @@
       return unique.size > 0 ? unique.size : resultPlayers.length;
     }
 
-    const fallbackRows = doc.querySelectorAll('.table_player, .player_score_row');
+    const fallbackRows = doc.querySelectorAll(
+      '#game_result .score-entry, .table_player, .player_score_row'
+    );
     return fallbackRows.length > 0 ? fallbackRows.length : null;
   }
 
