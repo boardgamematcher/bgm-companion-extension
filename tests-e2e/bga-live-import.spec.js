@@ -25,7 +25,10 @@ async function fetchBgmJson(context, bgmBaseUrl, apiPath) {
     });
     if (res.status() === 429 && attempt < 3) {
       const retryAfterSec = Number(res.headers()['retry-after'] || 0);
-      const waitMs = Math.min(10_000, Math.max(2_000, retryAfterSec * 1000 || 2_500 * (attempt + 1)));
+      const waitMs = Math.min(
+        10_000,
+        Math.max(2_000, retryAfterSec * 1000 || 2_500 * (attempt + 1))
+      );
       await new Promise((r) => setTimeout(r, waitMs));
       continue;
     }
@@ -37,7 +40,9 @@ async function resetBgaPlaysForTestUser(context, bgmBaseUrl, username, { force =
   const playsRes = await fetchBgmJson(context, bgmBaseUrl, '/api/plays/?limit=100');
   expect(playsRes.status, 'GET /api/plays/ should succeed for signed-in test user').toBe(200);
   const allPlays = Array.isArray(playsRes.data?.plays) ? playsRes.data.plays : [];
-  const bgaPlays = allPlays.filter((p) => /board\s*game\s*arena/i.test(p.digital_platform_name || ''));
+  const bgaPlays = allPlays.filter((p) =>
+    /board\s*game\s*arena/i.test(p.digital_platform_name || '')
+  );
   const nonBgaCount = allPlays.length - bgaPlays.length;
 
   if (bgaPlays.length === 0) {
@@ -55,20 +60,23 @@ async function resetBgaPlaysForTestUser(context, bgmBaseUrl, username, { force =
     await resetPage.goto(`${bgmBaseUrl}/u/${encodeURIComponent(username)}?tab=diary`, {
       waitUntil: 'domcontentloaded',
     });
-    const statuses = await resetPage.evaluate(async (playIds) => {
-      const csrfRes = await fetch('/api/csrf', { credentials: 'include', cache: 'no-store' });
-      const { csrftoken } = await csrfRes.json();
-      const out = [];
-      for (const id of playIds) {
-        const res = await fetch(`/api/plays/${id}`, {
-          method: 'DELETE',
-          credentials: 'include',
-          headers: { 'X-CSRFToken': csrftoken },
-        });
-        out.push({ id, status: res.status });
-      }
-      return out;
-    }, bgaPlays.map((p) => p.id));
+    const statuses = await resetPage.evaluate(
+      async (playIds) => {
+        const csrfRes = await fetch('/api/csrf', { credentials: 'include', cache: 'no-store' });
+        const { csrftoken } = await csrfRes.json();
+        const out = [];
+        for (const id of playIds) {
+          const res = await fetch(`/api/plays/${id}`, {
+            method: 'DELETE',
+            credentials: 'include',
+            headers: { 'X-CSRFToken': csrftoken },
+          });
+          out.push({ id, status: res.status });
+        }
+        return out;
+      },
+      bgaPlays.map((p) => p.id)
+    );
 
     for (const { id, status } of statuses) {
       expect(status, `DELETE /api/plays/${id} should not 403 or fail`).toBe(200);
@@ -185,9 +193,7 @@ test('BGA double import E2E via dist/chrome 1-click flow (1st import -> diary ->
       diaryLink.click(),
     ]);
     await diaryPage.waitForLoadState('domcontentloaded');
-    await expect(diaryPage).toHaveURL(
-      new RegExp(`/u/${encodeURIComponent(username)}\\?tab=diary`)
-    );
+    await expect(diaryPage).toHaveURL(new RegExp(`/u/${encodeURIComponent(username)}\\?tab=diary`));
 
     const diaryArticles = diaryPage.locator('main article');
     await expect(diaryArticles.first()).toBeVisible({ timeout: 10_000 });

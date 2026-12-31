@@ -168,7 +168,11 @@ test('real BGA /table DOM: hidden #game_result_panel stays silent until unhidden
   </body>
 </html>`;
 
-  await serveHtml(context, 'https://boardgamearena.com/table?table=965213460&nr=true', realBgaTableHtml);
+  await serveHtml(
+    context,
+    'https://boardgamearena.com/table?table=965213460&nr=true',
+    realBgaTableHtml
+  );
   await mockJson(context, 'https://boardgamematcher.com/api/me', {
     username: 'julien',
     ratings_count: 4,

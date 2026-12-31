@@ -60,7 +60,9 @@ test('Direction A popup navigates across all 5 pillar tabs + Settings & Account 
   });
   await mockJson(context, 'https://boardgamematcher.com/api/notifications', { notifications: [] });
   await mockJson(context, 'https://boardgamematcher.com/api/matches/new', {
-    matches: [{ username: 'lucas', display_name: 'Lucas', score: 0.92, top_shared_game: 'Ark Nova' }],
+    matches: [
+      { username: 'lucas', display_name: 'Lucas', score: 0.92, top_shared_game: 'Ark Nova' },
+    ],
   });
 
   const popup = await context.newPage();

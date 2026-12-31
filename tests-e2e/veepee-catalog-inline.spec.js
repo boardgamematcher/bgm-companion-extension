@@ -77,7 +77,9 @@ test('Veepee catalog: non-game sale (shoes/fashion) injects zero badges and make
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
-        items: [{ matched: true, id: 42, name: 'Escape Run', slug: 'escape-run', display_rating: 3.5 }],
+        items: [
+          { matched: true, id: 42, name: 'Escape Run', slug: 'escape-run', display_rating: 3.5 },
+        ],
       }),
     });
   });
