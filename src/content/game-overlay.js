@@ -321,7 +321,8 @@ const BGG_ADAPTER = {
     const docTitle = (rootDoc.title || '')
       .replace(/\s*\|\s*Board\s*Game\s*\|\s*BoardGameGeek.*$/i, '')
       .trim();
-    return docTitle || null;
+    if (!docTitle || /^BoardGameGeek$/i.test(docTitle)) return null;
+    return docTitle;
   },
 };
 
@@ -646,11 +647,18 @@ function getOverlayRatingValue(game) {
   return picker ? picker(game) : null;
 }
 
-function updateOverlayPillMeta(overlayRoot, { game, collectionTypes = [] } = {}) {
+function shouldHideCommunityRating({ hostname = '', activeAdapter = null } = {}) {
+  return Boolean(activeAdapter?.id === 'bgg' || BGG_ADAPTER.matchesHost(hostname));
+}
+
+function updateOverlayPillMeta(
+  overlayRoot,
+  { game, collectionTypes = [], hideCommunityRating = false } = {}
+) {
   if (!overlayRoot) return;
   const pillLabelEl = overlayRoot.querySelector('.bgm-floating-pill-label');
   if (pillLabelEl) {
-    const ratingVal = getOverlayRatingValue(game);
+    const ratingVal = hideCommunityRating ? null : getOverlayRatingValue(game);
     pillLabelEl.textContent =
       ratingVal != null && Number.isFinite(ratingVal)
         ? `★ ${ratingVal.toFixed(1)}`
@@ -687,8 +695,17 @@ function updateOverlayPillMeta(overlayRoot, { game, collectionTypes = [] } = {})
   }
 }
 
-function bindPillCollectionSync(overlayRoot, game, initialCollectionTypes = []) {
-  updateOverlayPillMeta(overlayRoot, { game, collectionTypes: initialCollectionTypes });
+function bindPillCollectionSync(
+  overlayRoot,
+  game,
+  initialCollectionTypes = [],
+  { hideCommunityRating = false } = {}
+) {
+  updateOverlayPillMeta(overlayRoot, {
+    game,
+    collectionTypes: initialCollectionTypes,
+    hideCommunityRating,
+  });
   const plBtn = overlayRoot?.querySelector?.('.bgm-strip-pl');
   if (!plBtn || typeof MutationObserver === 'undefined') return;
   const baseTypes = (Array.isArray(initialCollectionTypes) ? initialCollectionTypes : []).filter(
@@ -698,7 +715,11 @@ function bindPillCollectionSync(overlayRoot, game, initialCollectionTypes = []) 
     const nextTypes = plBtn.classList.contains('bgm-active')
       ? ['wanttoplay', ...baseTypes]
       : baseTypes;
-    updateOverlayPillMeta(overlayRoot, { game, collectionTypes: nextTypes });
+    updateOverlayPillMeta(overlayRoot, {
+      game,
+      collectionTypes: nextTypes,
+      hideCommunityRating,
+    });
   });
   obs.observe(plBtn, { attributes: true, attributeFilter: ['class'] });
 }
@@ -1465,6 +1486,38 @@ function waitForAmazonOverlayDom(doc = typeof document !== 'undefined' ? documen
   });
 }
 
+function waitForAdapterDom(
+  rootDoc = typeof document !== 'undefined' ? document : null,
+  adapter = null,
+  timeoutMs = 5000
+) {
+  if (!rootDoc) return Promise.resolve();
+  const selectors = Array.isArray(adapter?.anchorSelectors) ? adapter.anchorSelectors : [];
+  const hasAnchor = () => selectors.some((sel) => Boolean(rootDoc.querySelector?.(sel)));
+  if (selectors.length === 0 || hasAnchor()) return Promise.resolve();
+
+  return new Promise((resolve) => {
+    let settled = false;
+    let observer = null;
+    let timer = null;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      observer?.disconnect();
+      if (timer) clearTimeout(timer);
+      resolve();
+    };
+    const target = rootDoc.documentElement || rootDoc.body;
+    if (typeof MutationObserver !== 'undefined' && target) {
+      observer = new MutationObserver(() => {
+        if (hasAnchor()) finish();
+      });
+      observer.observe(target, { childList: true, subtree: true });
+    }
+    timer = setTimeout(finish, timeoutMs);
+  });
+}
+
 function mountOverlayGameCard({
   doc,
   overlay,
@@ -1489,6 +1542,7 @@ function mountOverlayGameCard({
     if (loadingEl) loadingEl.replaceWith(contentSlot);
   }
   const hintMeta = buildContextHintMeta(activeAdapter?.id || hostname, game);
+  const hideCommunityRating = shouldHideCommunityRating({ hostname, activeAdapter });
   cardApi.mount(contentSlot, {
     variant: 'strip',
     game,
@@ -1498,6 +1552,7 @@ function mountOverlayGameCard({
     coverPending,
     showReviewLink: false,
     hideWishlist: true,
+    hideCommunityRating,
     contextHint: hintMeta.text,
     contextTone: hintMeta.tone,
     contextTitle: hintMeta.title,
@@ -1511,7 +1566,7 @@ function mountOverlayGameCard({
           suggestedTitle: retail?.title || '',
         },
   });
-  bindPillCollectionSync(overlayRoot, game, collectionTypes);
+  bindPillCollectionSync(overlayRoot, game, collectionTypes, { hideCommunityRating });
   trackOverlayEvent('overlay_view', {
     state: overlay?.classList?.contains('bgm-overlay-expanded') ? 'expanded' : 'compact',
     retailer: normalizeOverlayDomain(hostname),
@@ -1704,10 +1759,113 @@ async function bgmGameOverlay() {
     title = YUCATA_ADAPTER.extractTitle();
   } else if (BGG_ADAPTER.matchesHost(location.hostname)) {
     await waitForDomReady(document);
-    if (!BGG_ADAPTER.isProductPage()) return;
-    activeAdapter = BGG_ADAPTER;
-    bggId = BGG_ADAPTER.extractBggId();
-    title = BGG_ADAPTER.extractTitle();
+    const evaluateBgg = async () => {
+      if (!BGG_ADAPTER.isProductPage()) {
+        document.getElementById('bgm-overlay')?.remove();
+        return;
+      }
+      const currentBggId = BGG_ADAPTER.extractBggId();
+      const existing = document.getElementById('bgm-overlay');
+      if (existing && existing.dataset.bggId === String(currentBggId)) return;
+      existing?.remove();
+
+      await waitForAdapterDom(document, BGG_ADAPTER, 5000);
+      if (!BGG_ADAPTER.isProductPage()) return;
+      const latestBggId = BGG_ADAPTER.extractBggId();
+      const latestTitle = BGG_ADAPTER.extractTitle();
+      if (!latestTitle) return;
+
+      const cacheKey = `bgmOverlayDismissed:${location.href}`;
+      try {
+        const stored = await chrome.storage.session.get(cacheKey);
+        if (stored[cacheKey]) return;
+      } catch (_) {
+        // ignore
+      }
+
+      const {
+        cssFiles: overlayCssFiles,
+        themeController,
+        ready,
+      } = BgmBadge.prepare(['src/content/game-overlay.css']);
+      await ready;
+      if (document.getElementById('bgm-overlay')) return;
+
+      const { overlay, overlayRoot } = await openConfiguredOverlayHost({
+        doc: document,
+        bgmBadge: BgmBadge,
+        cssFiles: overlayCssFiles,
+        themeController,
+        brandUrl: BgmClient.bgmUrl('/'),
+        title: latestTitle,
+        showLoading: true,
+        dismissKey: cacheKey,
+        storageSession: chrome.storage.session,
+        storageLocal: chrome.storage?.local,
+        activeAdapter: BGG_ADAPTER,
+        overlayCfg: null,
+        hostname,
+      });
+      if (latestBggId != null) overlay.dataset.bggId = String(latestBggId);
+
+      try {
+        const payload = {
+          action: 'resolveGameOverlay',
+          title: latestTitle,
+          shopDomain: hostname,
+          pageType: 'unknown',
+          deferCover: true,
+        };
+        if (latestBggId != null) payload.bggId = latestBggId;
+
+        const res = await sendWithTimeout((p) => chrome.runtime.sendMessage(p), payload, 10000);
+        if (!res || res.error || !res.game) {
+          showOverlayError(overlay, res?.error || 'no_game');
+          return;
+        }
+        mountOverlayGameCard({
+          doc: document,
+          overlay,
+          overlayRoot,
+          gameData: res,
+          hostname,
+          activeAdapter: BGG_ADAPTER,
+          sendMessage: (p) => chrome.runtime.sendMessage(p),
+        });
+      } catch (e) {
+        console.warn('[BGM overlay] SW call failed:', e.message);
+        showOverlayError(overlay, e.message);
+      }
+    };
+
+    ensureHistoryHook(window);
+    let bggEvalTimer = null;
+    const scheduleBggEval = () => {
+      if (bggEvalTimer) clearTimeout(bggEvalTimer);
+      bggEvalTimer = setTimeout(() => {
+        void evaluateBgg();
+      }, 150);
+    };
+    window.addEventListener('popstate', scheduleBggEval);
+    window.addEventListener(HISTORY_HOOK_EVENT, scheduleBggEval);
+    window.navigation?.addEventListener?.('currententrychange', scheduleBggEval);
+
+    // Watch for AngularJS re-rendering the header and detaching #bgm-overlay
+    const target = document.documentElement || document.body;
+    if (typeof MutationObserver !== 'undefined' && target) {
+      let lastHadOverlay = false;
+      const domObs = new MutationObserver(() => {
+        const hasOverlay = Boolean(document.getElementById('bgm-overlay'));
+        if (lastHadOverlay && !hasOverlay && BGG_ADAPTER.isProductPage()) {
+          scheduleBggEval();
+        }
+        lastHadOverlay = hasOverlay;
+      });
+      domObs.observe(target, { childList: true, subtree: true });
+    }
+
+    await evaluateBgg();
+    return;
   } else {
     const profile = prefetchedProfile;
     if (!profile?.product_overlay) return;
@@ -1827,6 +1985,9 @@ if (typeof module !== 'undefined' && module.exports) {
     resolveFlagshipPlacement,
     findRetailInlineAnchor,
     waitForAmazonOverlayDom,
+    waitForAdapterDom,
+    shouldHideCommunityRating,
+    mountOverlayGameCard,
     buildContextHint,
     buildContextHintMeta,
     buildOverlayShellHtml,

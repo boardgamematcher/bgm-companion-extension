@@ -8,6 +8,9 @@ const {
   YUCATA_ADAPTER,
   BGG_ADAPTER,
   resolveFlagshipPlacement,
+  waitForAdapterDom,
+  shouldHideCommunityRating,
+  mountOverlayGameCard,
   buildContextHint,
 } = require('../src/content/game-overlay.js');
 
@@ -106,5 +109,94 @@ describe('Flagship in-page overlays (BGA, Yucata, Philibert, BGG — BGM-1581)',
     ).toBe('Playable online: BGA, Yucata');
     expect(buildContextHint('philibertnet.com', { digital_platforms: [] })).toBe('Tabletop only');
     expect(buildContextHint('bgg', {})).toBe('Tabletop only');
+  });
+
+  test('waitForAdapterDom resolves once BGG AngularJS anchor appears asynchronously', async () => {
+    document.body.innerHTML = '';
+    document.title = 'Ark Nova | Board Game | BoardGameGeek';
+    let resolved = false;
+    const waitPromise = waitForAdapterDom(document, BGG_ADAPTER, 500).then(() => {
+      resolved = true;
+    });
+
+    await Promise.resolve();
+    expect(resolved).toBe(false);
+
+    const header = document.createElement('div');
+    header.className = 'game-header-body';
+    header.innerHTML = '<div class="game-header-title-info"><h1><a>Ark Nova</a></h1></div>';
+    document.body.appendChild(header);
+
+    await waitPromise;
+    expect(resolved).toBe(true);
+    expect(BGG_ADAPTER.extractTitle(document)).toBe('Ark Nova');
+    expect(BGG_ADAPTER.extractBggId({ pathname: '/boardgame/342942/ark-nova' })).toBe(342942);
+    const placement = resolveFlagshipPlacement(document, BGG_ADAPTER, null, 'boardgamegeek.com');
+    expect(placement.isInline).toBe(true);
+    expect(placement.position).toBe('afterend');
+    expect(placement.anchor).toBe(header);
+  });
+
+  test('BGG_ADAPTER ignores bare BoardGameGeek placeholder title when h1 is not yet rendered', () => {
+    const doc = document.implementation.createHTMLDocument('BoardGameGeek');
+    expect(BGG_ADAPTER.extractTitle(doc)).toBeNull();
+  });
+
+  test('shouldHideCommunityRating is true on boardgamegeek.com and false on shops/BGA', () => {
+    expect(shouldHideCommunityRating({ hostname: 'boardgamegeek.com' })).toBe(true);
+    expect(shouldHideCommunityRating({ hostname: 'www.boardgamegeek.com' })).toBe(true);
+    expect(shouldHideCommunityRating({ activeAdapter: BGG_ADAPTER })).toBe(true);
+    expect(shouldHideCommunityRating({ hostname: 'philibertnet.com' })).toBe(false);
+    expect(shouldHideCommunityRating({ hostname: 'boardgamearena.com', activeAdapter: BGA_ADAPTER })).toBe(false);
+  });
+
+  test('mountOverlayGameCard hides BGG community rating on boardgamegeek.com while keeping BGM rating, To play, platforms, and site link', () => {
+    const doc = document.implementation.createHTMLDocument('Ark Nova');
+    const overlay = doc.createElement('div');
+    overlay.id = 'bgm-overlay';
+    overlay.innerHTML = `
+      <span class="bgm-floating-pill-label">…</span>
+      <a class="bgm-pill-site" hidden></a>
+      <span class="bgm-pill-collection" hidden></span>
+      <div class="bgm-overlay-loading"></div>
+    `;
+
+    mountOverlayGameCard({
+      doc,
+      overlay,
+      overlayRoot: overlay,
+      gameData: {
+        game: {
+          id: 342942,
+          name: 'Ark Nova',
+          slug: 'ark-nova',
+          display_rating: 4.4,
+          users_rated: 45000,
+          digital_platforms: [{ slug: 'board-game-arena', name: 'BGA' }],
+        },
+        collectionTypes: ['wanttoplay'],
+        userRating: 4.5,
+      },
+      hostname: 'boardgamegeek.com',
+      activeAdapter: BGG_ADAPTER,
+      cardApi: BgmGameCard,
+      sendMessage: jest.fn().mockResolvedValue({ success: true }),
+    });
+
+    // BGG community rating is hidden in both strip and collapsed pill
+    expect(overlay.querySelector('.bgm-u-comm')).toBeNull();
+    expect(overlay.querySelector('.bgm-strip-comm')).toBeNull();
+    expect(overlay.querySelector('.bgm-floating-pill-label').textContent).toBe('Ark Nova');
+
+    // BGM user rating stars, To play action, online platforms, and BGM link are preserved
+    expect(overlay.querySelectorAll('.bgm-my-star')).toHaveLength(5);
+    expect(overlay.querySelector('.bgm-u-rate-lbl').textContent).toBe('4.5★');
+    expect(
+      overlay.querySelector('[data-type="wanttoplay"]').classList.contains('bgm-active')
+    ).toBe(true);
+    expect(overlay.querySelector('.bgm-u-hint').textContent).toContain('BGA');
+    expect(overlay.querySelector('.bgm-overlay-open-link').getAttribute('href')).toContain(
+      '/game/ark-nova'
+    );
   });
 });
