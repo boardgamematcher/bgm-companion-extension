@@ -317,8 +317,14 @@ textarea:focus-visible,
   cursor: pointer;
 }
 
+.imp-row .yucata-optin-row {
+  margin-top: 10px;
+  margin-bottom: 2px;
+}
+
 .yucata-optin-row input[type='checkbox'] {
-  margin-top: 2px;
+  margin: 2px 0 0 0;
+  flex-shrink: 0;
   accent-color: var(--bgm-amber);
   cursor: pointer;
 }
