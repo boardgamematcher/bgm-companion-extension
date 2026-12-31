@@ -45,7 +45,7 @@ test('Philibert product page renders the BGM overlay (BGM-976)', async ({ contex
     'href',
     /^https:\/\/boardgamematcher\.com\/game\/catan\?.*utm_content=overlay-cta$/
   );
-  await expect(overlay.locator('.bgm-overlay-open-link')).toContainText(/BoardGameMatcher ↗$/);
+  await expect(overlay.locator('.bgm-overlay-open-link')).toContainText(/View on the site ↗$/);
 
   // Prototype B unified mini-header: − (collapse) and × (dismiss)
   const collapseBtn = overlay.locator('.bgm-overlay-collapse');
