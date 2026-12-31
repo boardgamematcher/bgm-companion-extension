@@ -399,6 +399,21 @@
         });
       }
 
+      let matchedOpponentsCount;
+      if (platform === 'yucata' && Array.isArray(rawObj.opponents)) {
+        try {
+          const oppRes = await sendRuntimeMessage({
+            action: 'postYucataOpponents',
+            opponents: rawObj.opponents,
+          });
+          if (oppRes?.success && typeof oppRes.result?.matched_count === 'number') {
+            matchedOpponentsCount = oppRes.result.matched_count;
+          }
+        } catch (_err) {
+          // Non-fatal: play import succeeded; opponent matching is best-effort.
+        }
+      }
+
       return {
         success: true,
         platform,
@@ -415,6 +430,7 @@
           ...(importedGames.length ? { importedGames } : {}),
           ...(nextUrl ? { nextUrl } : {}),
           ...(rawObj.playerStats !== undefined ? { playerStats: rawObj.playerStats } : {}),
+          ...(matchedOpponentsCount !== undefined ? { matchedOpponentsCount } : {}),
         },
       };
     }

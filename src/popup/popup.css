@@ -306,6 +306,23 @@ textarea:focus-visible,
   margin-bottom: 14px;
 }
 
+.yucata-optin-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--bgm-text-secondary);
+  cursor: pointer;
+}
+
+.yucata-optin-row input[type='checkbox'] {
+  margin-top: 2px;
+  accent-color: var(--bgm-amber);
+  cursor: pointer;
+}
+
 .card-sub {
   font-size: 11px;
   color: var(--bgm-text-muted);
