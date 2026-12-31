@@ -35,7 +35,7 @@ test('BGA game panel renders the BGM overlay', async ({ context }) => {
   await expect(overlay.locator('.bgm-strip-pl[data-type="wanttoplay"].bgm-active')).toHaveCount(1);
   await expect(overlay.locator('.bgm-overlay-open-link')).toHaveAttribute(
     'href',
-    'https://boardgamematcher.com/game/cafe'
+    /^https:\/\/boardgamematcher\.com\/game\/cafe\?.*utm_content=overlay-cta$/
   );
 
   // Escape collapses expanded floating card back to compact pill without dismissing
@@ -76,7 +76,7 @@ test('en.boardgamearena.com gamepanel renders the BGM overlay', async ({ context
   await expect(page.locator('#bgm-overlay .bgm-strip-card')).toBeVisible();
   await expect(page.locator('#bgm-overlay .bgm-overlay-open-link')).toHaveAttribute(
     'href',
-    'https://boardgamematcher.com/game/cafe'
+    /^https:\/\/boardgamematcher\.com\/game\/cafe\?.*utm_content=overlay-cta$/
   );
 });
 
@@ -131,7 +131,7 @@ test('extracts title from document.title when game_name element and og:title are
   await expect(page.locator('#bgm-overlay .bgm-strip-card')).toBeVisible();
   await expect(page.locator('#bgm-overlay .bgm-overlay-open-link')).toHaveAttribute(
     'href',
-    'https://boardgamematcher.com/game/terraforming-mars'
+    /^https:\/\/boardgamematcher\.com\/game\/terraforming-mars\?.*utm_content=overlay-cta$/
   );
 });
 

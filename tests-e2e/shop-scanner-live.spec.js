@@ -74,7 +74,10 @@ test('Live Shop Scanner E2E via dist/chrome (Ludiprix search + Hamlet product ->
     await searchPage.goto(LUDIPRIX_SEARCH_URL, { waitUntil: 'domcontentloaded', timeout: 30_000 });
     await searchPage.waitForTimeout(1500);
 
-    const searchExtraction = await extractGamesFromLiveTab(worker, 'https://ludiprix.fr/item/search');
+    const searchExtraction = await extractGamesFromLiveTab(
+      worker,
+      'https://ludiprix.fr/item/search'
+    );
     expect(searchExtraction.patternName).toMatch(/ludiprix/i);
     const extractedGames = searchExtraction.res?.games || [];
     expect(
@@ -87,7 +90,10 @@ test('Live Shop Scanner E2E via dist/chrome (Ludiprix search + Hamlet product ->
       url: searchExtraction.tabUrl,
       games: extractedGames.slice(0, 15),
     });
-    expect(submitSearch?.job_id, `Expected job_id from /api/extract/extension, got ${JSON.stringify(submitSearch)}`).toBeTruthy();
+    expect(
+      submitSearch?.job_id,
+      `Expected job_id from /api/extract/extension, got ${JSON.stringify(submitSearch)}`
+    ).toBeTruthy();
 
     const resultsUrl = `${config.bgmBaseUrl}/extract?job=${encodeURIComponent(submitSearch.job_id)}`;
     const resultsPage = await context.newPage();
@@ -103,7 +109,10 @@ test('Live Shop Scanner E2E via dist/chrome (Ludiprix search + Hamlet product ->
     await productPage.goto(LUDIPRIX_HAMLET_URL, { waitUntil: 'domcontentloaded', timeout: 30_000 });
     await productPage.waitForTimeout(1500);
 
-    const hamletExtraction = await extractGamesFromLiveTab(worker, 'https://ludiprix.fr/item/show/55129');
+    const hamletExtraction = await extractGamesFromLiveTab(
+      worker,
+      'https://ludiprix.fr/item/show/55129'
+    );
     const hamletGames = hamletExtraction.res?.games || [];
     expect(hamletGames.length).toBeGreaterThanOrEqual(1);
     expect(hamletGames[0].name).toMatch(/hamlet/i);
@@ -113,7 +122,10 @@ test('Live Shop Scanner E2E via dist/chrome (Ludiprix search + Hamlet product ->
       url: hamletExtraction.tabUrl,
       games: hamletGames,
     });
-    expect(submitHamlet?.job_id, `Expected job_id for Hamlet, got ${JSON.stringify(submitHamlet)}`).toBeTruthy();
+    expect(
+      submitHamlet?.job_id,
+      `Expected job_id for Hamlet, got ${JSON.stringify(submitHamlet)}`
+    ).toBeTruthy();
     const hamletBgmUrl = `${config.bgmBaseUrl}/extract?job=${encodeURIComponent(submitHamlet.job_id)}`;
     const hamletBgmPage = await context.newPage();
     await hamletBgmPage.goto(hamletBgmUrl, { waitUntil: 'domcontentloaded', timeout: 30_000 });

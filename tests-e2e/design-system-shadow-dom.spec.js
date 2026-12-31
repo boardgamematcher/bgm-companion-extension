@@ -125,10 +125,7 @@ test('shop overlay resists hostile CSS, loads cover in Shadow DOM, defaults to d
   await options.selectOption('#shop-theme-mode', 'follow-system');
   await expect(options.locator('#shop-theme-mode')).toHaveValue('follow-system');
 
-  await expect(page.locator('#bgm-overlay .bgm-strip-comm')).toHaveCSS(
-    'color',
-    'rgb(140, 82, 0)'
-  );
+  await expect(page.locator('#bgm-overlay .bgm-strip-comm')).toHaveCSS('color', 'rgb(140, 82, 0)');
   const lightCheck = await page.evaluate(() => {
     const root = document
       .getElementById('bgm-overlay')

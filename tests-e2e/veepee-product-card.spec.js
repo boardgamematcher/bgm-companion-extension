@@ -29,7 +29,7 @@ test('Veepee product page: one BGM card between price and cart, no bars on image
   await expect(card.locator('[data-type="wishlist"]')).toHaveCount(0);
   await expect(card.locator('.bgm-overlay-open-link')).toHaveAttribute(
     'href',
-    'https://boardgamematcher.com/game/investigation-express'
+    /^https:\/\/boardgamematcher\.com\/game\/investigation-express\?.*utm_content=overlay-cta$/
   );
 
   // Sits right after the price container, before the add-to-cart block
@@ -90,7 +90,9 @@ test('Veepee product page: non-game product injects no card and makes zero BGM l
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
-        items: [{ matched: true, id: 42, name: 'Escape Run', slug: 'escape-run', display_rating: 3.5 }],
+        items: [
+          { matched: true, id: 42, name: 'Escape Run', slug: 'escape-run', display_rating: 3.5 },
+        ],
       }),
     });
   });

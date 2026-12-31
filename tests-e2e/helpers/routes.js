@@ -30,25 +30,29 @@ export async function mockJson(context, urlPattern, payload, status = 200) {
 
 // Mock POST /api/companion/resolve. resolverFn(item, batchBody, request) returns game object or null.
 export async function mockResolve(context, resolverFn) {
-  await context.route('https://boardgamematcher.com/api/companion/resolve', async (route, request) => {
-    const batch = request.postDataJSON() || {};
-    const items = (batch.items || []).map((item) => {
-      const hit = typeof resolverFn === 'function' ? resolverFn(item, batch, request) : resolverFn;
-      if (!hit) return { matched: false, resolved_by: 'miss' };
-      return {
-        matched: true,
-        resolved_by: hit.resolved_by || 'title_exact',
-        confidence: hit.confidence ?? 0.95,
-        gtin_matched: Boolean(hit.gtin_matched),
-        ...hit,
-      };
-    });
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json; charset=utf-8',
-      body: JSON.stringify({ items }),
-    });
-  });
+  await context.route(
+    'https://boardgamematcher.com/api/companion/resolve',
+    async (route, request) => {
+      const batch = request.postDataJSON() || {};
+      const items = (batch.items || []).map((item) => {
+        const hit =
+          typeof resolverFn === 'function' ? resolverFn(item, batch, request) : resolverFn;
+        if (!hit) return { matched: false, resolved_by: 'miss' };
+        return {
+          matched: true,
+          resolved_by: hit.resolved_by || 'title_exact',
+          confidence: hit.confidence ?? 0.95,
+          gtin_matched: Boolean(hit.gtin_matched),
+          ...hit,
+        };
+      });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json; charset=utf-8',
+        body: JSON.stringify({ items }),
+      });
+    }
+  );
 }
 
 // Wire chrome.tabs.query({active:true}) on an extension page (popup / options)
