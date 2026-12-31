@@ -2713,5 +2713,8 @@
   },
   "optionsAnalyticsHelp": {
     "message": "Désactivé par défaut. Envoie des compteurs anonymes de clics sur l'overlay (sans URL de page, sans compte, sans historique de navigation)."
+  },
+  "popupYucataOpponentsOptIn": {
+    "message": "Rapprocher aussi mes adversaires fréquents Yucata avec les membres BGM (opt-in ; les non-inscrits ne sont jamais stockés)"
   }
 }

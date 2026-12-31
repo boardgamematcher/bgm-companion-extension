@@ -6,6 +6,7 @@
  */
 function YucataScraper(fetchFn) {
   const _fetch = fetchFn || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
+  const _userIdCache = new Map();
 
   return {
     /**
@@ -103,12 +104,17 @@ function YucataScraper(fetchFn) {
     },
 
     /**
-     * Fetch all plays directly via Yucata's JSON API (/api/user/by-login +
-     * POST /api/datatables/{userId}/ranking-details). Works on any logged-in
-     * Yucata page without requiring the legacy Game History page or jQuery.
+     * Resolve a Yucata login to its numeric/string userId via /api/user/by-login/{login}.
+     * Caches the result on the scraper instance to avoid duplicate lookups.
+     * @param {string} login
+     * @returns {Promise<string|number>}
      */
-    async extractPlaysFromApi(login, onProgress) {
+    async resolveUserId(login) {
       if (!_fetch) throw new Error('Fetch API unavailable');
+      const cacheKey = String(login).trim().toLowerCase();
+      if (_userIdCache.has(cacheKey)) {
+        return _userIdCache.get(cacheKey);
+      }
       const userRes = await _fetch(`/api/user/by-login/${encodeURIComponent(login)}`, {
         credentials: 'same-origin',
       });
@@ -127,6 +133,113 @@ function YucataScraper(fetchFn) {
         err.code = 'NOT_LOGGED_IN_YUCATA';
         throw err;
       }
+      _userIdCache.set(cacheKey, userId);
+      return userId;
+    },
+
+    /**
+     * Parse /api/user/{userId}/played-opponents payload into normalized
+     * { username, games_count } records, excluding empty entries and self.
+     * @param {Array|Object} payload
+     * @param {string|null} [selfLogin]
+     * @returns {{ username: string, games_count: number }[]}
+     */
+    parsePlayedOpponents(payload, selfLogin = null) {
+      const rawList = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.opponents)
+          ? payload.opponents
+          : Array.isArray(payload?.data)
+            ? payload.data
+            : Array.isArray(payload?.aaData)
+              ? payload.aaData
+              : [];
+      const selfKey = typeof selfLogin === 'string' ? selfLogin.trim().toLowerCase() : '';
+      const byKey = new Map();
+
+      for (const item of rawList) {
+        if (!item || typeof item !== 'object') continue;
+        const rawName =
+          item.login ??
+          item.username ??
+          item.userName ??
+          item.name ??
+          item.Login ??
+          item.Username ??
+          item.UserName ??
+          item.Name ??
+          '';
+        const username = String(rawName).trim();
+        if (!username) continue;
+        const key = username.toLowerCase();
+        if (selfKey && key === selfKey) continue;
+
+        let count = Number(
+          item.gamesCount ??
+            item.games_count ??
+            item.count ??
+            item.games ??
+            item.playedGames ??
+            item.GamesCount ??
+            item.Count ??
+            item.Games ??
+            0
+        );
+        if (!Number.isFinite(count) || count <= 0) {
+          const w = Number(item.wins ?? item.Wins ?? 0);
+          const l = Number(item.losses ?? item.Losses ?? 0);
+          const d = Number(item.draws ?? item.Draws ?? 0);
+          const sum =
+            (Number.isFinite(w) ? w : 0) +
+            (Number.isFinite(l) ? l : 0) +
+            (Number.isFinite(d) ? d : 0);
+          if (sum > 0) count = sum;
+        }
+        if (!Number.isFinite(count) || count <= 0) continue;
+
+        const rounded = Math.floor(count);
+        if (rounded <= 0) continue;
+        const existing = byKey.get(key);
+        if (existing) {
+          existing.games_count += rounded;
+        } else {
+          byKey.set(key, { username, games_count: rounded });
+        }
+      }
+      return Array.from(byKey.values());
+    },
+
+    /**
+     * Fetch frequent opponents from GET /api/user/{userId}/played-opponents.
+     * @param {string|number} userId
+     * @param {string|null} [selfLogin]
+     * @returns {Promise<{ username: string, games_count: number }[]>}
+     */
+    async extractPlayedOpponents(userId, selfLogin = null) {
+      if (!_fetch) throw new Error('Fetch API unavailable');
+      const res = await _fetch(`/api/user/${encodeURIComponent(String(userId))}/played-opponents`, {
+        credentials: 'same-origin',
+      });
+      if (res.status === 401 || res.status === 403) {
+        const err = new Error('Not logged in to Yucata.');
+        err.code = 'NOT_LOGGED_IN_YUCATA';
+        throw err;
+      }
+      if (!res.ok) {
+        throw new Error(`Yucata played-opponents fetch failed: HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      return this.parsePlayedOpponents(data, selfLogin);
+    },
+
+    /**
+     * Fetch all plays directly via Yucata's JSON API (/api/user/by-login +
+     * POST /api/datatables/{userId}/ranking-details). Works on any logged-in
+     * Yucata page without requiring the legacy Game History page or jQuery.
+     */
+    async extractPlaysFromApi(login, onProgress) {
+      if (!_fetch) throw new Error('Fetch API unavailable');
+      const userId = await this.resolveUserId(login);
 
       const PAGE_SIZE = 1000;
       const endpoint = `/api/datatables/${encodeURIComponent(String(userId))}/ranking-details`;
@@ -289,11 +402,27 @@ async function scrapeYucataPlays(ctx = {}) {
     throw err;
   }
 
+  let opponents;
+  if (
+    ctx.options?.includeOpponents === true &&
+    sourceUsername &&
+    typeof scraper.resolveUserId === 'function' &&
+    typeof scraper.extractPlayedOpponents === 'function'
+  ) {
+    try {
+      const userId = await scraper.resolveUserId(sourceUsername);
+      opponents = await scraper.extractPlayedOpponents(userId, sourceUsername);
+    } catch (err) {
+      console.warn('[BGM] Yucata played-opponents fetch failed:', err);
+    }
+  }
+
   return {
     plays: mappedPlays,
     totalScraped: rawPlays.length,
     preSkipped: unmapped,
     ...(sourceUsername ? { sourceUsername } : {}),
+    ...(Array.isArray(opponents) ? { opponents } : {}),
   };
 }
 

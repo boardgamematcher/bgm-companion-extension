@@ -721,6 +721,19 @@ function createBgmClient({
     return { ok: res.ok, status: res.status, data };
   }
 
+  async function postYucataOpponents(opponents) {
+    const res = await request('/api/me/yucata-opponents', {
+      method: 'POST',
+      headers: { 'X-BGM-Source': 'toolbox' },
+      body: { opponents: Array.isArray(opponents) ? opponents : [] },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || `API error ${res.status}`);
+    }
+    return data;
+  }
+
   return {
     getBaseUrl,
     bgmUrl,
@@ -731,6 +744,7 @@ function createBgmClient({
     resetCsrfToken,
     getAllowedTournamentGroups,
     postPlays,
+    postYucataOpponents,
     postTournament,
     setCollectionType,
     setGameRating,
