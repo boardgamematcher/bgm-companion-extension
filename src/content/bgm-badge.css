@@ -150,13 +150,16 @@
   background: var(--bgm-bg-surface);
   border-top: 2px solid var(--bgm-brand-amber, var(--bgm-amber));
   font-size: 11px;
-  line-height: 1.2;
+  line-height: 1;
 }
 
 .bgm-cat-inline-rating {
+  display: inline-flex;
+  align-items: baseline;
   color: var(--bgm-amber);
   font-weight: 800;
   font-size: 13px;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -165,6 +168,7 @@
   color: var(--bgm-text-primary);
   font-size: 10px;
   font-weight: 600;
+  line-height: 1;
 }
 
 .bgm-cat-inline-none {
@@ -177,11 +181,15 @@
   align-items: center;
   gap: 4px;
   min-width: 0;
+  line-height: 1;
 }
 
 .bgm-cat-inline-link {
+  display: inline-flex;
+  align-items: center;
   color: var(--bgm-amber);
   font-weight: 600;
+  line-height: 1;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -198,6 +206,8 @@
   min-width: 24px;
   min-height: 24px;
   padding: 0;
+  vertical-align: middle;
+  line-height: 1;
   background: none;
   border: 1px solid transparent;
   border-radius: var(--bgm-radius-sm);
@@ -208,6 +218,12 @@
     color var(--bgm-duration-fast) var(--bgm-ease),
     background var(--bgm-duration-fast) var(--bgm-ease),
     border-color var(--bgm-duration-fast) var(--bgm-ease);
+}
+
+.bgm-cat-inline-mode-btn svg {
+  display: block;
+  /* Optical -1px shift: uppercase/numeric text without descenders sits ~1px above its line-box center */
+  transform: translateY(-1px);
 }
 
 .bgm-cat-inline-mode-btn:hover {
