@@ -276,6 +276,10 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
     document.getElementById('dash-import-bga-btn').click();
     document.getElementById('dash-chip-bgg').click();
     document.getElementById('dash-chip-yucata').click();
+    document.getElementById('dash-chip-tabletopia').click();
+    document.getElementById('dash-chip-ludopedia').click();
+    document.getElementById('extract-chip-tabletopia').click();
+    document.getElementById('extract-chip-ludopedia').click();
     document.getElementById('strip-shop-browse-link').click();
     expect(h.createdTabs).toEqual([
       { url: 'https://boardgamematcher.com/contact?subject=%5BCompanion%5D+Site+Request' },
@@ -288,6 +292,10 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
       { url: 'https://boardgamearena.com/player' },
       { url: 'https://boardgamegeek.com/' },
       { url: 'https://www.yucata.de/en' },
+      { url: 'https://tabletopia.com/' },
+      { url: 'https://ludopedia.com.br/' },
+      { url: 'https://tabletopia.com/' },
+      { url: 'https://ludopedia.com.br/' },
       {
         url: 'https://boardgamematcher.com/companion?utm_source=extension&utm_medium=companion&utm_content=shop-list',
       },
@@ -347,6 +355,8 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
 
     document.getElementById('extract-signin-btn').click();
     document.getElementById('extract-signup-link').click();
+    document.getElementById('dash-out-chip-tabletopia').click();
+    document.getElementById('dash-out-chip-ludopedia').click();
     expect(h.createdTabs).toEqual([
       {
         url: 'https://boardgamematcher.com/auth/login?utm_source=extension&utm_medium=companion&utm_content=auth-login',
@@ -354,6 +364,8 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
       {
         url: 'https://boardgamematcher.com/auth/register?utm_source=extension&utm_medium=companion&utm_content=auth-signup',
       },
+      { url: 'https://tabletopia.com/' },
+      { url: 'https://ludopedia.com.br/' },
     ]);
   });
 
