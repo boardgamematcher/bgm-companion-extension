@@ -409,7 +409,7 @@
   }
 
   function resolveInitialPopupTab(snapshot = {}) {
-    if (snapshot?.siteContext === 'bga') {
+    if (snapshot?.siteContext === 'bga' || snapshot?.siteContext === 'yucata') {
       return 'extract';
     }
     return snapshot?.user ? 'discover' : 'dashboard';
