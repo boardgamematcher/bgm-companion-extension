@@ -252,6 +252,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  if (message.action === 'reportYucataUnmappedGames') {
+    BgmClient.reportYucataUnmappedGames(message.games)
+      .then((result) => sendResponse({ success: true, result }))
+      .catch((error) => sendResponse({ success: false, error: error.message }));
+    return true;
+  }
+
   if (message.action === 'getAllowedTournamentGroups') {
     getAllowedTournamentGroups({ force: message.force === true })
       .then((groupIds) => sendResponse({ success: true, groupIds }))

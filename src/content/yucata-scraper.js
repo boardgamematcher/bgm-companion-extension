@@ -210,6 +210,74 @@ function YucataScraper(fetchFn) {
     },
 
     /**
+     * Parse /api/user/{userId}/played-game-types payload into normalized
+     * { yucataId, name } records, excluding invalid/masked (-1) entries.
+     * @param {Array|Object} payload
+     * @returns {{ yucataId: string, name: string }[]}
+     */
+    parsePlayedGameTypes(payload) {
+      const rawList = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.gameTypes)
+          ? payload.gameTypes
+          : Array.isArray(payload?.playedGameTypes)
+            ? payload.playedGameTypes
+            : Array.isArray(payload?.data)
+              ? payload.data
+              : Array.isArray(payload?.aaData)
+                ? payload.aaData
+                : [];
+      const byId = new Map();
+      for (const item of rawList) {
+        if (!item || typeof item !== 'object') continue;
+        const rawId = item.gameTypeId ?? item.GameTypeId ?? item.id ?? item.Id;
+        if (rawId === null || rawId === undefined || rawId === '' || Number(rawId) === -1) {
+          continue;
+        }
+        const yucataId = String(rawId).trim();
+        if (!yucataId || yucataId === '-1') continue;
+        const rawName =
+          item.gameTypeName ??
+          item.GameTypeName ??
+          item.gameName ??
+          item.GameName ??
+          item.name ??
+          item.Name ??
+          '';
+        const name = String(rawName).trim();
+        if (!byId.has(yucataId)) {
+          byId.set(yucataId, { yucataId, name });
+        } else if (name && !byId.get(yucataId).name) {
+          byId.get(yucataId).name = name;
+        }
+      }
+      return Array.from(byId.values());
+    },
+
+    /**
+     * Fetch played game types from GET /api/user/{userId}/played-game-types.
+     * @param {string|number} userId
+     * @returns {Promise<{ yucataId: string, name: string }[]>}
+     */
+    async extractPlayedGameTypes(userId) {
+      if (!_fetch) throw new Error('Fetch API unavailable');
+      const res = await _fetch(
+        `/api/user/${encodeURIComponent(String(userId))}/played-game-types`,
+        { credentials: 'same-origin' }
+      );
+      if (res.status === 401 || res.status === 403) {
+        const err = new Error('Not logged in to Yucata.');
+        err.code = 'NOT_LOGGED_IN_YUCATA';
+        throw err;
+      }
+      if (!res.ok) {
+        throw new Error(`Yucata played-game-types fetch failed: HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      return this.parsePlayedGameTypes(data);
+    },
+
+    /**
      * Fetch frequent opponents from GET /api/user/{userId}/played-opponents.
      * @param {string|number} userId
      * @param {string|null} [selfLogin]
@@ -361,6 +429,41 @@ async function scrapeYucataPlays(ctx = {}) {
   const rawLogin =
     typeof scraper.getLoggedInUsername === 'function' ? scraper.getLoggedInUsername() : null;
   const sourceUsername = typeof rawLogin === 'string' && rawLogin.trim() ? rawLogin.trim() : null;
+
+  const unmappedById = new Map();
+  let resolvedUserId = null;
+  let playedGameTypes = null;
+  if (
+    sourceUsername &&
+    typeof scraper.resolveUserId === 'function' &&
+    typeof scraper.extractPlayedGameTypes === 'function'
+  ) {
+    try {
+      resolvedUserId = await scraper.resolveUserId(sourceUsername);
+      playedGameTypes = await scraper.extractPlayedGameTypes(resolvedUserId);
+    } catch (err) {
+      if (err?.code === 'NOT_LOGGED_IN_YUCATA') throw err;
+      console.debug('[BGM] Yucata played-game-types preflight skipped:', err?.message || err);
+    }
+  }
+
+  if (Array.isArray(playedGameTypes) && playedGameTypes.length > 0) {
+    let mappedTypes = 0;
+    for (const gt of playedGameTypes) {
+      if (mapper.mapGameId(gt.yucataId)) {
+        mappedTypes++;
+      } else if (!unmappedById.has(gt.yucataId)) {
+        unmappedById.set(gt.yucataId, { yucataId: gt.yucataId, name: gt.name });
+      }
+    }
+    if (mappedTypes === 0) {
+      const err = new Error('No plays could be mapped to BGG. Check the mapping table.');
+      err.code = 'NO_MAPPED_PLAYS';
+      err.unmappedGames = Array.from(unmappedById.values());
+      throw err;
+    }
+  }
+
   const rawPlays = await scraper.extractPlays(ctx.onProgress);
 
   if (rawPlays.length === 0) {
@@ -379,6 +482,12 @@ async function scrapeYucataPlays(ctx = {}) {
     const bggId = mapper.mapGameId(play.yucataId);
     if (!bggId) {
       unmappedGames.add(`${play.gameName} (ID: ${play.yucataId})`);
+      if (!unmappedById.has(play.yucataId)) {
+        unmappedById.set(play.yucataId, {
+          yucataId: play.yucataId,
+          name: String(play.gameName || '').trim(),
+        });
+      }
       unmapped++;
       continue;
     }
@@ -399,6 +508,9 @@ async function scrapeYucataPlays(ctx = {}) {
   if (mappedPlays.length === 0) {
     const err = new Error('No plays could be mapped to BGG. Check the mapping table.');
     err.code = 'NO_MAPPED_PLAYS';
+    if (unmappedById.size > 0) {
+      err.unmappedGames = Array.from(unmappedById.values());
+    }
     throw err;
   }
 
@@ -410,7 +522,7 @@ async function scrapeYucataPlays(ctx = {}) {
     typeof scraper.extractPlayedOpponents === 'function'
   ) {
     try {
-      const userId = await scraper.resolveUserId(sourceUsername);
+      const userId = resolvedUserId || (await scraper.resolveUserId(sourceUsername));
       opponents = await scraper.extractPlayedOpponents(userId, sourceUsername);
     } catch (err) {
       console.warn('[BGM] Yucata played-opponents fetch failed:', err);
@@ -423,6 +535,7 @@ async function scrapeYucataPlays(ctx = {}) {
     preSkipped: unmapped,
     ...(sourceUsername ? { sourceUsername } : {}),
     ...(Array.isArray(opponents) ? { opponents } : {}),
+    ...(unmappedById.size > 0 ? { unmappedGames: Array.from(unmappedById.values()) } : {}),
   };
 }
 
