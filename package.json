@@ -5,6 +5,7 @@
   "type": "module",
   "description": "BGM Toolbox — BoardGameMatcher browser extension",
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
     "lint": "eslint src/ && node scripts/check-design-tokens.cjs",
     "lint:fix": "eslint src/ --fix",
     "tokens:check": "node scripts/check-design-tokens.cjs",

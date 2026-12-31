@@ -1339,4 +1339,32 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
       options: { includeOpponents: true },
     });
   });
+
+  test('guard: legacy #yucataPanel opt-in control has an active counterpart inside #import-panel', async () => {
+    document.documentElement.innerHTML = popupHtml;
+    expect(document.getElementById('yucataOpponentsOptIn')).not.toBeNull();
+
+    const state = createPopupState({ user: { id: 1, username: 'julien' } });
+    const bgmClient = createBgmClient({ defaultBaseUrl: 'https://boardgamematcher.com' });
+    const wf = createImportPanelWorkflow({
+      state,
+      bgmClient,
+      doc: document,
+      chromeApi: {
+        i18n: makeI18n(),
+        tabs: { create: () => {} },
+        runtime: { sendMessage: (_m, cb) => cb?.({ accepted: true }) },
+        storage: {
+          local: { get: async () => ({}), set: async () => {} },
+          onChanged: { addListener: () => {}, removeListener: () => {} },
+        },
+      },
+    });
+    wf.init();
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(document.getElementById('import-panel').innerHTML.trim()).not.toBe('');
+    expect(document.getElementById('import-yucata-opponents-optin')).not.toBeNull();
+    wf.destroy();
+  });
 });
