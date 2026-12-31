@@ -11,13 +11,22 @@
     return null;
   }
 
+  function isLaunchedTablePath(parsed) {
+    return (
+      /^\/[1-9]\d*\/[a-z0-9_-]+\/?$/i.test(parsed.pathname) &&
+      /^[1-9]\d*$/.test(parsed.searchParams.get('table') || '')
+    );
+  }
+
   function isBgaTableUrl(urlString) {
     if (typeof urlString !== 'string' || !urlString) return false;
     try {
       const parsed = new URL(urlString);
       const host = parsed.hostname.toLowerCase();
       if (host !== 'boardgamearena.com' && !host.endsWith('.boardgamearena.com')) return false;
-      return /^\/table(?:\/|$)/i.test(parsed.pathname);
+      if (/^\/table(?:\/|$)/i.test(parsed.pathname)) return true;
+      // Launched table: /<num>/<game>?table=<id> (e.g. fr.boardgamearena.com/12/solstis?table=…)
+      return isLaunchedTablePath(parsed);
     } catch {
       return false;
     }
@@ -36,7 +45,7 @@
         return match ? `https://bga.li/t/${match[1]}` : null;
       }
       if (host === 'boardgamearena.com' || host.endsWith('.boardgamearena.com')) {
-        if (!/^\/table\/?$/i.test(parsed.pathname)) return null;
+        if (!/^\/table\/?$/i.test(parsed.pathname) && !isLaunchedTablePath(parsed)) return null;
         const values = parsed.searchParams.getAll('table');
         if (values.length !== 1) return null;
         const tableId = values[0];
@@ -107,7 +116,7 @@
     if (!gameName && document.title) {
       gameName = document.title
         .replace(/\s*[•·|-]\s*Board Game Arena.*$/i, '')
-        .replace(/^Play\s+/i, '')
+        .replace(/^(?:Play|Jouer\s+à)\s+/i, '')
         .trim();
       const victoryMatch = gameName.match(/^(.+?):\s+[^:]+\s+victory!$/i);
       if (victoryMatch) gameName = victoryMatch[1].trim();
