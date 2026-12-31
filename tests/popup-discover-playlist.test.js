@@ -655,7 +655,7 @@ describe('Direction A Discover, Playlist, Settings & Account workflow (BGM-1578)
     }
   });
 
-  test('Account drawer exposes Taste Card shortcut (?share=taste-card) and canonical profile link copy', async () => {
+  test('Account drawer exposes Taste Card shortcut (?share=taste-card) and copies direct Taste Card link', async () => {
     const h = setup();
     let copiedText = '';
     Object.defineProperty(navigator, 'clipboard', {
@@ -687,7 +687,7 @@ describe('Direction A Discover, Playlist, Settings & Account workflow (BGM-1578)
 
     document.getElementById('account-copy-profile-btn').click();
     await new Promise((r) => setTimeout(r, 10));
-    expect(copiedText).toBe('https://boardgamematcher.com/u/julien');
+    expect(copiedText).toBe('https://boardgamematcher.com/u/julien?share=taste-card');
   });
 
   test('Rate games CTAs (#account-rate-btn and recommendations nudge) open /rate with utm_content=popup-rate-games', async () => {

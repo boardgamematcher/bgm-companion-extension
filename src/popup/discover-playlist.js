@@ -1319,7 +1319,7 @@
       doc.getElementById('account-copy-profile-btn')?.addEventListener('click', async (e) => {
         const u = state?.getUser?.()?.username;
         if (!bgmClient || !u) return;
-        const canonicalUrl = bgmClient.userProfileUrl(u);
+        const canonicalUrl = bgmClient.tasteCardUrl(u);
         const btn = e.currentTarget;
         try {
           if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
