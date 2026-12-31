@@ -26,3 +26,7 @@ Repo-specific rules and Direction A guardrails for `bgm-companion-extension`.
 
 - `npm run package:chrome` validates CWS constraints, stages the fresh unpacked build in `dist/chrome/`, **and** builds `dist/bgm-companion-chrome-v<version>.zip` so local Chrome testing (`chrome://extensions` → `dist/chrome`) never drifts behind the `.zip`.
 - Always run `npm run format && npm run lint && npm run manifest:check && npm test && npm run cws:check` before committing.
+
+## 4. Vidéo produit (réflexe PR)
+
+Pour chaque PR, se demander : « cette PR justifie-t-elle d'ajouter ou de regénérer une capsule (`make video CLIP=...`) ? » Oui si : nouveau parcours utilisateur clé, refonte visuelle d'un écran déjà filmé, ou nouvelle fonctionnalité Companion. Commandes et table écran ↔ `CLIP` : `web/scripts/video-factory/README.md` (dépôt `web`). Tournage strictement à la demande (local / workflow manuel), jamais dans la CI.
