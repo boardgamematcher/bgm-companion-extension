@@ -275,7 +275,6 @@ describe('BgmClient', () => {
       ['yucata', 'yucata_import'],
       ['bgg', 'bgg_import'],
       ['tabletopia', 'tabletopia_import'],
-      ['ludopedia', 'ludopedia_import'],
       ['yucata_import', 'yucata_import'],
     ])('normalizes source %s -> %s', async (inputSource, expectedSource) => {
       let sentBody;

@@ -12,7 +12,6 @@ const NON_RETAIL_DOMAINS = [
   'boardgamegeek.com',
   'boardgamematcher.com',
   'tabletopia.com',
-  'ludopedia.com.br',
   'yucata.de',
 ];
 const DOMAIN_RE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;

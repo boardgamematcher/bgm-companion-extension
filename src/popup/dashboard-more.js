@@ -14,7 +14,7 @@
     if (typeof module !== 'undefined' && typeof module.require === 'function') {
       return module.require('./popup-state.js').PLAY_SITE_CONTEXTS;
     }
-    return new Set(['bga', 'yucata', 'bgg', 'tabletopia', 'ludopedia']);
+    return new Set(['bga', 'yucata', 'bgg', 'tabletopia']);
   }
 
   function createDashboardMoreWorkflow({

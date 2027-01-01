@@ -1029,22 +1029,6 @@
     "message": "Fetching all plays from Tabletopia… please wait",
     "description": "Status shown immediately after clicking Import Tabletopia Plays."
   },
-  "popupLudopediaCtx": {
-    "message": "Ludopedia",
-    "description": "Context pill label on the Ludopedia import panel."
-  },
-  "popupLudopediaLead": {
-    "message": "Import your play history to track stats and earn BGM badges",
-    "description": "Lead text on the Ludopedia import panel."
-  },
-  "popupLudopediaButton": {
-    "message": "Import Ludopedia Plays",
-    "description": "Button on the Ludopedia import panel."
-  },
-  "importLudopediaFetching": {
-    "message": "Fetching all plays from Ludopedia… please wait",
-    "description": "Status shown immediately after clicking Import Ludopedia Plays."
-  },
   "bnGames": {
     "message": "Games",
     "description": "Bottom nav label for the games/collection tab."

@@ -102,7 +102,7 @@ test('Direction A popup navigates across all 5 pillar tabs + Settings & Account 
   await expect(popup.locator('#import-bga-hero-btn')).toBeVisible();
   await expect(popup.locator('#import-sync-all-btn')).toHaveClass(/imp-btn-primary/);
   await expect(popup.locator('[data-import-action="tabletopia"]')).toBeVisible();
-  await expect(popup.locator('[data-import-action="ludopedia"]')).toBeVisible();
+  await expect(popup.locator('[data-import-action="ludopedia"]')).toHaveCount(0);
   await expect(popup.locator('#import-notice-toggle')).toHaveCount(0);
   await expect(popup.locator('#import-more-platforms-toggle')).toHaveCount(0);
   await expect(popup.locator('.ext-strips')).toBeHidden();

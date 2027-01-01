@@ -752,18 +752,6 @@
   "importTabletopiaFetching": {
     "message": "Alle Partien von Tabletopia werden abgerufen … bitte warten"
   },
-  "popupLudopediaCtx": {
-    "message": "Ludopedia"
-  },
-  "popupLudopediaLead": {
-    "message": "Importiere deine Spielhistorie, um Statistiken zu verfolgen und BGM-Abzeichen zu verdienen"
-  },
-  "popupLudopediaButton": {
-    "message": "Ludopedia-Partien importieren"
-  },
-  "importLudopediaFetching": {
-    "message": "Alle Partien von Ludopedia werden abgerufen … bitte warten"
-  },
   "bnGames": {
     "message": "Spiele",
     "description": "Bottom nav label for the games/collection tab."

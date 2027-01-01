@@ -3,7 +3,7 @@
  * Replaces the 5 per-platform popup *-import.js files with one declarative
  * runner enforcing BGM sign-in preflight, platform-scoped progress updates,
  * on-demand script injection, and uniform { imported, duplicates, skipped }
- * result summaries across BGA, Yucata, BGG, Tabletopia, and Ludopedia.
+ * result summaries across BGA, Yucata, BGG, and Tabletopia.
  */
 (function (root) {
   const BGA_LOGIN_URL = 'https://en.boardgamearena.com/account';
@@ -79,20 +79,6 @@
       ],
       i18n: {
         fetchingKey: 'importTabletopiaFetching',
-        needsBgmKey: 'importBgaNeedsBgm',
-        signinBgmKey: 'importBgaSigninBgm',
-      },
-    },
-    {
-      id: 'ludopedia',
-      hosts: ['ludopedia.com.br'],
-      panelId: 'ludopediaPanel',
-      buttonId: 'ludopediaImportBtn',
-      statusId: 'ludopediaStatus',
-      signinCtaId: 'ludopediaSigninCta',
-      contentScriptFiles: ['src/content/ludopedia-scraper.js', 'src/content/play-import-bridge.js'],
-      i18n: {
-        fetchingKey: 'importLudopediaFetching',
         needsBgmKey: 'importBgaNeedsBgm',
         signinBgmKey: 'importBgaSigninBgm',
       },

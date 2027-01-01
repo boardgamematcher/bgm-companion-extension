@@ -321,11 +321,11 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
     expect(infoTip.hidden).toBe(true);
     expect(document.getElementById('import-panel').textContent).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
 
-    // Unified Plays card exposes all 5 platforms directly without hidden drawer
+    // Unified Plays card exposes all 4 platforms directly without hidden drawer
     const playsCard = document.getElementById('import-plays-card');
     expect(playsCard).not.toBeNull();
     expect(playsCard.querySelector('[data-import-action="tabletopia"]')).not.toBeNull();
-    expect(playsCard.querySelector('[data-import-action="ludopedia"]')).not.toBeNull();
+    expect(playsCard.querySelector('[data-import-action="ludopedia"]')).toBeNull();
 
     // Expired BGA session has actionable Open BGA ↗ + Retry
     const openBgaBtn = document.querySelector('[data-open-login="bga"]');

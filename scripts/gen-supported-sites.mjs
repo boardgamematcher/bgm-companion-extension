@@ -83,13 +83,6 @@ const SITE_META = {
     action: 'Popup → "Import Tabletopia Matches"',
     mechanism: 'Calls Tabletopia REST `/api/v2/players/current/matches` with pagination',
   },
-  'src/content/ludopedia-scraper.js': {
-    site: 'Ludopedia',
-    pageType: 'User history',
-    exampleUrl: 'https://ludopedia.com.br/usuario/...',
-    action: 'Popup → "Import Ludopedia Plays"',
-    mechanism: 'Calls Ludopedia `/api/v1/plays`; BGG IDs already in payload',
-  },
   'src/content/bgg-scraper.js': {
     site: 'BoardGameGeek',
     pageType: 'User plays / collection / game detail',
