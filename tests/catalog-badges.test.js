@@ -773,4 +773,113 @@ describe('catalog-badges display mode discoverability', () => {
     );
     expect(amazonWrap.className).toContain('s-image-square-aspect');
   });
+
+  test('readDomGames forwards pattern.badge_corner and ProfileExtractor + resolveBadgeContainer handle live Ludum & Zatu DOM (BGM-2026)', async () => {
+    const BUILT_IN = require('../patterns/built-in.json').profiles;
+    const ludumPattern = BUILT_IN.find((p) => p.name === 'Ludum');
+    const zatuPattern = BUILT_IN.find((p) => p.name === 'Zatu Games');
+
+    const originalExtractor = globalThis.ProfileExtractor;
+    const originalEngine = globalThis.ProfileEngine;
+    delete globalThis.ProfileExtractor;
+    delete globalThis.ProfileEngine;
+    let ProfileExtractor;
+    jest.isolateModules(() => {
+      ProfileExtractor = require('../src/lib/profile-extractor.js');
+    });
+    globalThis.ProfileExtractor = ProfileExtractor;
+
+    document.body.innerHTML = `
+      <article class="product-miniature js-product-miniature" data-id-product="14322" id="ludum-live-card">
+        <div class="thumbnail-container relative cc-miniature-card">
+          <div class="thumbnail product-thumbnail relative flex-container">
+            <a href="https://www.ludum.fr/jeux-de-strategie-en-famille/harmonies-crescendo-extension-14322" class="relative oh db subimage-true">
+              <picture class="cover-image smooth02">
+                <img id="ludum-live-img" src="https://www.ludum.fr/48866-home_default/harmonies-crescendo-extension.jpg" alt="Harmonies : Crescendo - Extension" />
+              </picture>
+            </a>
+          </div>
+          <div class="product-desc-wrap">
+            <div class="product-description">
+              <div class="mini-title">
+                <div class="product-title text-left">
+                  <a href="https://www.ludum.fr/jeux-de-strategie-en-famille/harmonies-crescendo-extension-14322">Harmonies : Crescendo - Extension</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+    `;
+
+    try {
+      const ludumItems = ProfileExtractor.extractShopItems(document, ludumPattern, {
+        includeElements: true,
+      });
+      expect(ludumItems).toHaveLength(1);
+      expect(ludumItems[0].name).toBe('Harmonies : Crescendo - Extension');
+      expect(ludumItems[0].external_id).toBe('14322');
+      expect(ludumItems[0].is_expansion).toBe(true);
+
+      const ludumWrap = resolveBadgeContainer(
+        ludumItems[0].imageElement,
+        ludumItems[0].cardElement || document.getElementById('ludum-live-card')
+      );
+      expect(ludumWrap.className).toContain('product-thumbnail');
+      expect(ludumWrap.closest('a')).toBeNull();
+
+      const ludumTargets = await readDomGames(ludumPattern, null, {
+        lookup: async (entries) =>
+          entries.map((e) => ({ name: e.name, game: { id: 1, name: e.name, slug: 'harmonies' } })),
+      });
+      expect(ludumTargets).toHaveLength(1);
+      expect(ludumTargets[0].badgeCorner).toBe('bottom-right');
+
+      document.body.innerHTML = `
+        <div class="product-card" id="zatu-live-card">
+          <div class="product-card__wrapper h-full">
+            <div class="product-card__image-wrapper">
+              <a href="https://zatu.com/products/pandemic-2013">
+                <motion-element class="block">
+                  <div class="media-wrapper product-card__image product-card__image--main">
+                    <img id="zatu-live-img" src="//zatu.com/cdn/shop/files/Pandemic-2013.jpg" alt="Pandemic (2013)" is="image-lazy" />
+                  </div>
+                </motion-element>
+              </a>
+              <button class="product-card__quickview" type="button">Quick view</button>
+              <div class="award"><img src="//zatu.com/award.png" alt="Sale" /></div>
+            </div>
+            <div class="product-card__info">
+              <h3 class="product-card__title"><a href="https://zatu.com/products/pandemic-2013">Pandemic (2013)</a></h3>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const zatuItems = ProfileExtractor.extractShopItems(document, zatuPattern, {
+        includeElements: true,
+      });
+      expect(zatuItems).toHaveLength(1);
+      expect(zatuItems[0].name).toBe('Pandemic (2013)');
+      expect(zatuItems[0].external_id).toBe('pandemic-2013');
+      expect(zatuItems[0].imageElement.id).toBe('zatu-live-img');
+
+      const zatuWrap = resolveBadgeContainer(
+        zatuItems[0].imageElement,
+        document.getElementById('zatu-live-card')
+      );
+      expect(zatuWrap.className).toBe('product-card__image-wrapper');
+      expect(zatuWrap.closest('a')).toBeNull();
+
+      const zatuTargets = await readDomGames(zatuPattern, null, {
+        lookup: async (entries) =>
+          entries.map((e) => ({ name: e.name, game: { id: 2, name: e.name, slug: 'pandemic' } })),
+      });
+      expect(zatuTargets).toHaveLength(1);
+      expect(zatuTargets[0].badgeCorner).toBe('top-left');
+    } finally {
+      globalThis.ProfileExtractor = originalExtractor;
+      globalThis.ProfileEngine = originalEngine;
+    }
+  });
 });

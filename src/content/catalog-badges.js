@@ -326,6 +326,7 @@ async function readDomGames(
       isBundle: Boolean(item.is_bundle),
       isBoardgameCategory:
         item.is_boardgame_category === undefined ? null : item.is_boardgame_category,
+      ...(pattern.badge_corner ? { badgeCorner: pattern.badge_corner } : {}),
     }));
 
   const ordered = partitionAndOrderTargets(rawTargets);
