@@ -19,6 +19,7 @@
     "edge:check": "node scripts/package-stores.mjs --target edge --check",
     "firefox:check": "node scripts/package-stores.mjs --target firefox --check",
     "stores:check": "node scripts/package-stores.mjs --target all --check",
+    "version:bump": "node scripts/bump-version.mjs",
     "package:chrome": "node scripts/package-chrome.mjs",
     "package:edge": "node scripts/package-stores.mjs --target edge",
     "package:firefox": "node scripts/package-stores.mjs --target firefox",
