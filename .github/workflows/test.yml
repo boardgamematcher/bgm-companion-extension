@@ -38,6 +38,9 @@ jobs:
       - name: profiles and profile-engine SHA-256 parity check
         run: npm run sync:check
 
+      - name: bgm-shadow-styles.js parity check
+        run: npm run shadow-css:check
+
       - name: Chrome Web Store, Edge & Firefox pre-flight checks
         run: npm run stores:check
 

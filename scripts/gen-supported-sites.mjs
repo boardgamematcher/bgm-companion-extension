@@ -74,7 +74,8 @@ const SITE_META = {
     pageType: 'Any page when logged in',
     exampleUrl: 'https://www.yucata.de/en',
     action: 'Popup → "Import Yucata Plays"',
-    mechanism: 'Fetches Yucata JSON API (`/api/user/by-login`, `ranking-details`) from any logged-in page; mapping via `yucata-mapping.json`',
+    mechanism:
+      'Fetches Yucata JSON API (`/api/user/by-login`, `ranking-details`) from any logged-in page; mapping via `yucata-mapping.json`',
   },
   'src/content/tabletopia-scraper.js': {
     site: 'Tabletopia',
@@ -237,6 +238,7 @@ function findScraperFile(jsList) {
     if (f === 'src/content/wishlist-badge.js') continue;
     if (f === 'src/content/play-import-bridge.js') continue;
     if (f === 'src/content/bgm-game-card.js') continue;
+    if (f === 'src/content/bgm-shadow-styles.js') continue;
     if (f === 'src/content/bgm-badge.js') continue;
     if (/-listener\.js$/.test(f)) continue;
     return f;

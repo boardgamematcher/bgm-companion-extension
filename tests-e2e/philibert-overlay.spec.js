@@ -231,3 +231,192 @@ test('Philibert /fr/awards/3-as-d-or renders catalog badges without floating ove
   );
   await expect(page.locator('#bgm-overlay')).toHaveCount(0);
 });
+
+test('Philibert grid card renders styled Shadow DOM badge without overlapping stars/stock even if getShadowCss returns empty (BGM-2019)', async ({
+  context,
+}) => {
+  const url = 'https://www.philibertnet.com/fr/recherche?search_query=skyjo';
+  const worker = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));
+  await worker.evaluate(() => {
+    globalThis.readShadowCssFiles = async () => ({});
+  });
+
+  await context.route(url, (route) =>
+    route.fulfill({
+      contentType: 'text/html; charset=utf-8',
+      body: `<!doctype html><html lang="fr"><head><style>
+        .product-card { position: relative; width: 240px; display: flex; flex-direction: column; overflow: hidden; }
+        .product-card__thumbs { position: relative; width: 240px; height: 240px; }
+        .product-card__thumb { width: 100%; height: 100%; display: block; }
+        .product-card__content-top { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; }
+        .stars-container { display: flex; align-items: center; gap: 4px; }
+        .stretched-link::after { content: ""; position: absolute; inset: 0; z-index: 2; }
+      </style></head><body>
+        <div id="center_column">
+          <div class="product-card" data-pid="183380">
+            <div class="product-card__thumbs">
+              <img class="product-card__thumb" src="https://cdn1.philibertnet.com/skyjo-ext.jpg" width="240" height="240" />
+            </div>
+            <div class="product-card__content">
+              <div class="product-card__content-top">
+                <div class="stars-container">★★★★☆ 4.6/5</div>
+                <p class="stock-block">En stock</p>
+              </div>
+              <p class="product-card__content-title">
+                <a class="product-card__title stretched-link" href="/fr/magilano/183380-skyjo-extension.html">Skyjo Extension</a>
+              </p>
+            </div>
+          </div>
+        </div>
+      </body></html>`,
+    })
+  );
+
+  await mockResolve(context, {
+    id: 183380,
+    name: 'Skyjo: Extension',
+    slug: 'skyjo-extension',
+    display_rating: 7.2,
+    users_rated: 42,
+  });
+  await mockJson(context, 'https://boardgamematcher.com/api/collections/**', {
+    collection_types: [],
+  });
+  await mockJson(context, 'https://boardgamematcher.com/api/games/*/my-stats', {
+    my_rating: null,
+  });
+
+  const page = await context.newPage();
+  await page.goto(url);
+
+  const host = page.locator('.bgm-badge-host--compact').first();
+  await expect(host).toBeVisible({ timeout: 8000 });
+
+  const metrics = await page.evaluate(() => {
+    const h = document.querySelector('.bgm-badge-host--compact');
+    const btn = h.shadowRoot.querySelector('.bgm-cat-badge');
+    const logo = h.shadowRoot.querySelector('.bgm-cat-badge-logo');
+    const thumbs = document.querySelector('.product-card__thumbs');
+    const stars = document.querySelector('.stars-container');
+    const stock = document.querySelector('.stock-block');
+    return {
+      hostPos: getComputedStyle(h).position,
+      btnBg: getComputedStyle(btn).backgroundColor,
+      btnRadius: getComputedStyle(btn).borderRadius,
+      btnHeight: getComputedStyle(btn).height,
+      logoBg: getComputedStyle(logo).backgroundColor,
+      hostRect: h.getBoundingClientRect().toJSON(),
+      thumbsRect: thumbs.getBoundingClientRect().toJSON(),
+      starsRect: stars.getBoundingClientRect().toJSON(),
+      stockRect: stock.getBoundingClientRect().toJSON(),
+    };
+  });
+
+  expect(metrics.hostPos).toBe('absolute');
+  expect(metrics.btnBg).not.toBe('rgb(239, 239, 239)');
+  expect(metrics.btnRadius).toBe('6px');
+  expect(metrics.btnHeight).toBe('24px');
+  expect(metrics.logoBg).toBe('rgb(245, 166, 35)');
+  expect(metrics.hostRect.top).toBeGreaterThanOrEqual(metrics.thumbsRect.top);
+  expect(metrics.hostRect.bottom).toBeLessThanOrEqual(metrics.thumbsRect.bottom);
+  expect(metrics.hostRect.bottom).toBeLessThanOrEqual(metrics.starsRect.top);
+  expect(metrics.hostRect.bottom).toBeLessThanOrEqual(metrics.stockRect.top);
+
+  // Clicking the badge opens the tooltip above .stretched-link without navigating away
+  await host.locator('.bgm-cat-badge').click();
+  await expect(page.locator('#bgm-cat-tooltip')).not.toHaveClass(/bgm-ct-hidden/);
+  expect(page.url()).toBe(url);
+});
+
+test('Grid catalog badges stay styled and properly anchored on Amazon /s?, Ludum, and Zatu (BGM-2019)', async ({
+  context,
+}) => {
+  const shops = [
+    {
+      url: 'https://www.amazon.fr/s?k=wingspan',
+      expectedParentCls: 's-image-square-aspect',
+      allowInsideAnchor: true,
+      html: `<!doctype html><html><body>
+        <div id="search"><div class="s-main-slot">
+          <div data-component-type="s-search-result" data-asin="B07PPHVY2C" style="width:240px;">
+            <a class="a-link-normal s-no-outline" tabindex="-1" aria-hidden="true" href="/dp/B07PPHVY2C" style="display:block;">
+              <div class="a-section aok-relative s-image-square-aspect" style="width:200px;height:200px;">
+                <img class="s-image" src="/wingspan.jpg" width="200" height="200" />
+              </div>
+            </a>
+            <div data-cy="title-recipe"><a href="/dp/B07PPHVY2C"><h2><span>Wingspan</span></h2></a></div>
+          </div>
+        </div></div>
+      </body></html>`,
+    },
+    {
+      url: 'https://www.ludum.fr/2-jeux-de-societe',
+      expectedParentCls: 'product-miniature',
+      allowInsideAnchor: false,
+      html: `<!doctype html><html><body>
+        <article class="product-miniature" style="width:220px;">
+          <a href="/jeux/101-wingspan.html"><img src="/wingspan.jpg" width="220" height="220" /></a>
+          <h2><a href="/jeux/101-wingspan.html">Wingspan</a></h2>
+        </article>
+      </body></html>`,
+    },
+    {
+      url: 'https://www.board-game.co.uk/category/board-games/',
+      expectedParentCls: 'product-card__image-wrapper',
+      allowInsideAnchor: false,
+      html: `<!doctype html><html><body>
+        <div class="product-card" style="width:220px;">
+          <div class="product-card__wrapper">
+            <div class="product-card__image-wrapper" style="width:220px;height:220px;">
+              <a href="/products/wingspan">
+                <div class="media-wrapper product-card__image">
+                  <img src="/wingspan.jpg" width="220" height="220" />
+                </div>
+              </a>
+            </div>
+            <div class="product-card__title"><a href="/products/wingspan">Wingspan</a></div>
+          </div>
+        </div>
+      </body></html>`,
+    },
+  ];
+
+  await mockResolve(context, {
+    id: 1,
+    name: 'Wingspan',
+    slug: 'wingspan',
+    display_rating: 8.6,
+    users_rated: 1200,
+  });
+
+  for (const shop of shops) {
+    await context.route(shop.url, (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: shop.html })
+    );
+    const page = await context.newPage();
+    await page.goto(shop.url);
+    const host = page.locator('.bgm-badge-host--compact').first();
+    await expect(host).toBeVisible({ timeout: 8000 });
+    const check = await page.evaluate(() => {
+      const h = document.querySelector('.bgm-badge-host--compact');
+      const btn = h.shadowRoot.querySelector('.bgm-cat-badge');
+      return {
+        parentCls: h.parentElement?.className || '',
+        insideAnchor: Boolean(h.closest('a')),
+        btnRadius: getComputedStyle(btn).borderRadius,
+        btnHeight: getComputedStyle(btn).height,
+        hostRect: h.getBoundingClientRect().toJSON(),
+        parentRect: h.parentElement.getBoundingClientRect().toJSON(),
+      };
+    });
+    expect(check.parentCls).toContain(shop.expectedParentCls);
+    if (!shop.allowInsideAnchor) {
+      expect(check.insideAnchor).toBe(false);
+    }
+    expect(check.btnRadius).toBe('6px');
+    expect(check.btnHeight).toBe('24px');
+    expect(check.hostRect.left).toBeGreaterThanOrEqual(check.parentRect.left);
+    expect(check.hostRect.right).toBeLessThanOrEqual(check.parentRect.right);
+    await page.close();
+  }
+});

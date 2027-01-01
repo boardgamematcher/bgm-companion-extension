@@ -59,7 +59,35 @@
     );
   }
 
+  function getBundledShadowCss() {
+    if (global.__BGM_SHADOW_CSS__ && typeof global.__BGM_SHADOW_CSS__ === 'object') {
+      return global.__BGM_SHADOW_CSS__;
+    }
+    if (typeof module !== 'undefined' && typeof module.require === 'function') {
+      try {
+        const loaded = module.require('./bgm-shadow-styles.js');
+        if (loaded && typeof loaded === 'object') return loaded;
+      } catch {
+        // Ignore if bundled styles module is unavailable
+      }
+    }
+    return null;
+  }
+
+  function seedBundledStyles(files = []) {
+    const bundled = getBundledShadowCss();
+    if (!bundled) return;
+    for (const file of files) {
+      if (cssTextCache.has(file)) continue;
+      if (typeof bundled[file] === 'string') {
+        const text = file === TOKENS_CSS_FILE ? buildShadowTokensCss(bundled[file]) : bundled[file];
+        cssTextCache.set(file, text);
+      }
+    }
+  }
+
   async function fetchCssFilesFromExtension(files, deps = {}) {
+    const out = {};
     const sendMessage =
       deps.sendMessage ??
       (typeof chrome !== 'undefined' && typeof chrome.runtime?.sendMessage === 'function'
@@ -70,12 +98,19 @@
       try {
         const res = await sendMessage({ action: 'getShadowCss', files });
         if (res?.css && typeof res.css === 'object') {
-          return res.css;
+          for (const file of files) {
+            if (typeof res.css[file] === 'string') {
+              out[file] = res.css[file];
+            }
+          }
         }
       } catch {
         // Fall back to direct extension URL fetch if available
       }
     }
+
+    const remaining = files.filter((file) => typeof out[file] !== 'string');
+    if (remaining.length === 0) return out;
 
     const fetchImpl = deps.fetchImpl ?? (typeof fetch === 'function' ? fetch : null);
     const getURL =
@@ -84,11 +119,10 @@
         ? (p) => chrome.runtime.getURL(p)
         : null);
 
-    if (!fetchImpl || !getURL) return {};
+    if (!fetchImpl || !getURL) return out;
 
-    const out = {};
     await Promise.all(
-      files.map(async (file) => {
+      remaining.map(async (file) => {
         try {
           const resp = await fetchImpl(getURL(file));
           if (resp?.ok) out[file] = await resp.text();
@@ -102,6 +136,7 @@
 
   async function ensureStyles(files = [], deps = {}) {
     const requested = files.filter(Boolean);
+    seedBundledStyles(requested);
     const missing = requested.filter((f) => !cssTextCache.has(f));
 
     if (missing.length > 0) {
@@ -138,6 +173,7 @@
   }
 
   function applyStylesToShadow(shadowRoot, { cssFiles = [], cssTexts = [] } = {}) {
+    seedBundledStyles(cssFiles);
     const texts = [];
     for (const file of cssFiles) {
       const cached = cssTextCache.get(file);
