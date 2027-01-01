@@ -1,7 +1,7 @@
 {
   "source": "boardgamematcher/site-profiles",
   "files": {
-    "patterns/built-in.json": "5d81dca7fca7912ef5f28dacd8a1b3b185824f6dab820ff51d75611ca1d34283",
-    "src/lib/profile-engine.js": "fa6a4cc31a0644c0708a767e91e9d37bd84c4fdf1e744f0d3e675eeaa50c2309"
+    "patterns/built-in.json": "24aaf67350dded2930c2194685f3f6c17de05cd23705af2d5f8117096432de74",
+    "src/lib/profile-engine.js": "09c4cc0ba6acfbccdf2551c8b54d914aa2c4d8d3188e0a09983aff5de2b882ea"
   }
 }

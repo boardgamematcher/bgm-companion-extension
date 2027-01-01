@@ -350,31 +350,60 @@ test('Grid catalog badges stay styled and properly anchored on Amazon /s?, Ludum
       </body></html>`,
     },
     {
-      url: 'https://www.ludum.fr/2-jeux-de-societe',
-      expectedParentCls: 'product-miniature',
+      url: 'https://www.ludum.fr/8600-jeux-en-famille',
+      expectedParentCls: 'product-thumbnail',
+      expectedCorner: 'bottom-right',
+      overlapSelector: '.product-flags',
       allowInsideAnchor: false,
-      html: `<!doctype html><html><body>
-        <article class="product-miniature" style="width:220px;">
-          <a href="/jeux/101-wingspan.html"><img src="/wingspan.jpg" width="220" height="220" /></a>
-          <h2><a href="/jeux/101-wingspan.html">Wingspan</a></h2>
+      html: `<!doctype html><html><head><style>
+        .thumbnail-container { position: relative; width: 220px; }
+        .thumbnail.product-thumbnail { position: relative; display: flex; width: 220px; height: 220px; }
+        .thumbnail.product-thumbnail a { position: relative; overflow: hidden; display: block; z-index: 1; width: 220px; height: 220px; }
+        .product-flags { position: absolute; top: 0; left: 0; width: 100%; height: 28px; margin: 0; padding: 0; list-style: none; z-index: 3; }
+      </style></head><body>
+        <article class="product-miniature js-product-miniature" data-id-product="14322" style="width:220px;">
+          <div class="thumbnail-container relative cc-miniature-card">
+            <div class="thumbnail product-thumbnail relative flex-container">
+              <a href="https://www.ludum.fr/jeux-de-strategie-en-famille/wingspan-101" class="relative oh db subimage-true">
+                <picture class="cover-image smooth02"><img src="/wingspan.jpg" width="220" height="220" /></picture>
+              </a>
+            </div>
+            <div class="product-desc-wrap">
+              <div class="product-title text-left"><a href="https://www.ludum.fr/jeux-de-strategie-en-famille/wingspan-101">Wingspan</a></div>
+            </div>
+            <ul class="product-flags"><li class="product-flag">Ludum Adore</li></ul>
+          </div>
         </article>
       </body></html>`,
     },
     {
-      url: 'https://www.board-game.co.uk/category/board-games/',
+      url: 'https://zatu.com/collections/board-games',
       expectedParentCls: 'product-card__image-wrapper',
+      expectedCorner: 'top-left',
+      overlapSelector: '.product-card__quickview, .swish-save-button, .award',
       allowInsideAnchor: false,
-      html: `<!doctype html><html><body>
+      html: `<!doctype html><html><head><style>
+        div:empty { display: none !important; }
+        .product-card__image-wrapper { position: relative; width: 220px; height: 220px; overflow: hidden; }
+        .product-card__quickview { position: absolute; top: 20px; right: 5px; width: 48px; height: 48px; z-index: 2; }
+        .swish-save-button { position: absolute; bottom: 10px; right: 10px; width: 40px; height: 40px; }
+        .award { position: absolute; bottom: 6px; left: 8px; width: 50px; height: 60px; }
+      </style></head><body>
         <div class="product-card" style="width:220px;">
           <div class="product-card__wrapper">
-            <div class="product-card__image-wrapper" style="width:220px;height:220px;">
+            <div class="product-card__image-wrapper">
               <a href="/products/wingspan">
-                <div class="media-wrapper product-card__image">
-                  <img src="/wingspan.jpg" width="220" height="220" />
-                </div>
+                <motion-element class="block">
+                  <div class="media-wrapper product-card__image product-card__image--main">
+                    <img src="/wingspan.jpg" width="220" height="220" is="image-lazy" />
+                  </div>
+                </motion-element>
               </a>
+              <swish-save context="product-card"><button class="swish-save-button" type="button">Save</button></swish-save>
+              <button class="product-card__quickview" type="button">Quick view</button>
+              <div class="award"><img src="/award.png" width="50" height="50" /></div>
             </div>
-            <div class="product-card__title"><a href="/products/wingspan">Wingspan</a></div>
+            <h3 class="product-card__title"><a href="/products/wingspan">Wingspan</a></h3>
           </div>
         </div>
       </body></html>`,
@@ -397,26 +426,59 @@ test('Grid catalog badges stay styled and properly anchored on Amazon /s?, Ludum
     await page.goto(shop.url);
     const host = page.locator('.bgm-badge-host--compact').first();
     await expect(host).toBeVisible({ timeout: 8000 });
-    const check = await page.evaluate(() => {
+    const check = await page.evaluate((overlapSel) => {
       const h = document.querySelector('.bgm-badge-host--compact');
       const btn = h.shadowRoot.querySelector('.bgm-cat-badge');
+      const hRect = h.getBoundingClientRect();
+      const overlaps = [];
+      if (overlapSel) {
+        for (const el of document.querySelectorAll(overlapSel)) {
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) continue;
+          const hit = !(
+            hRect.right <= r.left ||
+            r.right <= hRect.left ||
+            hRect.bottom <= r.top ||
+            r.bottom <= hRect.top
+          );
+          if (hit) overlaps.push(el.className || el.tagName);
+        }
+      }
       return {
         parentCls: h.parentElement?.className || '',
+        corner: h.dataset.bgmCorner || '',
         insideAnchor: Boolean(h.closest('a')),
         btnRadius: getComputedStyle(btn).borderRadius,
         btnHeight: getComputedStyle(btn).height,
-        hostRect: h.getBoundingClientRect().toJSON(),
+        btnBg: getComputedStyle(btn).backgroundColor,
+        hostRect: hRect.toJSON(),
         parentRect: h.parentElement.getBoundingClientRect().toJSON(),
+        overlaps,
       };
-    });
+    }, shop.overlapSelector || null);
     expect(check.parentCls).toContain(shop.expectedParentCls);
+    if (shop.expectedCorner) {
+      expect(check.corner).toBe(shop.expectedCorner);
+    }
+    expect(check.overlaps).toEqual([]);
     if (!shop.allowInsideAnchor) {
       expect(check.insideAnchor).toBe(false);
     }
     expect(check.btnRadius).toBe('6px');
     expect(check.btnHeight).toBe('24px');
+    expect(check.btnBg).not.toBe('rgb(239, 239, 239)');
     expect(check.hostRect.left).toBeGreaterThanOrEqual(check.parentRect.left);
     expect(check.hostRect.right).toBeLessThanOrEqual(check.parentRect.right);
+
+    // Clicking the badge must open a visible tooltip (never collapsed by div:empty { display: none })
+    await host.locator('.bgm-cat-badge').click();
+    await expect(page.locator('#bgm-cat-tooltip')).not.toHaveClass(/bgm-ct-hidden/);
+    const ttRect = await page.evaluate(() =>
+      document.getElementById('bgm-cat-tooltip').getBoundingClientRect().toJSON()
+    );
+    expect(ttRect.width).toBeGreaterThanOrEqual(280);
+    expect(ttRect.height).toBeGreaterThan(50);
+    expect(page.url()).toBe(shop.url);
     await page.close();
   }
 });

@@ -338,6 +338,15 @@
     } = {}
   ) {
     const shadowRoot = host.shadowRoot || host.attachShadow({ mode: 'open' });
+    // Prevent host-page `div:empty { display: none }` rules (e.g. Shopify themes on Zatu)
+    // from collapsing Shadow DOM hosts that have no light-DOM children. Without a <slot>
+    // in the shadow root, this hidden sentinel is never rendered or exposed to a11y.
+    if (!host.firstChild) {
+      const sentinel = host.ownerDocument.createElement('span');
+      sentinel.hidden = true;
+      sentinel.setAttribute('aria-hidden', 'true');
+      host.appendChild(sentinel);
+    }
     const root = host.ownerDocument.createElement('div');
     root.className = 'bgm-shadow-root';
     if (innerHtml) root.innerHTML = innerHtml;
