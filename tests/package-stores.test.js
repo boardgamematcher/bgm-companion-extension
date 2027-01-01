@@ -71,4 +71,33 @@ describe('Cross-browser store packaging (Chrome, Edge Add-ons, Firefox AMO)', ()
     expect(readme).not.toContain('microsoftedge.microsoft.com');
     expect(readme).not.toContain('addons.mozilla.org/firefox/addon/');
   });
+
+  test('bump-version.mjs updates manifest.json, package.json, package-lock.json, and popup.html in sync', () => {
+    const { cpSync, mkdirSync } = require('node:fs');
+    const bumpCli = join(REPO_ROOT, 'scripts/bump-version.mjs');
+    const tmp = mkdtempSync(join(tmpdir(), 'bgm-ver-test-'));
+    try {
+      mkdirSync(join(tmp, 'src/popup'), { recursive: true });
+      cpSync(join(REPO_ROOT, 'manifest.json'), join(tmp, 'manifest.json'));
+      cpSync(join(REPO_ROOT, 'package.json'), join(tmp, 'package.json'));
+      cpSync(join(REPO_ROOT, 'package-lock.json'), join(tmp, 'package-lock.json'));
+      cpSync(join(REPO_ROOT, 'src/popup/popup.html'), join(tmp, 'src/popup/popup.html'));
+
+      const out = execFileSync(process.execPath, [bumpCli, '9.8.7', '--root', tmp], {
+        cwd: REPO_ROOT,
+        encoding: 'utf8',
+      });
+      expect(out).toContain('manifest.json, package.json, package-lock.json, src/popup/popup.html');
+      expect(JSON.parse(readFileSync(join(tmp, 'manifest.json'), 'utf8')).version).toBe('9.8.7');
+      expect(JSON.parse(readFileSync(join(tmp, 'package.json'), 'utf8')).version).toBe('9.8.7');
+      const lock = JSON.parse(readFileSync(join(tmp, 'package-lock.json'), 'utf8'));
+      expect(lock.version).toBe('9.8.7');
+      expect(lock.packages[''].version).toBe('9.8.7');
+      expect(readFileSync(join(tmp, 'src/popup/popup.html'), 'utf8')).toContain(
+        'id="settings-version" class="inpopup-meta">v9.8.7<'
+      );
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

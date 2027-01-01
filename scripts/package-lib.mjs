@@ -137,6 +137,27 @@ export function validateTarget(target, { rootDir = DEFAULT_ROOT } = {}) {
     );
   }
 
+  const lockPath = join(rootDir, 'package-lock.json');
+  if (existsSync(lockPath)) {
+    const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
+    if (lock.version !== manifest.version || lock.packages?.['']?.version !== manifest.version) {
+      errors.push(
+        `Version mismatch: package-lock.json (${lock.version} / ${lock.packages?.['']?.version}) !== manifest.json (${manifest.version})`
+      );
+    }
+  }
+
+  const popupHtmlPath = join(rootDir, 'src/popup/popup.html');
+  if (existsSync(popupHtmlPath)) {
+    const popupHtml = readFileSync(popupHtmlPath, 'utf8');
+    const verMatch = popupHtml.match(/id="settings-version"[^>]*>\s*v(\d+\.\d+\.\d+)\s*</);
+    if (verMatch && verMatch[1] !== manifest.version) {
+      errors.push(
+        `Version mismatch: src/popup/popup.html (#settings-version v${verMatch[1]}) !== manifest.json (v${manifest.version})`
+      );
+    }
+  }
+
   if (!/^\d+\.\d+\.\d+$/.test(manifest.version)) {
     errors.push(`manifest.json version "${manifest.version}" is not valid semver (X.Y.Z)`);
   }

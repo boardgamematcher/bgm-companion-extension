@@ -14,8 +14,8 @@ Thumbs.db
 *.swp
 *.swo
 
-# Node modules (if we add build step later)
-node_modules/
+# Node modules (directory or worktree symlink)
+node_modules
 
 # Local Claude Code session state (scheduled tasks, worktrees, settings)
 .claude/

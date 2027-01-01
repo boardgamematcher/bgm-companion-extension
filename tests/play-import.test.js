@@ -1360,36 +1360,10 @@ describe('createPlayImportBridge + 5 platform scraper adapters', () => {
   });
 
   test('Tabletopia scraper parses live .experience-wrapper .item._exp cards with data-game-url (BGM-2007)', async () => {
-    const liveProfileHtml = `
-      <div class="profile box _opacity-alt">
-        <div class="profile__title"><span>julien</span></div>
-      </div>
-      <div class="experience-wrapper">
-        <div class="catalog__item item _exp col-xs-3 game-short-item _profile" data-item="" data-game-url="/games/dreamscape_2019">
-          <div class="item__bottom _more-offset">
-            <span class="item__title-wrapper"><h3 class="item__title">Dreamscape</h3></span>
-          </div>
-          <div class="item__indications">
-            <div class="item-indication _exp">9h 59min</div>
-            <div class="rank_expert"><span class="played-time">Expert</span></div>
-          </div>
-        </div>
-        <div class="catalog__item item _exp col-xs-3 game-short-item _profile" data-item="" data-game-url="/games/wingspan">
-          <div class="item__bottom _more-offset">
-            <span class="item__title-wrapper"><h3 class="item__title">Wingspan</h3></span>
-          </div>
-          <div class="item__indications">
-            <div class="item-indication _exp">1h 52min</div>
-            <div class="rank_beginner"><span class="played-time">Beginner</span></div>
-          </div>
-        </div>
-        <div class="catalog__item item _exp col-xs-3 game-short-item _profile" data-item="" data-game-url="/games/wingspan-european-expansion">
-          <div class="item__bottom _more-offset">
-            <span class="item__title-wrapper"><h3 class="item__title">Wingspan: European Expansion</h3></span>
-          </div>
-        </div>
-      </div>
-    `;
+    const liveProfileHtml = fs.readFileSync(
+      path.resolve(__dirname, './fixtures/tabletopia-profile.html'),
+      'utf8'
+    );
     const mockFetch = async (url) => {
       if (url.startsWith('chrome-extension://')) {
         return {

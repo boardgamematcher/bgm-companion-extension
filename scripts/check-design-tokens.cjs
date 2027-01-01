@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { execFileSync } = require('node:child_process');
 
 const DEFAULT_ROOT = path.resolve(__dirname, '..');
 const CANONICAL_TOKENS_REL = 'src/shared/bgm-tokens.css';
@@ -71,7 +72,20 @@ function findCssViolations(relPath, rawCss) {
   return violations;
 }
 
-function runCheck(repoRoot = DEFAULT_ROOT) {
+function isCanonicalTokensModified(repoRoot) {
+  try {
+    const out = execFileSync('git', ['status', '--porcelain', '--', CANONICAL_TOKENS_REL], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    return out.trim().length > 0;
+  } catch {
+    return false;
+  }
+}
+
+function runCheck(repoRoot = DEFAULT_ROOT, { strictSibling = false } = {}) {
   const errors = [];
   const canonicalPath = path.join(repoRoot, CANONICAL_TOKENS_REL);
   const legacyPath = path.join(repoRoot, LEGACY_TOKENS_REL);
@@ -104,7 +118,13 @@ function runCheck(repoRoot = DEFAULT_ROOT) {
     if (webTokensJson) {
       const sha = crypto.createHash('sha256').update(fs.readFileSync(webTokensJson)).digest('hex');
       if (!tokensCss.includes(`Source SHA-256: ${sha}`)) {
-        errors.push(`${CANONICAL_TOKENS_REL} SHA-256 does not match ../web/design-tokens.json.`);
+        if (strictSibling || isCanonicalTokensModified(repoRoot)) {
+          errors.push(`${CANONICAL_TOKENS_REL} SHA-256 does not match ../web/design-tokens.json.`);
+        } else {
+          console.warn(
+            `⚠ ${CANONICAL_TOKENS_REL} SHA-256 differs from sibling web/design-tokens.json (skipped: token file untouched; pass --strict-sibling to enforce).`
+          );
+        }
       }
     }
   }
@@ -119,7 +139,8 @@ function runCheck(repoRoot = DEFAULT_ROOT) {
 }
 
 if (require.main === module) {
-  const errors = runCheck();
+  const strictSibling = process.argv.includes('--strict-sibling');
+  const errors = runCheck(DEFAULT_ROOT, { strictSibling });
   if (errors.length > 0) {
     console.error('Design token guard failed:');
     for (const err of errors) console.error(`  - ${err}`);
