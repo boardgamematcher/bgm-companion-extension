@@ -203,6 +203,7 @@ function isOwnProfileDoc(doc, meta) {
 function extractCardGame(card, link) {
   const shortUrl =
     (link && extractShortUrlFromHref(link.getAttribute('href'))) ||
+    extractShortUrlFromHref(card?.getAttribute?.('data-game-url') || '') ||
     extractShortUrlFromHref(card?.getAttribute?.('data-href') || '') ||
     normalizeText(card?.getAttribute?.('data-short-url')).toLowerCase() ||
     null;
@@ -239,7 +240,9 @@ function extractGamesFromProfileDoc(doc) {
     }
 
     const cardsWithoutLinks = [
-      ...container.querySelectorAll('.profile-most__item, .item._most, .experience-item'),
+      ...container.querySelectorAll(
+        '.item._exp, .game-short-item._profile, .profile-most__item, .item._most, .experience-item'
+      ),
     ];
     for (const card of cardsWithoutLinks) {
       if (card.querySelector?.('a[href*="/games/"]') || card.closest?.('a[href*="/games/"]')) {

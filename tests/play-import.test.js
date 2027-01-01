@@ -1359,6 +1359,100 @@ describe('createPlayImportBridge + 5 platform scraper adapters', () => {
     });
   });
 
+  test('Tabletopia scraper parses live .experience-wrapper .item._exp cards with data-game-url (BGM-2007)', async () => {
+    const liveProfileHtml = `
+      <div class="profile box _opacity-alt">
+        <div class="profile__title"><span>julien</span></div>
+      </div>
+      <div class="experience-wrapper">
+        <div class="catalog__item item _exp col-xs-3 game-short-item _profile" data-item="" data-game-url="/games/dreamscape_2019">
+          <div class="item__bottom _more-offset">
+            <span class="item__title-wrapper"><h3 class="item__title">Dreamscape</h3></span>
+          </div>
+          <div class="item__indications">
+            <div class="item-indication _exp">9h 59min</div>
+            <div class="rank_expert"><span class="played-time">Expert</span></div>
+          </div>
+        </div>
+        <div class="catalog__item item _exp col-xs-3 game-short-item _profile" data-item="" data-game-url="/games/wingspan">
+          <div class="item__bottom _more-offset">
+            <span class="item__title-wrapper"><h3 class="item__title">Wingspan</h3></span>
+          </div>
+          <div class="item__indications">
+            <div class="item-indication _exp">1h 52min</div>
+            <div class="rank_beginner"><span class="played-time">Beginner</span></div>
+          </div>
+        </div>
+        <div class="catalog__item item _exp col-xs-3 game-short-item _profile" data-item="" data-game-url="/games/wingspan-european-expansion">
+          <div class="item__bottom _more-offset">
+            <span class="item__title-wrapper"><h3 class="item__title">Wingspan: European Expansion</h3></span>
+          </div>
+        </div>
+      </div>
+    `;
+    const mockFetch = async (url) => {
+      if (url.startsWith('chrome-extension://')) {
+        return {
+          ok: true,
+          json: async () => ({
+            mappings: { wingspan: 266192, 'wingspan-european-expansion': 302264 },
+          }),
+        };
+      }
+      if (url === '/profile') {
+        return {
+          ok: true,
+          status: 200,
+          url: 'https://tabletopia.com/profile',
+          text: async () => liveProfileHtml,
+        };
+      }
+      return { ok: true, status: 200, json: async () => [] };
+    };
+
+    const runtime = createRuntimeMock();
+    runtime.sendMessage = async (msg) => {
+      runtime.sentMessages.push(msg);
+      if (msg.action === 'postPlays') {
+        return {
+          success: true,
+          results: {
+            posted: msg.plays.map((p, i) => ({ id: i + 1, ...p })),
+            skipped: [],
+            duplicates: 0,
+          },
+        };
+      }
+      return { success: true };
+    };
+
+    registerTabletopiaPlayScraper();
+    const bridge = createPlayImportBridge({ runtimeApi: runtime, fetchImpl: mockFetch });
+    const res = await bridge.handleRequest({ action: 'runPlatformImport', platform: 'tabletopia' });
+
+    expect(res.success).toBe(true);
+    expect(res.data).toMatchObject({ imported: 2, duplicates: 0, skipped: 1, total: 3 });
+    const postMsg = runtime.sentMessages.find((m) => m.action === 'postPlays');
+    expect(postMsg.plays).toEqual([
+      {
+        gameName: 'Wingspan',
+        boardgame_id: 266192,
+        played_at: null,
+        player_count: null,
+        outcome: null,
+        external_play_id: 'tabletopia:wingspan',
+      },
+      {
+        gameName: 'Wingspan: European Expansion',
+        boardgame_id: 302264,
+        played_at: null,
+        player_count: null,
+        outcome: null,
+        external_play_id: 'tabletopia:wingspan-european-expansion',
+      },
+    ]);
+  });
+
   test('Tabletopia scraper fetches /profile instead of scraping another player profile and throws NO_PLAYS_FOUND / NO_MAPPED_PLAYS (BGM-2007)', async () => {
     setUrl('/players/bob');
     document.body.innerHTML = `
