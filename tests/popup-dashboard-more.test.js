@@ -7,6 +7,7 @@ const path = require('path');
 
 const { createBgmClient } = require('../src/lib/bgm-client.js');
 const {
+  PLAY_SITE_CONTEXTS,
   createPopupState,
   classifyTabUrl,
   detectSiteContext,
@@ -81,7 +82,9 @@ function createHarness({ initialState = {}, localStore = {}, fetchImpl } = {}) {
         return {
           ok: true,
           status: 200,
-          json: async () => ({ matches: [{ username: 'bob' }, { username: 'carol' }, { username: 'dan' }] }),
+          json: async () => ({
+            matches: [{ username: 'bob' }, { username: 'carol' }, { username: 'dan' }],
+          }),
         };
       }
       if (url.endsWith('/api/notifications/count')) {
@@ -104,7 +107,8 @@ function createHarness({ initialState = {}, localStore = {}, fetchImpl } = {}) {
     },
     storage: {
       local: {
-        get: async (key) => (typeof key === 'string' ? { [key]: localData[key] } : { ...localData }),
+        get: async (key) =>
+          typeof key === 'string' ? { [key]: localData[key] } : { ...localData },
         set: async (obj) => {
           Object.assign(localData, obj);
         },
@@ -168,9 +172,7 @@ describe('popup-state & detectSiteContext (src/popup/popup-state.js)', () => {
     await detectSiteContext({
       state,
       tabsApi: {
-        query: async () => [
-          { id: 9, url: 'https://boardgamegeek.com/boardgame/266192/wingspan' },
-        ],
+        query: async () => [{ id: 9, url: 'https://boardgamegeek.com/boardgame/266192/wingspan' }],
       },
       scriptingApi: {
         executeScript: async () => [{ result: 'Wingspan | Board Game | BoardGameGeek' }],
@@ -197,14 +199,19 @@ describe('popup-state & detectSiteContext (src/popup/popup-state.js)', () => {
     });
   });
 
-  test('resolveInitialPopupTab opens Import on BGA and Yucata tabs and preserves Discover/Dashboard defaults elsewhere (BGM-1551)', () => {
-    expect(resolveInitialPopupTab({ siteContext: 'bga', user: { id: 1 } })).toBe('extract');
-    expect(resolveInitialPopupTab({ siteContext: 'bga', user: null })).toBe('extract');
-    expect(resolveInitialPopupTab({ siteContext: 'yucata', user: { id: 1 } })).toBe('extract');
-    expect(resolveInitialPopupTab({ siteContext: 'yucata', user: null })).toBe('extract');
+  test('resolveInitialPopupTab opens Import for all PLAY_SITE_CONTEXTS and preserves Discover/Dashboard defaults elsewhere (BGM-1551, BGM-2007)', () => {
+    for (const siteContext of PLAY_SITE_CONTEXTS) {
+      expect(resolveInitialPopupTab({ siteContext, user: { id: 1 } })).toBe('extract');
+      expect(resolveInitialPopupTab({ siteContext, user: null })).toBe('extract');
+    }
+    expect(resolveInitialPopupTab({ siteContext: 'bgg', user: { id: 1 } })).toBe('extract');
+    expect(resolveInitialPopupTab({ siteContext: 'tabletopia', user: null })).toBe('extract');
+    expect(resolveInitialPopupTab({ siteContext: 'bgg-game', user: { id: 1 } })).toBe('discover');
+    expect(resolveInitialPopupTab({ siteContext: 'bgg-game', user: null })).toBe('dashboard');
     expect(resolveInitialPopupTab({ siteContext: 'neutral', user: { id: 1 } })).toBe('discover');
     expect(resolveInitialPopupTab({ siteContext: 'neutral', user: null })).toBe('dashboard');
     expect(resolveInitialPopupTab({ siteContext: 'shop', user: { id: 1 } })).toBe('discover');
+    expect(resolveInitialPopupTab()).toBe('dashboard');
   });
 });
 
@@ -380,8 +387,7 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
 
   test('More tab actions: Import plays switches tab & flashes strip-play; Settings opens options', () => {
     jest.useFakeTimers();
-    const h = createHarness({
-    });
+    const h = createHarness({});
     activeWorkflow = h.workflow;
     h.workflow.init();
 
@@ -566,9 +572,7 @@ describe('dashboard-more workflow (src/popup/dashboard-more.js)', () => {
     activeWorkflow = workflow;
     workflow.init();
 
-    expect(document.getElementById('more-version').textContent).toBe(
-      'BGM Companion · open source'
-    );
+    expect(document.getElementById('more-version').textContent).toBe('BGM Companion · open source');
   });
 
   test('flashElement honors prefers-reduced-motion: reduce on scrollIntoView (BGM-1738)', async () => {

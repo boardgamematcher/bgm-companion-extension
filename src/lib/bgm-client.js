@@ -214,8 +214,8 @@ function createBgmClient({
   function normalizePlayPayload(play, isBga) {
     const payload = {
       gameName: play.gameName,
-      played_at: play.played_at ?? play.date,
-      player_count: play.player_count ?? play.playerCount,
+      played_at: play.played_at ?? play.date ?? null,
+      player_count: play.player_count ?? play.playerCount ?? null,
     };
     if (play.bggId !== undefined) {
       payload.bgg_id = play.bggId;

@@ -1018,16 +1018,24 @@
     "description": "Context pill label on the Tabletopia import panel."
   },
   "popupTabletopiaLead": {
-    "message": "Import your play history to track stats and earn BGM badges",
+    "message": "Import your played Tabletopia games to track stats and earn BGM badges",
     "description": "Lead text on the Tabletopia import panel."
   },
   "popupTabletopiaButton": {
-    "message": "Import Tabletopia Plays",
+    "message": "Import my played Tabletopia games",
     "description": "Button on the Tabletopia import panel."
   },
   "importTabletopiaFetching": {
-    "message": "Fetching all plays from Tabletopia… please wait",
-    "description": "Status shown immediately after clicking Import Tabletopia Plays."
+    "message": "Fetching your played Tabletopia games… please wait",
+    "description": "Status shown immediately after clicking Import my played Tabletopia games."
+  },
+  "importTabletopiaNeedsLogin": {
+    "message": "Sign in to Tabletopia to import your played games.",
+    "description": "Status shown when the user clicks Import my played Tabletopia games without a Tabletopia session."
+  },
+  "importTabletopiaSignin": {
+    "message": "Sign in to Tabletopia",
+    "description": "Label of the CTA button that opens the Tabletopia login page."
   },
   "bnGames": {
     "message": "Games",
@@ -1898,11 +1906,22 @@
       }
     }
   },
+  "popupImportDoneGamesCount": {
+    "message": "$count$ played games imported",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "popupImportUpToDate": {
     "message": "Up to date"
   },
   "popupImportDoneEmpty": {
     "message": "Synced · no new plays"
+  },
+  "popupImportDoneGamesEmpty": {
+    "message": "Synced · no new played games"
   },
   "popupImportRunningShort": {
     "message": "Syncing…"
@@ -2030,6 +2049,14 @@
   },
   "popupImportErrNoPlays": {
     "message": "No importable plays found on $platform$",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportErrNoGames": {
+    "message": "No importable played games found on $platform$",
     "placeholders": {
       "platform": {
         "content": "$1"

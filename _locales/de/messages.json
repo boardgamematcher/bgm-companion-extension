@@ -744,13 +744,19 @@
     "message": "Tabletopia"
   },
   "popupTabletopiaLead": {
-    "message": "Importiere deine Spielhistorie, um Statistiken zu verfolgen und BGM-Abzeichen zu verdienen"
+    "message": "Importiere deine gespielten Tabletopia-Spiele, um Statistiken zu verfolgen und BGM-Abzeichen zu verdienen"
   },
   "popupTabletopiaButton": {
-    "message": "Tabletopia-Partien importieren"
+    "message": "Meine gespielten Tabletopia-Spiele importieren"
   },
   "importTabletopiaFetching": {
-    "message": "Alle Partien von Tabletopia werden abgerufen … bitte warten"
+    "message": "Gespielte Tabletopia-Spiele werden abgerufen … bitte warten"
+  },
+  "importTabletopiaNeedsLogin": {
+    "message": "Melde dich bei Tabletopia an, um deine gespielten Spiele zu importieren."
+  },
+  "importTabletopiaSignin": {
+    "message": "Bei Tabletopia anmelden"
   },
   "bnGames": {
     "message": "Spiele",
@@ -1684,11 +1690,22 @@
       }
     }
   },
+  "popupImportDoneGamesCount": {
+    "message": "$count$ gespielte Spiele importiert",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "popupImportUpToDate": {
     "message": "Aktuell"
   },
   "popupImportDoneEmpty": {
     "message": "Synchronisiert · keine neuen Partien"
+  },
+  "popupImportDoneGamesEmpty": {
+    "message": "Synchronisiert · keine neuen gespielten Spiele"
   },
   "popupImportRunningShort": {
     "message": "Läuft…"
@@ -1815,6 +1832,14 @@
   },
   "popupImportErrNoPlays": {
     "message": "Keine importierbaren Partien auf $platform$ gefunden",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportErrNoGames": {
+    "message": "Keine importierbaren gespielten Spiele auf $platform$ gefunden",
     "placeholders": {
       "platform": {
         "content": "$1"

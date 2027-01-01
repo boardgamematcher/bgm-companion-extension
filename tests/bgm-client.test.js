@@ -82,7 +82,10 @@ describe('BgmClient', () => {
       expect(await client.getBaseUrl()).toBe('http://localhost:8000');
 
       // Changing apiUrl in local storage invalidates baseUrl AND CSRF cache
-      storage.emitChange({ apiUrl: { newValue: 'https://staging.boardgamematcher.com/' } }, 'local');
+      storage.emitChange(
+        { apiUrl: { newValue: 'https://staging.boardgamematcher.com/' } },
+        'local'
+      );
       expect(client.gameUrl('catan')).toBe('https://staging.boardgamematcher.com/game/catan');
       expect(await client.getBaseUrl()).toBe('https://staging.boardgamematcher.com');
 
@@ -203,9 +206,9 @@ describe('BgmClient', () => {
       const client500 = createBgmClient({
         fetchImpl: () => jsonResponse({}, 500),
       });
-      await expect(client500.request('/api/tournaments', { method: 'POST', body: {} })).rejects.toThrow(
-        'CSRF token request failed (HTTP 500).'
-      );
+      await expect(
+        client500.request('/api/tournaments', { method: 'POST', body: {} })
+      ).rejects.toThrow('CSRF token request failed (HTTP 500).');
 
       const clientEmpty = createBgmClient({
         fetchImpl: () => jsonResponse({ csrftoken: '   ' }),
@@ -282,12 +285,55 @@ describe('BgmClient', () => {
         fetchImpl: (url, opts) => {
           if (url.endsWith('/api/csrf')) return jsonResponse({ csrftoken: 'tok' });
           sentBody = JSON.parse(opts.body);
-          return jsonResponse({ play_sessions: [{ id: 1 }], skipped_games: [], skipped_duplicates: 0 });
+          return jsonResponse({
+            play_sessions: [{ id: 1 }],
+            skipped_games: [],
+            skipped_duplicates: 0,
+          });
         },
       });
 
       await client.postPlays(makePlays(1), inputSource);
       expect(sentBody.source).toBe(expectedSource);
+    });
+
+    test('preserves played_at: null and external_play_id without inventing a date for tabletopia', async () => {
+      let sentBody;
+      const client = createBgmClient({
+        fetchImpl: (url, opts) => {
+          if (url.endsWith('/api/csrf')) return jsonResponse({ csrftoken: 'tok' });
+          sentBody = JSON.parse(opts.body);
+          return jsonResponse({
+            play_sessions: [{ id: 1 }],
+            skipped_games: [],
+            skipped_duplicates: 0,
+          });
+        },
+      });
+
+      await client.postPlays(
+        [
+          {
+            gameName: 'Catan',
+            boardgame_id: 13,
+            played_at: null,
+            player_count: null,
+            external_play_id: 'tabletopia:catan',
+          },
+        ],
+        'tabletopia'
+      );
+      expect(sentBody.source).toBe('tabletopia_import');
+      expect(sentBody.digital_platform_slug).toBe('tabletopia');
+      expect(sentBody.plays).toEqual([
+        {
+          gameName: 'Catan',
+          bgg_id: 13,
+          played_at: null,
+          player_count: null,
+          external_play_id: 'tabletopia:catan',
+        },
+      ]);
     });
 
     test('routes board-game-arena platformSlug to /api/plays/bga/batch and requires bga_table_id', async () => {
@@ -360,7 +406,11 @@ describe('BgmClient', () => {
         fetchImpl: (url, opts) => {
           if (url.endsWith('/api/csrf')) return jsonResponse({ csrftoken: 'tok' });
           bodies.push(JSON.parse(opts.body));
-          return jsonResponse({ play_sessions: [{ id: 1 }], skipped_games: [], skipped_duplicates: 0 });
+          return jsonResponse({
+            play_sessions: [{ id: 1 }],
+            skipped_games: [],
+            skipped_duplicates: 0,
+          });
         },
       });
 
@@ -381,7 +431,11 @@ describe('BgmClient', () => {
           attempt += 1;
           retryBodies.push(JSON.parse(opts.body));
           if (attempt === 1) return jsonResponse({ error: 'transient' }, 500);
-          return jsonResponse({ play_sessions: [{ id: 1 }], skipped_games: [], skipped_duplicates: 0 });
+          return jsonResponse({
+            play_sessions: [{ id: 1 }],
+            skipped_games: [],
+            skipped_duplicates: 0,
+          });
         },
       });
       await retryClient.postPlays(makePlays(250), 'bgg', {
@@ -431,7 +485,8 @@ describe('BgmClient', () => {
           calls.push({ url, opts });
           if (url.endsWith('/api/csrf')) return jsonResponse({ csrftoken: 'dom-tok' });
           if (url.includes('/api/collections/')) return jsonResponse({ added: true });
-          if (url.includes('/api/extract/preview')) return jsonResponse({ games: [{ name: 'Catan', status: 'new' }] });
+          if (url.includes('/api/extract/preview'))
+            return jsonResponse({ games: [{ name: 'Catan', status: 'new' }] });
           if (url.includes('/api/extract/extension')) return jsonResponse({ job_id: 'j1' });
           return jsonResponse({ ok: true });
         },
@@ -654,7 +709,11 @@ describe('BgmClient', () => {
         is_boardgame_category: true,
         url: 'https://www.amazon.fr/dp/B07FCLL8JB?secret=1',
       });
-      expect(missRes).toEqual({ ok: true, status: 201, data: { status: 'recorded', created: true } });
+      expect(missRes).toEqual({
+        ok: true,
+        status: 201,
+        data: { status: 'recorded', created: true },
+      });
       expect(calls[1].url).toBe('https://boardgamematcher.com/api/companion/misses');
       expect(calls[1].opts.credentials).toBe('omit');
       expect(calls[1].opts.headers['X-CSRFToken']).toBeUndefined();

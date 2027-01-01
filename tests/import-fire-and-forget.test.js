@@ -152,7 +152,9 @@ describe('background import-runner (src/background/import-runner.js, BGM-1580)',
         set: async (obj) => Object.assign(store, obj),
       },
       tabsApi: {
-        query: async () => [{ id: 42, url: 'https://boardgamearena.com/gamestats?player=123', status: 'loading' }],
+        query: async () => [
+          { id: 42, url: 'https://boardgamearena.com/gamestats?player=123', status: 'loading' },
+        ],
         create: async (opts) => {
           createdTabs.push(opts);
           return { id: 99, url: opts.url };
@@ -209,7 +211,9 @@ describe('background import-runner (src/background/import-runner.js, BGM-1580)',
         set: async (obj) => Object.assign(store, obj),
       },
       tabsApi: {
-        query: async () => [{ id: 55, url: 'https://boardgamearena.com/player', status: 'complete' }],
+        query: async () => [
+          { id: 55, url: 'https://boardgamearena.com/player', status: 'complete' },
+        ],
         create: async () => ({ id: 88 }),
         remove: async () => {},
         sendMessage: async () => ({
@@ -319,12 +323,16 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
     infoBtn.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(infoBtn.getAttribute('aria-expanded')).toBe('false');
     expect(infoTip.hidden).toBe(true);
-    expect(document.getElementById('import-panel').textContent).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
+    expect(document.getElementById('import-panel').textContent).not.toMatch(
+      /[\u{1F300}-\u{1FAFF}]/u
+    );
 
     // Unified Plays card exposes all 4 platforms directly without hidden drawer
     const playsCard = document.getElementById('import-plays-card');
     expect(playsCard).not.toBeNull();
-    expect(playsCard.querySelector('[data-import-action="tabletopia"]')).not.toBeNull();
+    const tabletopiaBtn = playsCard.querySelector('[data-import-action="tabletopia"]');
+    expect(tabletopiaBtn).not.toBeNull();
+    expect(tabletopiaBtn.getAttribute('aria-label')).toBe('Import my played Tabletopia games');
     expect(playsCard.querySelector('[data-import-action="ludopedia"]')).toBeNull();
 
     // Expired BGA session has actionable Open BGA ↗ + Retry
@@ -630,7 +638,9 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
         set: async (obj) => Object.assign(store1, obj),
       },
       tabsApi: {
-        query: async () => [{ id: 11, url: 'https://www.yucata.de/en/GameHistory', status: 'complete' }],
+        query: async () => [
+          { id: 11, url: 'https://www.yucata.de/en/GameHistory', status: 'complete' },
+        ],
         create: async () => ({ id: 12 }),
         remove: async () => {},
         sendMessage: async (_tabId, msg) => {
@@ -659,7 +669,9 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
         set: async (obj) => Object.assign(store2, obj),
       },
       tabsApi: {
-        query: async () => [{ id: 21, url: 'https://www.yucata.de/en/GameHistory', status: 'complete' }],
+        query: async () => [
+          { id: 21, url: 'https://www.yucata.de/en/GameHistory', status: 'complete' },
+        ],
         create: async () => ({ id: 22 }),
         remove: async () => {},
         sendMessage: async () => {
@@ -718,12 +730,18 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
         set: async (obj) => Object.assign(store4, obj),
       },
       tabsApi: {
-        query: async () => [{ id: 41, url: 'https://www.yucata.de/en/GameHistory', status: 'complete' }],
+        query: async () => [
+          { id: 41, url: 'https://www.yucata.de/en/GameHistory', status: 'complete' },
+        ],
         create: async () => ({ id: 42 }),
         remove: async () => {},
         sendMessage: async (_id, msg) => {
           if (msg.action === 'pingPlayImportBridge') return { pong: true, ready: true };
-          return { success: false, errorCode: null, error: 'Timed out waiting for Yucata DataTable data' };
+          return {
+            success: false,
+            errorCode: null,
+            error: 'Timed out waiting for Yucata DataTable data',
+          };
         },
         onUpdated: { addListener: () => {}, removeListener: () => {} },
       },
@@ -770,8 +788,12 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
     wf.init();
     await new Promise((r) => setTimeout(r, 0));
 
-    const yucataStatus = document.querySelector('[data-import-platform="yucata"] .imp-status').textContent;
-    const bggStatus = document.querySelector('[data-import-platform="bgg"] .imp-status').textContent;
+    const yucataStatus = document.querySelector(
+      '[data-import-platform="yucata"] .imp-status'
+    ).textContent;
+    const bggStatus = document.querySelector(
+      '[data-import-platform="bgg"] .imp-status'
+    ).textContent;
     expect(yucataStatus).not.toContain('Cannot access contents');
     expect(yucataStatus).toContain('Yucata');
     expect(bggStatus).not.toContain('Chromium internal stack');
@@ -966,9 +988,9 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
     const tournBtn = document.getElementById('sync-bga-tournaments-btn');
     expect(tournBtn).not.toBeNull();
     expect(tournBtn.classList.contains('imp-btn-primary')).toBe(true);
-    expect(document.getElementById('import-sync-all-btn').classList.contains('imp-btn-primary')).toBe(
-      false
-    );
+    expect(
+      document.getElementById('import-sync-all-btn').classList.contains('imp-btn-primary')
+    ).toBe(false);
     expect(document.querySelectorAll('#import-panel .imp-btn-primary')).toHaveLength(1);
 
     // Clicking sync shows progress bar, then synced count
@@ -985,7 +1007,9 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
     nextSyncResponse = { success: false, reason: 'group_not_allowed', syncedCount: 0 };
     document.getElementById('sync-bga-tournaments-btn').click();
     await new Promise((r) => setTimeout(r, 25));
-    expect(document.getElementById('import-tournament-card').textContent).toMatch(/approved|listed/i);
+    expect(document.getElementById('import-tournament-card').textContent).toMatch(
+      /approved|listed/i
+    );
 
     // Auth required state shows login CTA
     nextSyncResponse = { success: false, reason: 'auth_required', syncedCount: 0 };
@@ -1002,9 +1026,9 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
       tab: { id: 88, url: 'https://boardgamematcher.com/', title: 'BGM' },
     });
     expect(document.getElementById('import-tournament-card')).toBeNull();
-    expect(document.getElementById('import-sync-all-btn').classList.contains('imp-btn-primary')).toBe(
-      true
-    );
+    expect(
+      document.getElementById('import-sync-all-btn').classList.contains('imp-btn-primary')
+    ).toBe(true);
 
     // Bare /group without ?id= does not trigger contextual tournament card
     state.setSiteContext({
@@ -1096,11 +1120,17 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
     document.documentElement.innerHTML = popupHtml;
 
     const initialJobs = {
-      bga: { status: 'done', imported: 3, duplicates: 1, importedGames: [{ id: 10, name: 'Ark Nova', user_rating: 4.5 }] },
+      bga: {
+        status: 'done',
+        imported: 3,
+        duplicates: 1,
+        importedGames: [{ id: 10, name: 'Ark Nova', user_rating: 4.5 }],
+      },
       bgg: {
         status: 'error',
         errorCode: 'HOST_PERMISSION_DENIED',
-        errorMessage: 'Cannot access contents of the page. Extension manifest must request permission to access the respective host.',
+        errorMessage:
+          'Cannot access contents of the page. Extension manifest must request permission to access the respective host.',
         needsLogin: false,
       },
       yucata: {
@@ -1161,7 +1191,12 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
 
     const tabsApi = {
       query: async () => [
-        { id: 10, url: 'https://boardgamegeek.com/user/alice', status: 'unloaded', discarded: true },
+        {
+          id: 10,
+          url: 'https://boardgamegeek.com/user/alice',
+          status: 'unloaded',
+          discarded: true,
+        },
         { id: 11, url: 'http://boardgamegeek.com/', status: 'complete', discarded: false },
         { id: 12, url: 'https://cf.boardgamegeek.com/', status: 'complete', discarded: false },
       ],
@@ -1331,7 +1366,9 @@ describe('popup import-panel workflow (src/popup/import-panel.js, BGM-1580)', ()
       storageLocal: { get: async () => ({ ...stored }), set: async () => {} },
     });
 
-    await (await runner.startImport('yucata')).jobPromise;
+    await (
+      await runner.startImport('yucata')
+    ).jobPromise;
     expect(sentMsg).toMatchObject({
       action: 'runPlatformImport',
       platform: 'yucata',

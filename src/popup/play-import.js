@@ -81,6 +81,10 @@
         fetchingKey: 'importTabletopiaFetching',
         needsBgmKey: 'importBgaNeedsBgm',
         signinBgmKey: 'importBgaSigninBgm',
+        platformAuthCode: 'NOT_LOGGED_IN_TABLETOPIA',
+        platformAuthKey: 'importTabletopiaNeedsLogin',
+        platformSigninKey: 'importTabletopiaSignin',
+        platformLoginUrl: 'https://tabletopia.com/login',
       },
     },
   ];
