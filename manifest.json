@@ -302,6 +302,7 @@
         "src/lib/profile-engine.js",
         "src/lib/profile-extractor.js",
         "src/lib/normalize.js",
+        "src/content/bgm-shadow-styles.js",
         "src/content/bgm-badge.js",
         "src/content/wishlist-badge.js"
       ],
@@ -349,6 +350,7 @@
         "src/lib/bgm-client.js",
         "src/lib/post-game-guardrails.js",
         "src/lib/rating.js",
+        "src/content/bgm-shadow-styles.js",
         "src/content/bgm-badge.js",
         "src/content/bga-post-game-prompt.js"
       ],
@@ -428,6 +430,7 @@
         "src/lib/rating.js",
         "src/lib/bgm-client.js",
         "src/content/bgm-game-card.js",
+        "src/content/bgm-shadow-styles.js",
         "src/content/bgm-badge.js",
         "src/content/game-overlay.js"
       ],
@@ -494,6 +497,7 @@
         "src/lib/rating.js",
         "src/lib/bgm-client.js",
         "src/content/bgm-game-card.js",
+        "src/content/bgm-shadow-styles.js",
         "src/content/bgm-badge.js",
         "src/content/catalog-badges.js"
       ],

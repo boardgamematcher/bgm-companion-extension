@@ -225,4 +225,33 @@ describe('BgmBadge unified Shadow DOM component (BGM-1560)', () => {
       host.shadowRoot.querySelector('.bgm-collection-pill[data-type="own"].bgm-active')
     ).not.toBeNull();
   });
+
+  test('compact badge still applies full bgm-tokens.css + bgm-badge.css when getShadowCss IPC returns empty or fails (BGM-2019)', async () => {
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const { cssFiles, ready } = BgmBadge.prepare(['src/content/catalog-badges.css'], {
+        sendMessage: async () => ({ css: {} }),
+        fetchImpl: async () => ({ ok: false }),
+        getURL: (p) => `chrome-extension://test/${p}`,
+        storageLocal: { get: async () => ({}) },
+      });
+      await ready;
+
+      const host = BgmBadge.createCompactBadge({
+        gameName: 'Skyjo Extension',
+        game: { id: 183380, name: 'Skyjo Extension', slug: 'skyjo-extension', display_rating: 7.2 },
+        cssFiles,
+      });
+      document.body.appendChild(host);
+
+      const styleTags = [...host.shadowRoot.querySelectorAll('style')];
+      const combinedCss = styleTags.map((s) => s.textContent).join('\n');
+      expect(combinedCss).toContain(':host(.bgm-badge-host--compact)');
+      expect(combinedCss).toContain('.bgm-cat-badge');
+      expect(combinedCss).toContain('appearance: none');
+      expect(combinedCss).toContain('--bgm-amber:');
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
 });

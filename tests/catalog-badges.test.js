@@ -157,7 +157,10 @@ describe('catalog-badges display mode discoverability', () => {
             Object.assign(storageData, vals);
             if ('catalogDisplayMode' in vals) {
               for (const fn of listeners) {
-                fn({ catalogDisplayMode: { oldValue: prev, newValue: vals.catalogDisplayMode } }, 'local');
+                fn(
+                  { catalogDisplayMode: { oldValue: prev, newValue: vals.catalogDisplayMode } },
+                  'local'
+                );
               }
             }
           },
@@ -465,7 +468,10 @@ describe('catalog-badges display mode discoverability', () => {
       {
         lookup: async (entries) => {
           batches.push(entries.map((e) => e.name));
-          return entries.map((e) => ({ name: e.name, game: { id: 1, name: e.name, slug: 'toy-battle' } }));
+          return entries.map((e) => ({
+            name: e.name,
+            game: { id: 1, name: e.name, slug: 'toy-battle' },
+          }));
         },
       }
     );
@@ -541,7 +547,9 @@ describe('catalog-badges display mode discoverability', () => {
     );
 
     await new Promise((r) => setTimeout(r, 15));
-    const btn = document.querySelector('.bgm-badge-host--compact').shadowRoot.querySelector('.bgm-cat-badge');
+    const btn = document
+      .querySelector('.bgm-badge-host--compact')
+      .shadowRoot.querySelector('.bgm-cat-badge');
     btn.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
     await new Promise((r) => setTimeout(r, 15));
 
@@ -559,10 +567,17 @@ describe('catalog-badges display mode discoverability', () => {
   });
 
   test('injectBadges renders compact [BGM] without misleading score when matched game has rating == null (BGM-1882)', async () => {
-    const unratedGame = { id: 77, name: 'Brand New Game', slug: 'brand-new-game', display_rating: null };
+    const unratedGame = {
+      id: 77,
+      name: 'Brand New Game',
+      slug: 'brand-new-game',
+      display_rating: null,
+    };
 
     injectBadges(
-      async () => [{ img: document.querySelector('img'), name: 'Brand New Game', game: unratedGame }],
+      async () => [
+        { img: document.querySelector('img'), name: 'Brand New Game', game: unratedGame },
+      ],
       {
         storageLocal: { get: async () => ({}), set: async () => {} },
         sendMessage: async () => ({ game: unratedGame, collectionTypes: [], userRating: null }),
@@ -688,5 +703,74 @@ describe('catalog-badges display mode discoverability', () => {
 
     expect(emitted).toEqual(['Wingspan']);
     delete document.body.getBoundingClientRect;
+  });
+
+  test('resolveBadgeContainer keeps Philibert .product-card__thumbs, escapes <a> wrappers on Ludum/Zatu, and keeps Amazon s-image-square-aspect (BGM-2019)', () => {
+    document.body.innerHTML = `
+      <div class="product-card" id="philibert-card">
+        <div class="product-card__thumbs">
+          <img id="philibert-img" class="product-card__thumb" src="/skyjo.jpg" />
+        </div>
+        <div class="product-card__content">
+          <div class="product-card__content-top">
+            <div class="stars-container">4.6/5</div>
+            <p class="stock-block">En stock</p>
+          </div>
+          <a class="product-card__title stretched-link" href="/fr/magilano/183380-skyjo-extension.html">Skyjo Extension</a>
+        </div>
+      </div>
+
+      <article class="product-miniature" id="ludum-card">
+        <a href="/jeux/101-wingspan.html"><img id="ludum-img" src="/wingspan.jpg" /></a>
+        <h2><a href="/jeux/101-wingspan.html">Wingspan</a></h2>
+      </article>
+
+      <div class="product-card" id="zatu-card">
+        <div class="product-card__wrapper">
+          <div class="product-card__image-wrapper">
+            <a href="/products/pandemic-2013">
+              <div class="media-wrapper product-card__image">
+                <img id="zatu-img" src="/pandemic.jpg" />
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div data-component-type="s-search-result" data-asin="B07FCLL8JB" id="amazon-card">
+        <a class="a-link-normal s-no-outline" tabindex="-1" aria-hidden="true" href="/dp/B07FCLL8JB">
+          <div class="a-section aok-relative s-image-square-aspect">
+            <img id="amazon-img" class="s-image" src="/azul.jpg" />
+          </div>
+        </a>
+      </div>
+    `;
+
+    expect(
+      resolveBadgeContainer(
+        document.getElementById('philibert-img'),
+        document.getElementById('philibert-card')
+      ).className
+    ).toBe('product-card__thumbs');
+
+    const ludumWrap = resolveBadgeContainer(
+      document.getElementById('ludum-img'),
+      document.getElementById('ludum-card')
+    );
+    expect(ludumWrap.id).toBe('ludum-card');
+    expect(ludumWrap.tagName).not.toBe('A');
+
+    const zatuWrap = resolveBadgeContainer(
+      document.getElementById('zatu-img'),
+      document.getElementById('zatu-card')
+    );
+    expect(zatuWrap.className).toBe('product-card__image-wrapper');
+    expect(zatuWrap.closest('a')).toBeNull();
+
+    const amazonWrap = resolveBadgeContainer(
+      document.getElementById('amazon-img'),
+      document.getElementById('amazon-card')
+    );
+    expect(amazonWrap.className).toContain('s-image-square-aspect');
   });
 });

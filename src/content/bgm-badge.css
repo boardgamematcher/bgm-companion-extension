@@ -70,6 +70,10 @@
 /* ── Compact badge ──────────────────────────────────────────────────────── */
 
 .bgm-cat-badge {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  font-family: inherit;
   min-width: 24px;
   min-height: 24px;
   height: 24px;
@@ -200,6 +204,10 @@
 }
 
 .bgm-cat-inline-mode-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  font-family: inherit;
   display: inline-flex;
   align-items: center;
   justify-content: center;

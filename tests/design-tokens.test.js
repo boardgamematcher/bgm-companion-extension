@@ -138,4 +138,18 @@ describe('Design System canonical tokens & fonts (BGM-1560)', () => {
       expect(css).toContain('@media (prefers-reduced-motion: reduce)');
     }
   });
+
+  test('src/content/bgm-shadow-styles.js matches all canonical Shadow DOM CSS files (BGM-2019)', () => {
+    const bundle = require('../src/content/bgm-shadow-styles.js');
+    for (const rel of [
+      'src/shared/bgm-tokens.css',
+      'src/content/bgm-badge.css',
+      'src/content/catalog-badges.css',
+      'src/content/game-overlay.css',
+      'src/content/wishlist-badge.css',
+      'src/content/bga-post-game-prompt.css',
+    ]) {
+      expect(bundle[rel]).toBe(fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8'));
+    }
+  });
 });

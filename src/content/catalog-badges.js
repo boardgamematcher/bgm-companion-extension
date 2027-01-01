@@ -721,22 +721,42 @@ function inlineAnchor(el) {
 
 // Choose the container where the compact badge is mounted:
 // 1. Skip `<picture>` (inline responsive wrapper, not a layout box).
-// 2. Escape low stacking-context image wrappers (`z-index <= 0`, e.g. Esprit Jeu
+// 2. Escape `<a>` wrappers when `img` sits directly inside `<a>` (e.g. Ludum,
+//    Chaos Cards, Play-in, DungeonDice, Rebel) or when the enclosing `<a>` has a
+//    dedicated image wrapper inside `card` (e.g. Zatu `.product-card__image-wrapper`),
+//    so the badge `<button>` never nests inside `<a>` or collapses onto an inline
+//    1px link box. Keep Amazon's `div.s-image-square-aspect` inside its
+//    `<a>` when `<a>.parentElement === card` so horizontal search rows stay anchored
+//    on the product image.
+// 3. Escape low stacking-context image wrappers (`z-index <= 0`, e.g. Esprit Jeu
 //    `.pictureContainer` and `.bp_image`) up to the card boundary so sibling
 //    ribbon overlays (`.bp_etiquette` at `z-index: 2`) cannot sit above the
 //    badge and swallow hover/click pointer events.
+function canClimbTo(el, card) {
+  if (!el || el === document.body || el === document.documentElement) return false;
+  if (card && !card.contains(el)) return false;
+  if (!card && el.querySelectorAll?.('img').length > 3) return false;
+  return true;
+}
+
 function resolveBadgeContainer(img, card = null) {
   let wrap = img.parentElement;
   while (wrap && wrap.tagName === 'PICTURE' && wrap.parentElement) {
     wrap = wrap.parentElement;
   }
+  if (wrap?.tagName === 'A' && canClimbTo(wrap.parentElement, card)) {
+    wrap = wrap.parentElement;
+  } else {
+    const link = wrap?.closest?.('a');
+    if (link && canClimbTo(link.parentElement, card) && (!card || link.parentElement !== card)) {
+      wrap = link.parentElement;
+    }
+  }
   let probe = wrap;
   for (let depth = 0; depth < 5 && probe && probe !== document.body; depth++) {
     if (card && probe === card) break;
     const parent = probe.parentElement;
-    if (!parent || parent === document.body) break;
-    if (card && !card.contains(parent)) break;
-    if (!card && parent.querySelectorAll?.('img').length > 3) break;
+    if (!canClimbTo(parent, card)) break;
     const z = Number.parseInt(getComputedStyle(probe).zIndex, 10);
     if (!Number.isNaN(z) && z <= 0) {
       wrap = parent;

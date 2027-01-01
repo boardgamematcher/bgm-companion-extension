@@ -9,6 +9,8 @@
     "lint": "eslint src/ && node scripts/check-design-tokens.cjs",
     "lint:fix": "eslint src/ --fix",
     "tokens:check": "node scripts/check-design-tokens.cjs",
+    "shadow-css:sync": "node scripts/sync-shadow-css.mjs",
+    "shadow-css:check": "node scripts/sync-shadow-css.mjs --check",
     "format": "prettier --write 'src/**/*.{js,css,html,json}'",
     "format:check": "prettier --check 'src/**/*.{js,css,html,json}'",
     "manifest:update": "node scripts/update-manifest-matches.js",
