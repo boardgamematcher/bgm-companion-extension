@@ -37,7 +37,7 @@
     return !Number.isNaN(parsed.getTime());
   }
 
-  function normalizePlayRecord(play, { requireBgaTableId = false } = {}) {
+  function normalizePlayRecord(play, { requireBgaTableId = false, allowMissingDate = false } = {}) {
     if (!play || typeof play !== 'object') {
       return { valid: false, reason: 'invalid_record' };
     }
@@ -56,7 +56,12 @@
     }
 
     const rawDate = play.played_at ?? play.date;
-    if (!isValidPlayDate(rawDate)) {
+    const hasDate = rawDate !== null && rawDate !== undefined && String(rawDate).trim() !== '';
+    if (!hasDate) {
+      if (!allowMissingDate) {
+        return { valid: false, reason: 'invalid_date' };
+      }
+    } else if (!isValidPlayDate(rawDate)) {
       return { valid: false, reason: 'invalid_date' };
     }
 
@@ -73,7 +78,7 @@
     const record = {
       gameName,
       boardgame_id: gameId,
-      played_at: rawDate.trim(),
+      played_at: hasDate ? String(rawDate).trim() : null,
       player_count: play.player_count ?? play.playerCount ?? null,
       outcome: outcomeRes.value,
     };
@@ -287,13 +292,17 @@
       const rawObj = Array.isArray(raw) ? { plays: raw } : raw || {};
       const rawPlays = Array.isArray(rawObj.plays) ? rawObj.plays : [];
       const requireTableId = Boolean(adapter.requireBgaTableId || platform === 'bga');
+      const allowMissingDate = Boolean(adapter.allowMissingDate);
 
       const validPlays = [];
       let invalidSkipped = 0;
       let extraMissingTableId = 0;
 
       for (const play of rawPlays) {
-        const check = normalizePlayRecord(play, { requireBgaTableId: requireTableId });
+        const check = normalizePlayRecord(play, {
+          requireBgaTableId: requireTableId,
+          allowMissingDate,
+        });
         if (check.valid) {
           validPlays.push(check.record);
         } else if (check.reason === 'missing_table_id') {

@@ -45,7 +45,7 @@
       shortName: 'Tabletopia',
       hosts: ['tabletopia.com'],
       openUrl: 'https://tabletopia.com/',
-      loginUrl: 'https://tabletopia.com/',
+      loginUrl: 'https://tabletopia.com/login',
       contentScriptFiles: [
         'src/content/tabletopia-scraper.js',
         'src/content/play-import-bridge.js',

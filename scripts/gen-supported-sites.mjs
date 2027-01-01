@@ -79,9 +79,10 @@ const SITE_META = {
   'src/content/tabletopia-scraper.js': {
     site: 'Tabletopia',
     pageType: 'Any page when logged in',
-    exampleUrl: 'https://tabletopia.com/...',
-    action: 'Popup → "Import Tabletopia Matches"',
-    mechanism: 'Calls Tabletopia REST `/api/v2/players/current/matches` with pagination',
+    exampleUrl: 'https://tabletopia.com/players/<username>',
+    action: 'Popup → "Import my played Tabletopia games"',
+    mechanism:
+      'Scrapes played games from `/profile` (`/players/<username>`) HTML and `api.tabletopia.com` (`readyToPlay`, `readyToTeach`, `rooms/playing`) without inventing play dates; mapping via `patterns/tabletopia-mapping.json`',
   },
   'src/content/bgg-scraper.js': {
     site: 'BoardGameGeek',

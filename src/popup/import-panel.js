@@ -31,7 +31,9 @@
       id: 'tabletopia',
       name: 'Tabletopia',
       shortName: 'Tabletopia',
-      loginUrl: 'https://tabletopia.com/',
+      loginUrl: 'https://tabletopia.com/login',
+      buttonI18nKey: 'popupTabletopiaButton',
+      importsGamesOnly: true,
     },
   ];
 
@@ -450,6 +452,13 @@
       const tabErrMsg = formatTabMessagingError(job.errorCode, platform.shortName);
       if (tabErrMsg) return tabErrMsg;
       if (job.errorCode === 'NO_PLAYS_FOUND' || job.errorCode === 'NO_MAPPED_PLAYS') {
+        if (platform.importsGamesOnly) {
+          return t(
+            'popupImportErrNoGames',
+            [platform.shortName],
+            `No importable played games found on ${platform.shortName}`
+          );
+        }
         return t(
           'popupImportErrNoPlays',
           [platform.shortName],
@@ -479,10 +488,20 @@
       const imported = Number(job.imported || 0);
       const duplicates = Number(job.duplicates || 0);
       if (imported > 0) {
+        if (platform.importsGamesOnly) {
+          return t(
+            'popupImportDoneGamesCount',
+            [String(imported)],
+            `${imported} played games imported`
+          );
+        }
         return t('popupImportDoneCount', [String(imported)], `${imported} new plays imported`);
       }
       if (duplicates > 0) {
         return t('popupImportUpToDate', [], 'Up to date');
+      }
+      if (platform.importsGamesOnly) {
+        return t('popupImportDoneGamesEmpty', [], 'Synced · no new played games');
       }
       return t('popupImportDoneEmpty', [], 'Synced · no new plays');
     }
@@ -1050,6 +1069,11 @@
         btn.className = 'imp-btn-quiet imp-btn-compact';
         btn.dataset.importAction = platform.id;
         btn.disabled = job.status === 'running';
+        if (platform.buttonI18nKey) {
+          const fullLabel = t(platform.buttonI18nKey, [], platform.shortName);
+          btn.title = fullLabel;
+          btn.setAttribute('aria-label', fullLabel);
+        }
         btn.textContent =
           job.status === 'running'
             ? t('popupImportRunningShort', [], 'Syncing…')

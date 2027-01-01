@@ -553,6 +553,44 @@ describe('createPlayImportController (popup/play-import.js)', () => {
     controller.destroy();
   });
 
+  test('handles NOT_LOGGED_IN_TABLETOPIA with Tabletopia login CTA and updated i18n labels (BGM-2007)', async () => {
+    const tabsApi = makeTabsApi('https://tabletopia.com/', () => ({
+      success: false,
+      errorCode: 'NOT_LOGGED_IN_TABLETOPIA',
+      error: 'Not logged in to Tabletopia',
+    }));
+
+    const controller = createPlayImportController({
+      getCurrentUser: () => ({ id: 1, username: 'alice' }),
+      bgmClient,
+      tabsApi,
+      runtimeApi: runtimeMock,
+      i18nApi: makeI18n(),
+    });
+    await controller.init();
+
+    await controller.runImport(DEFAULT_PLATFORMS.find((p) => p.id === 'tabletopia'));
+    expect(document.getElementById('tabletopiaStatus').textContent).toBe(
+      'Sign in to Tabletopia to import your played games.'
+    );
+    expect(document.getElementById('tabletopiaSigninCta').href).toBe(
+      'https://tabletopia.com/login'
+    );
+
+    const frMessages = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, '../_locales/fr/messages.json'), 'utf8')
+    );
+    expect(frMessages.popupTabletopiaButton.message).toBe('Importer mes jeux joués Tabletopia');
+    expect(enMessages.popupTabletopiaButton.message).toBe('Import my played Tabletopia games');
+    expect(popupHtml).toContain('Import my played Tabletopia games');
+
+    const manifest = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, '../manifest.json'), 'utf8')
+    );
+    expect(manifest.host_permissions).toContain('https://api.tabletopia.com/*');
+    controller.destroy();
+  });
+
   test('truncates long legacyReviewTableIds lists to 5 IDs plus (+N) in BGA summary', async () => {
     const legacyIds = [8401, 8402, 8403, 8404, 8405, 8406, 8407, 8408];
     const tabsApi = makeTabsApi('https://boardgamearena.com/gamestats?player=1', () => ({
@@ -721,6 +759,86 @@ describe('createPlayImportBridge + 5 platform scraper adapters', () => {
         { requireBgaTableId: true }
       )
     ).toEqual({ valid: false, reason: 'missing_table_id' });
+  });
+
+  test('normalizePlayRecord and bridge accept null/missing dates only when allowMissingDate is enabled (BGM-2007)', async () => {
+    expect(normalizePlayRecord({ gameName: 'Catan', boardgame_id: 13, played_at: null })).toEqual({
+      valid: false,
+      reason: 'invalid_date',
+    });
+
+    expect(
+      normalizePlayRecord(
+        {
+          gameName: 'Catan',
+          boardgame_id: 13,
+          played_at: null,
+          external_play_id: 'tabletopia:catan',
+        },
+        { allowMissingDate: true }
+      )
+    ).toEqual({
+      valid: true,
+      record: {
+        gameName: 'Catan',
+        boardgame_id: 13,
+        played_at: null,
+        player_count: null,
+        outcome: null,
+        external_play_id: 'tabletopia:catan',
+      },
+    });
+
+    expect(
+      normalizePlayRecord(
+        { gameName: 'Catan', boardgame_id: 13, played_at: 'not-a-date' },
+        { allowMissingDate: true }
+      )
+    ).toEqual({ valid: false, reason: 'invalid_date' });
+
+    const runtime = createRuntimeMock();
+    runtime.sendMessage = async (msg) => {
+      runtime.sentMessages.push(msg);
+      if (msg.action === 'postPlays') {
+        return { success: true, results: { posted: [{ id: 1 }], skipped: [], duplicates: 0 } };
+      }
+      return { success: true };
+    };
+    const bridge = createPlayImportBridge({
+      scrapers: {
+        tabletopia: {
+          platform: 'tabletopia',
+          platformSlug: 'tabletopia',
+          allowMissingDate: true,
+          scrapePlays: async () => ({
+            plays: [
+              {
+                gameName: 'Catan',
+                boardgame_id: 13,
+                played_at: null,
+                external_play_id: 'tabletopia:catan',
+              },
+            ],
+            totalScraped: 1,
+            preSkipped: 0,
+          }),
+        },
+      },
+      runtimeApi: runtime,
+    });
+    const res = await bridge.handleRequest({ action: 'runPlatformImport', platform: 'tabletopia' });
+    expect(res.success).toBe(true);
+    const postMsg = runtime.sentMessages.find((m) => m.action === 'postPlays');
+    expect(postMsg.plays).toEqual([
+      {
+        gameName: 'Catan',
+        boardgame_id: 13,
+        played_at: null,
+        player_count: null,
+        outcome: null,
+        external_play_id: 'tabletopia:catan',
+      },
+    ]);
   });
 
   test('BGA adapter preserves table-ID deduplication (BGM-1461) and legacyReviewTableIds', async () => {
@@ -967,53 +1085,124 @@ describe('createPlayImportBridge + 5 platform scraper adapters', () => {
       skipped: 3, // 1 unmapped + 1 invalid outcome + 1 server skipped
     });
     const postMsg = runtime.sentMessages.find((m) => m.action === 'postPlays');
-    expect(postMsg.plays.map((play) => play.external_play_id)).toEqual(['yucata:101', 'yucata:102']);
+    expect(postMsg.plays.map((play) => play.external_play_id)).toEqual([
+      'yucata:101',
+      'yucata:102',
+    ]);
     expect(postMsg.platformSlug).toBe('yucata');
   });
 
-  test('Tabletopia adapter preserves duplicates, counts repeated unmapped plays, and caches mapping JSON', async () => {
+  test('Tabletopia adapter scrapes profile HTML and api.tabletopia.com without inventing play dates (BGM-2007)', async () => {
     let mappingFetches = 0;
+    const requestedUrls = [];
+    const profileHtml = `
+      <!doctype html>
+      <html>
+        <body>
+          <div class="profile box _opacity-alt">
+            <div class="profile__title"><span>AliceTT</span></div>
+          </div>
+          <div id="bookmarks"><bookmarks profile-user-id="4242"></bookmarks></div>
+          <div class="box _margin-top">
+            <section class="section _small-padding" style="display: flex;">
+              <div class="experience-wrapper">
+                <div class="profile-most">
+                  <div class="profile-most__title">Most Played Games</div>
+                  <div class="profile-most__list">
+                    <a href="/games/ticket-to-ride">
+                      <div class="carousel__item profile-most__item item _most">
+                        <h3 class="item__title" title="Ticket to Ride">Ticket to Ride</h3>
+                        <div class="played-time">4h</div>
+                        <span class="rank-text rank_veteran">Veteran</span>
+                      </div>
+                    </a>
+                    <a href="/games/mystery-game">
+                      <div class="carousel__item profile-most__item item _most">
+                        <h3 class="item__title">Mystery Game</h3>
+                        <div class="played-time">1h</div>
+                        <span class="rank-text rank_beginner">Beginner</span>
+                      </div>
+                    </a>
+                  </div>
+                </div>
+              </div>
+              <div id="ready-to-component" class="readyto-wrapper">
+                <ready-to-component profile-user='{"id":4242,"name":"AliceTT"}'></ready-to-component>
+              </div>
+            </section>
+          </div>
+          <script>
+            window.profile = { id: '4242', shortUrl: 'alicett', isMyProfile: true };
+          </script>
+        </body>
+      </html>
+    `;
+
     const mockFetch = async (url) => {
+      requestedUrls.push(url);
       if (url.startsWith('chrome-extension://')) {
         mappingFetches += 1;
         return {
           ok: true,
-          json: async () => ({ mappings: { 'ticket-to-ride': 9209 } }),
+          json: async () => ({
+            mappings: { 'ticket-to-ride': 9209, catan: 13, wingspan: 266192, scythe: 169786 },
+          }),
         };
       }
-      return {
-        ok: true,
-        json: async () => ({
-          items: [
-            {
-              game: { title: 'Ticket to Ride' },
-              finished_at: '2026-04-01T10:00:00Z',
-              is_win: true,
-              players_count: 3,
-            },
-            {
-              game: { title: 'Mystery Game' },
-              finished_at: '2026-04-02T10:00:00Z',
-              is_win: false,
-              players_count: 2,
-            },
-            {
-              game: { title: 'Mystery Game' },
-              finished_at: '2026-04-03T10:00:00Z',
-              is_win: false,
-              players_count: 2,
-            },
+      if (url === '/profile') {
+        return {
+          ok: true,
+          status: 200,
+          url: 'https://tabletopia.com/players/alicett',
+          text: async () => profileHtml,
+        };
+      }
+      if (url.startsWith('https://api.tabletopia.com/games/readyToTeach')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => [
+            { shortUrl: 'catan', name: 'Catan', time: '1h-2h' },
+            { shortUrl: 'ticket-to-ride', name: 'Ticket to Ride', time: '1h' },
           ],
-          has_more: false,
-        }),
-      };
+        };
+      }
+      if (url.startsWith('https://api.tabletopia.com/games/readyToPlay')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => [{ shortUrl: 'wingspan', name: 'Wingspan', time: '1h' }],
+        };
+      }
+      if (url === 'https://api.tabletopia.com/rooms/playing') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => [{ game: { shortUrl: 'scythe', name: 'Scythe' } }],
+        };
+      }
+      if (url.includes('favorites')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => [{ shortUrl: 'azul', name: 'Azul' }],
+        };
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
     };
 
     const runtime = createRuntimeMock();
     runtime.sendMessage = async (msg) => {
       runtime.sentMessages.push(msg);
       if (msg.action === 'postPlays') {
-        return { success: true, results: { posted: [], skipped: [], duplicates: 1 } };
+        return {
+          success: true,
+          results: {
+            posted: msg.plays.slice(1).map((p, idx) => ({ id: idx + 1, ...p })),
+            skipped: [],
+            duplicates: 1,
+          },
+        };
       }
       return { success: true };
     };
@@ -1032,8 +1221,304 @@ describe('createPlayImportBridge + 5 platform scraper adapters', () => {
 
     expect(mappingFetches).toBe(1);
     expect(res1.success).toBe(true);
-    expect(res1.data).toMatchObject({ imported: 0, duplicates: 1, skipped: 2, total: 3 });
+    expect(res1.data).toMatchObject({ imported: 3, duplicates: 1, skipped: 1, total: 5 });
     expect(res2.data.duplicates).toBe(1);
+
+    const postMsg = runtime.sentMessages.find((m) => m.action === 'postPlays');
+    expect(postMsg.platformSlug).toBe('tabletopia');
+    expect(postMsg.source).toBe('tabletopia_import');
+    expect(postMsg.sourceUsername).toBe('alicett');
+    expect(postMsg.plays).toEqual([
+      {
+        gameName: 'Ticket to Ride',
+        boardgame_id: 9209,
+        played_at: null,
+        player_count: null,
+        outcome: null,
+        external_play_id: 'tabletopia:ticket-to-ride',
+      },
+      {
+        gameName: 'Catan',
+        boardgame_id: 13,
+        played_at: null,
+        player_count: null,
+        outcome: null,
+        external_play_id: 'tabletopia:catan',
+      },
+      {
+        gameName: 'Wingspan',
+        boardgame_id: 266192,
+        played_at: null,
+        player_count: null,
+        outcome: null,
+        external_play_id: 'tabletopia:wingspan',
+      },
+      {
+        gameName: 'Scythe',
+        boardgame_id: 169786,
+        played_at: null,
+        player_count: null,
+        outcome: null,
+        external_play_id: 'tabletopia:scythe',
+      },
+    ]);
+    expect(requestedUrls.some((u) => u.includes('favorites'))).toBe(false);
+    expect(requestedUrls.some((u) => u.includes('/api/v2/players/current/matches'))).toBe(false);
+  });
+
+  test('Tabletopia scraper throws NOT_LOGGED_IN_TABLETOPIA when /profile redirects to /login (BGM-2007)', async () => {
+    const mockFetch = async (url) => {
+      if (url.startsWith('chrome-extension://')) {
+        return { ok: true, json: async () => ({ mappings: { catan: 13 } }) };
+      }
+      if (url === '/profile') {
+        return {
+          ok: true,
+          status: 200,
+          url: 'https://tabletopia.com/login?redirect=%2fprofile',
+          text: async () => '<html><body><form action="/login"></form></body></html>',
+        };
+      }
+      return { ok: false, status: 404 };
+    };
+
+    const runtime = createRuntimeMock();
+    registerTabletopiaPlayScraper();
+    const bridge = createPlayImportBridge({ runtimeApi: runtime, fetchImpl: mockFetch });
+    const res = await bridge.handleRequest({ action: 'runPlatformImport', platform: 'tabletopia' });
+    expect(res.success).toBe(false);
+    expect(res.errorCode).toBe('NOT_LOGGED_IN_TABLETOPIA');
+  });
+
+  test('Tabletopia scraper works from current own-profile DOM even when api.tabletopia.com fails (BGM-2007)', async () => {
+    setUrl('/players/alice');
+    document.body.innerHTML = `
+      <div class="profile box _opacity-alt">
+        <div class="profile__title"><span>alice</span></div>
+      </div>
+      <div class="experience-wrapper">
+        <div class="profile-most">
+          <div class="profile-most__list">
+            <div class="profile-most__item item _most">
+              <a href="/games/terraforming-mars"><h3 class="item__title">Terraforming Mars</h3></a>
+              <div class="played-time">12h</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    addInlineScript("window.profile = { id: '99', shortUrl: 'alice', isMyProfile: true };");
+
+    const scraper = TabletopiasScraper(async () => {
+      throw new Error('network blocked');
+    }, document);
+    const plays = await scraper.extractPlays();
+    expect(plays).toEqual([
+      {
+        gameSlug: 'terraforming-mars',
+        shortUrl: 'terraforming-mars',
+        gameName: 'Terraforming Mars',
+        date: null,
+        playerCount: null,
+        outcome: null,
+      },
+    ]);
+  });
+
+  test('Tabletopia scraper extracts sourceUsername from redirected /profile URL and rejects isAuthenticated=0 (BGM-2007)', async () => {
+    const redirectFetch = async (url) => {
+      if (url === '/profile') {
+        return {
+          ok: true,
+          status: 200,
+          url: 'https://tabletopia.com/players/redirected-user',
+          text: async () =>
+            '<div class="profile"></div><div class="experience-wrapper"><a href="/games/catan"><h3 class="item__title">Catan</h3></a></div>',
+        };
+      }
+      return { ok: true, status: 200, json: async () => [] };
+    };
+    const resOk = await TabletopiasScraper(redirectFetch).extractProfileGames();
+    expect(resOk.username).toBe('redirected-user');
+    expect(resOk.plays).toHaveLength(1);
+
+    const unauthFetch = async (url) => {
+      if (url === '/profile') {
+        return {
+          ok: true,
+          status: 200,
+          url: 'https://tabletopia.com/players/guest',
+          text: async () =>
+            '<div class="profile"></div><script>window.user = { isAuthenticated: 0 };</script>',
+        };
+      }
+      return { ok: true, status: 200, json: async () => [] };
+    };
+    await expect(TabletopiasScraper(unauthFetch).extractProfileGames()).rejects.toMatchObject({
+      code: 'NOT_LOGGED_IN_TABLETOPIA',
+    });
+  });
+
+  test('Tabletopia scraper parses live .experience-wrapper .item._exp cards with data-game-url (BGM-2007)', async () => {
+    const liveProfileHtml = `
+      <div class="profile box _opacity-alt">
+        <div class="profile__title"><span>julien</span></div>
+      </div>
+      <div class="experience-wrapper">
+        <div class="catalog__item item _exp col-xs-3 game-short-item _profile" data-item="" data-game-url="/games/dreamscape_2019">
+          <div class="item__bottom _more-offset">
+            <span class="item__title-wrapper"><h3 class="item__title">Dreamscape</h3></span>
+          </div>
+          <div class="item__indications">
+            <div class="item-indication _exp">9h 59min</div>
+            <div class="rank_expert"><span class="played-time">Expert</span></div>
+          </div>
+        </div>
+        <div class="catalog__item item _exp col-xs-3 game-short-item _profile" data-item="" data-game-url="/games/wingspan">
+          <div class="item__bottom _more-offset">
+            <span class="item__title-wrapper"><h3 class="item__title">Wingspan</h3></span>
+          </div>
+          <div class="item__indications">
+            <div class="item-indication _exp">1h 52min</div>
+            <div class="rank_beginner"><span class="played-time">Beginner</span></div>
+          </div>
+        </div>
+        <div class="catalog__item item _exp col-xs-3 game-short-item _profile" data-item="" data-game-url="/games/wingspan-european-expansion">
+          <div class="item__bottom _more-offset">
+            <span class="item__title-wrapper"><h3 class="item__title">Wingspan: European Expansion</h3></span>
+          </div>
+        </div>
+      </div>
+    `;
+    const mockFetch = async (url) => {
+      if (url.startsWith('chrome-extension://')) {
+        return {
+          ok: true,
+          json: async () => ({
+            mappings: { wingspan: 266192, 'wingspan-european-expansion': 302264 },
+          }),
+        };
+      }
+      if (url === '/profile') {
+        return {
+          ok: true,
+          status: 200,
+          url: 'https://tabletopia.com/profile',
+          text: async () => liveProfileHtml,
+        };
+      }
+      return { ok: true, status: 200, json: async () => [] };
+    };
+
+    const runtime = createRuntimeMock();
+    runtime.sendMessage = async (msg) => {
+      runtime.sentMessages.push(msg);
+      if (msg.action === 'postPlays') {
+        return {
+          success: true,
+          results: {
+            posted: msg.plays.map((p, i) => ({ id: i + 1, ...p })),
+            skipped: [],
+            duplicates: 0,
+          },
+        };
+      }
+      return { success: true };
+    };
+
+    registerTabletopiaPlayScraper();
+    const bridge = createPlayImportBridge({ runtimeApi: runtime, fetchImpl: mockFetch });
+    const res = await bridge.handleRequest({ action: 'runPlatformImport', platform: 'tabletopia' });
+
+    expect(res.success).toBe(true);
+    expect(res.data).toMatchObject({ imported: 2, duplicates: 0, skipped: 1, total: 3 });
+    const postMsg = runtime.sentMessages.find((m) => m.action === 'postPlays');
+    expect(postMsg.plays).toEqual([
+      {
+        gameName: 'Wingspan',
+        boardgame_id: 266192,
+        played_at: null,
+        player_count: null,
+        outcome: null,
+        external_play_id: 'tabletopia:wingspan',
+      },
+      {
+        gameName: 'Wingspan: European Expansion',
+        boardgame_id: 302264,
+        played_at: null,
+        player_count: null,
+        outcome: null,
+        external_play_id: 'tabletopia:wingspan-european-expansion',
+      },
+    ]);
+  });
+
+  test('Tabletopia scraper fetches /profile instead of scraping another player profile and throws NO_PLAYS_FOUND / NO_MAPPED_PLAYS (BGM-2007)', async () => {
+    setUrl('/players/bob');
+    document.body.innerHTML = `
+      <div class="profile box _opacity-alt"><div class="profile__title"><span>bob</span></div></div>
+      <div class="experience-wrapper">
+        <div class="profile-most">
+          <a href="/games/catan"><h3 class="item__title">Catan</h3></a>
+        </div>
+      </div>
+    `;
+    addInlineScript("window.profile = { id: '77', shortUrl: 'bob', isMyProfile: false };");
+
+    const requested = [];
+    const mockFetch = async (url) => {
+      requested.push(url);
+      if (url.startsWith('chrome-extension://')) {
+        return { ok: true, json: async () => ({ mappings: { catan: 13 } }) };
+      }
+      if (url === '/profile') {
+        return {
+          ok: true,
+          status: 200,
+          url: 'https://tabletopia.com/players/alice',
+          text: async () =>
+            '<div class="profile"><div class="profile__title"><span>alice</span></div></div><script>window.profile={id:"10",shortUrl:"alice",isMyProfile:true};</script>',
+        };
+      }
+      return { ok: true, status: 200, json: async () => [] };
+    };
+
+    const runtime = createRuntimeMock();
+    registerTabletopiaPlayScraper();
+    const bridge = createPlayImportBridge({ runtimeApi: runtime, fetchImpl: mockFetch });
+    const emptyRes = await bridge.handleRequest({
+      action: 'runPlatformImport',
+      platform: 'tabletopia',
+    });
+    expect(requested).toContain('/profile');
+    expect(emptyRes.success).toBe(false);
+    expect(emptyRes.errorCode).toBe('NO_PLAYS_FOUND');
+
+    const unmappedFetch = async (url) => {
+      if (url.startsWith('chrome-extension://')) {
+        return { ok: true, json: async () => ({ mappings: { catan: 13 } }) };
+      }
+      if (url === '/profile') {
+        return {
+          ok: true,
+          status: 200,
+          url: 'https://tabletopia.com/players/alice',
+          text: async () =>
+            '<div class="profile"></div><div class="experience-wrapper"><a href="/games/unknown-game"><h3 class="item__title">Unknown Game</h3></a></div>',
+        };
+      }
+      return { ok: true, status: 200, json: async () => [] };
+    };
+    const unmappedBridge = createPlayImportBridge({
+      runtimeApi: createRuntimeMock(),
+      fetchImpl: unmappedFetch,
+    });
+    const unmappedRes = await unmappedBridge.handleRequest({
+      action: 'runPlatformImport',
+      platform: 'tabletopia',
+    });
+    expect(unmappedRes.success).toBe(false);
+    expect(unmappedRes.errorCode).toBe('NO_MAPPED_PLAYS');
   });
 
   test('BGG adapter handles plays pagination progress and mode=collection syncCollection hook', async () => {
@@ -1055,7 +1540,10 @@ describe('createPlayImportBridge + 5 platform scraper adapters', () => {
     runtime.sendMessage = async (msg) => {
       runtime.sentMessages.push(msg);
       if (msg.action === 'postPlays') {
-        return { success: true, results: { posted: [{ id: 1 }, { id: 2 }, { id: 3 }], skipped: [], duplicates: 0 } };
+        return {
+          success: true,
+          results: { posted: [{ id: 1 }, { id: 2 }, { id: 3 }], skipped: [], duplicates: 0 },
+        };
       }
       if (msg.action === 'syncCollection') {
         return { success: true, results: { imported: 12, duplicates: 3, skipped: 1 } };
@@ -1076,7 +1564,11 @@ describe('createPlayImportBridge + 5 platform scraper adapters', () => {
     expect(playsRes.data).toMatchObject({ imported: 3, duplicates: 0, skipped: 0 });
 
     const postMsg = runtime.sentMessages.find((m) => m.action === 'postPlays');
-    expect(postMsg.plays.map((play) => play.external_play_id)).toEqual(['bgg:1', 'bgg:1:1', 'bgg:2']);
+    expect(postMsg.plays.map((play) => play.external_play_id)).toEqual([
+      'bgg:1',
+      'bgg:1:1',
+      'bgg:2',
+    ]);
     expect(postMsg.sourceUsername).toBe('alice');
 
     const colRes = await bridge.handleRequest({

@@ -744,13 +744,19 @@
     "message": "Tabletopia"
   },
   "popupTabletopiaLead": {
-    "message": "Importa tu historial de partidas para seguir estadísticas y ganar insignias BGM"
+    "message": "Importa tus juegos jugados de Tabletopia para seguir estadísticas y ganar insignias BGM"
   },
   "popupTabletopiaButton": {
-    "message": "Importar partidas de Tabletopia"
+    "message": "Importar mis juegos jugados de Tabletopia"
   },
   "importTabletopiaFetching": {
-    "message": "Obteniendo todas las partidas de Tabletopia… por favor espera"
+    "message": "Obteniendo tus juegos jugados de Tabletopia… por favor espera"
+  },
+  "importTabletopiaNeedsLogin": {
+    "message": "Inicia sesión en Tabletopia para importar tus juegos jugados."
+  },
+  "importTabletopiaSignin": {
+    "message": "Iniciar sesión en Tabletopia"
   },
   "bnGames": {
     "message": "Juegos",
@@ -1684,11 +1690,22 @@
       }
     }
   },
+  "popupImportDoneGamesCount": {
+    "message": "$count$ juegos jugados importados",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "popupImportUpToDate": {
     "message": "Al día"
   },
   "popupImportDoneEmpty": {
     "message": "Sincronizado · sin nuevas partidas"
+  },
+  "popupImportDoneGamesEmpty": {
+    "message": "Sincronizado · sin nuevos juegos jugados"
   },
   "popupImportRunningShort": {
     "message": "En curso…"
@@ -1815,6 +1832,14 @@
   },
   "popupImportErrNoPlays": {
     "message": "No se encontraron partidas importables en $platform$",
+    "placeholders": {
+      "platform": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupImportErrNoGames": {
+    "message": "No se encontraron juegos jugados importables en $platform$",
     "placeholders": {
       "platform": {
         "content": "$1"
