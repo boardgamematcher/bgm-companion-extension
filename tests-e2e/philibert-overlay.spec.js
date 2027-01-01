@@ -383,6 +383,7 @@ test('Grid catalog badges stay styled and properly anchored on Amazon /s?, Ludum
       overlapSelector: '.product-card__quickview, .swish-save-button, .award',
       allowInsideAnchor: false,
       html: `<!doctype html><html><head><style>
+        div:empty { display: none !important; }
         .product-card__image-wrapper { position: relative; width: 220px; height: 220px; overflow: hidden; }
         .product-card__quickview { position: absolute; top: 20px; right: 5px; width: 48px; height: 48px; z-index: 2; }
         .swish-save-button { position: absolute; bottom: 10px; right: 10px; width: 40px; height: 40px; }
@@ -468,6 +469,16 @@ test('Grid catalog badges stay styled and properly anchored on Amazon /s?, Ludum
     expect(check.btnBg).not.toBe('rgb(239, 239, 239)');
     expect(check.hostRect.left).toBeGreaterThanOrEqual(check.parentRect.left);
     expect(check.hostRect.right).toBeLessThanOrEqual(check.parentRect.right);
+
+    // Clicking the badge must open a visible tooltip (never collapsed by div:empty { display: none })
+    await host.locator('.bgm-cat-badge').click();
+    await expect(page.locator('#bgm-cat-tooltip')).not.toHaveClass(/bgm-ct-hidden/);
+    const ttRect = await page.evaluate(() =>
+      document.getElementById('bgm-cat-tooltip').getBoundingClientRect().toJSON()
+    );
+    expect(ttRect.width).toBeGreaterThanOrEqual(280);
+    expect(ttRect.height).toBeGreaterThan(50);
+    expect(page.url()).toBe(shop.url);
     await page.close();
   }
 });

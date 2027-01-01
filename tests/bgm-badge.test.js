@@ -254,4 +254,14 @@ describe('BgmBadge unified Shadow DOM component (BGM-1560)', () => {
       warnSpy.mockRestore();
     }
   });
+
+  test('mountShadow marks hosts non-:empty so host-page div:empty { display: none } cannot hide tooltips or overlays (BGM-2026)', () => {
+    const surface = BgmBadge.createDetailSurface({
+      id: 'bgm-cat-tooltip',
+      innerHtml: '<div class="bgm-ct-body">Pandemic</div>',
+    });
+    document.body.appendChild(surface);
+    expect(surface.matches(':empty')).toBe(false);
+    expect(surface.textContent).toBe('');
+  });
 });

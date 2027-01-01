@@ -23,6 +23,7 @@
 /* ── Tooltip ───────────────────────────────────────────────────────────── */
 
 :host(#bgm-cat-tooltip) {
+  display: block;
   position: fixed;
   z-index: 2147483647;
   width: 304px;
