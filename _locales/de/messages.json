@@ -2538,7 +2538,7 @@
     "message": "Kopiert ✓"
   },
   "popupAccountLinkCopiedToast": {
-    "message": "Profillink kopiert"
+    "message": "Taste-Card-Link kopiert"
   },
   "popupTasteCardPostRateSub": {
     "message": "Deine Taste Card ist bereit ($count$ Bewertungen).",

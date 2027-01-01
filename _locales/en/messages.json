@@ -2791,7 +2791,7 @@
   },
   "popupAccountCopyLink": {
     "message": "Copy link",
-    "description": "Button to copy canonical profile URL in Account drawer."
+    "description": "Button to copy Taste Card share URL in Account drawer."
   },
   "popupAccountTasteCardOpen": {
     "message": "Open ↗",
@@ -2802,8 +2802,8 @@
     "description": "Temporary label on Copy link button after copying."
   },
   "popupAccountLinkCopiedToast": {
-    "message": "Profile link copied",
-    "description": "Toast after copying canonical profile URL."
+    "message": "Taste Card link copied",
+    "description": "Toast after copying Taste Card share URL."
   },
   "popupTasteCardPostRateSub": {
     "message": "Your Taste Card is ready ($count$ ratings).",

@@ -139,6 +139,7 @@ describe('Direction A Discover, Playlist, Settings & Account workflow (BGM-1578)
     const openedUrls = [];
     const store = { ...localStore };
     const requests = [];
+    const toasts = [];
 
     const bgmClient = createBgmClient({
       defaultBaseUrl: 'https://boardgamematcher.com',
@@ -241,9 +242,10 @@ describe('Direction A Discover, Playlist, Settings & Account workflow (BGM-1578)
       bgmClient,
       doc: document,
       chromeApi,
+      showToast: (msg, type) => toasts.push({ msg, type }),
     });
     wf.init();
-    return { state, wf, openedUrls, store, requests };
+    return { state, wf, openedUrls, store, requests, toasts };
   }
 
   test('loads arrivals and playlist on login, toggles wanttoplay, and renders account data', async () => {
@@ -688,6 +690,7 @@ describe('Direction A Discover, Playlist, Settings & Account workflow (BGM-1578)
     document.getElementById('account-copy-profile-btn').click();
     await new Promise((r) => setTimeout(r, 10));
     expect(copiedText).toBe('https://boardgamematcher.com/u/julien?share=taste-card');
+    expect(h.toasts).toContainEqual({ msg: 'Taste Card link copied', type: 'success' });
   });
 
   test('Rate games CTAs (#account-rate-btn and recommendations nudge) open /rate with utm_content=popup-rate-games', async () => {

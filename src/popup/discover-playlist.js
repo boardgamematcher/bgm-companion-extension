@@ -1319,11 +1319,11 @@
       doc.getElementById('account-copy-profile-btn')?.addEventListener('click', async (e) => {
         const u = state?.getUser?.()?.username;
         if (!bgmClient || !u) return;
-        const canonicalUrl = bgmClient.tasteCardUrl(u);
+        const tasteCardUrl = bgmClient.tasteCardUrl(u);
         const btn = e.currentTarget;
         try {
           if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-            await navigator.clipboard.writeText(canonicalUrl);
+            await navigator.clipboard.writeText(tasteCardUrl);
           }
           if (btn) {
             const orig = btn.textContent;
@@ -1332,7 +1332,7 @@
               btn.textContent = orig;
             }, 2000);
           }
-          showToast(t('popupAccountLinkCopiedToast', null, 'Profile link copied'), 'success');
+          showToast(t('popupAccountLinkCopiedToast', null, 'Taste Card link copied'), 'success');
         } catch {
           showToast(t('popupActionError', null, 'Could not copy link'), 'error');
         }
