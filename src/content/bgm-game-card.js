@@ -531,7 +531,6 @@
     'boardgamegeek.com',
     'yucata.de',
     'tabletopia.com',
-    'ludopedia.com.br',
     'boardgamematcher.com',
   ];
 

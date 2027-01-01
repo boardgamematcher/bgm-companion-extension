@@ -33,12 +33,6 @@
       shortName: 'Tabletopia',
       loginUrl: 'https://tabletopia.com/',
     },
-    {
-      id: 'ludopedia',
-      name: 'Ludopedia',
-      shortName: 'Ludopedia',
-      loginUrl: 'https://ludopedia.com.br/',
-    },
   ];
 
   function resolveHelpers() {

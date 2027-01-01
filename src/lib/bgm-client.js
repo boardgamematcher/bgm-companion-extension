@@ -10,7 +10,6 @@ const PLAY_SOURCE_MAP = {
   bgg: 'bgg_import',
   boardgamegeek: 'bgg_import',
   tabletopia: 'tabletopia_import',
-  ludopedia: 'ludopedia_import',
 };
 const PLATFORM_SLUG_MAP = {
   bga: 'board-game-arena',
@@ -23,8 +22,6 @@ const PLATFORM_SLUG_MAP = {
   boardgamegeek: 'boardgamegeek',
   tabletopia: 'tabletopia',
   tabletopia_import: 'tabletopia',
-  ludopedia: 'ludopedia',
-  ludopedia_import: 'ludopedia',
 };
 const RATING_MAX = 5;
 const MAX_RESOLVE_BATCH_SIZE = 60;

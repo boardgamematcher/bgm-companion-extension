@@ -37,10 +37,6 @@ const {
   TabletopiasScraper,
   registerTabletopiaPlayScraper,
 } = require('../src/content/tabletopia-scraper.js');
-const {
-  LudopediaScraper,
-  registerLudopediaPlayScraper,
-} = require('../src/content/ludopedia-scraper.js');
 
 const popupHtmlPath = path.resolve(__dirname, '../src/popup/popup.html');
 const popupHtml = fs.readFileSync(popupHtmlPath, 'utf8');
@@ -228,8 +224,6 @@ describe('Platform URL matching & popup.js checkSiteSupport detection', () => {
     ['https://boardgamegeek.com/user/alice/plays', 'bgg'],
     ['https://tabletopia.com/games/terraforming-mars', 'tabletopia'],
     ['https://www.tabletopia.com/profile/alice', 'tabletopia'],
-    ['https://ludopedia.com.br/usuario/alice', 'ludopedia'],
-    ['https://www.ludopedia.com.br/partidas', 'ludopedia'],
   ])('matchPlatformForUrl matches %s → %s', (url, expected) => {
     expect(matchPlatformForUrl(url)?.id).toBe(expected);
   });
@@ -237,20 +231,20 @@ describe('Platform URL matching & popup.js checkSiteSupport detection', () => {
   test.each([
     'https://example.com/',
     'https://not-tabletopia.com/',
-    'https://fake-ludopedia.com.br/',
+    'https://ludopedia.com.br/usuario/alice',
     'chrome://extensions',
     '',
   ])('matchPlatformForUrl returns null for %s', (url) => {
     expect(matchPlatformForUrl(url)).toBeNull();
   });
 
-  test('detectSiteContext handles tabletopia.com and ludopedia.com.br via popupState', async () => {
+  test('detectSiteContext handles tabletopia.com via popupState and ignores ludopedia.com.br', async () => {
     expect(classifyTabUrl('https://tabletopia.com/games/catan')).toMatchObject({
       context: 'tabletopia',
       domain: 'tabletopia.com',
     });
     expect(classifyTabUrl('https://www.ludopedia.com.br/partidas')).toMatchObject({
-      context: 'ludopedia',
+      context: null,
       domain: 'www.ludopedia.com.br',
     });
 
@@ -261,21 +255,15 @@ describe('Platform URL matching & popup.js checkSiteSupport detection', () => {
     });
     expect(popupState.getState().siteContext).toBe('tabletopia');
 
-    await detectSiteContext({
-      state: popupState,
-      tabsApi: { query: async () => [{ id: 2, url: 'https://ludopedia.com.br/usuario/alice' }] },
-    });
-    expect(popupState.getState().siteContext).toBe('ludopedia');
-
     const controller = createPlayImportController({
       state: popupState,
       bgmClient: createBgmClient({ defaultBaseUrl: 'https://boardgamematcher.com' }),
-      tabsApi: { query: async () => [{ id: 2, url: 'https://ludopedia.com.br/usuario/alice' }] },
+      tabsApi: { query: async () => [{ id: 1, url: 'https://tabletopia.com/profile/alice' }] },
       runtimeApi: createRuntimeMock(),
       i18nApi: makeI18n(),
     });
     await controller.init();
-    const res = await controller.runImport(DEFAULT_PLATFORMS.find((p) => p.id === 'ludopedia'));
+    const res = await controller.runImport(DEFAULT_PLATFORMS.find((p) => p.id === 'tabletopia'));
     expect(res).toEqual({ success: false, reason: 'bgm_auth_required' });
     controller.destroy();
   });
@@ -330,13 +318,6 @@ describe('createPlayImportController (popup/play-import.js)', () => {
       'tabletopiaImportBtn',
       'tabletopiaStatus',
       'tabletopiaSigninCta',
-    ],
-    [
-      'ludopedia',
-      'https://www.ludopedia.com.br/usuario/alice',
-      'ludopediaImportBtn',
-      'ludopediaStatus',
-      'ludopediaSigninCta',
     ],
   ])(
     'preflight when signed out on %s renders localized CTA and sends zero scrape messages',
@@ -424,7 +405,6 @@ describe('createPlayImportController (popup/play-import.js)', () => {
     );
     expect(document.getElementById('bggStatus').textContent).toBe('');
     expect(document.getElementById('tabletopiaStatus').textContent).toBe('');
-    expect(document.getElementById('ludopediaStatus').textContent).toBe('');
     expect(document.getElementById('bgaStatus').textContent).toBe('');
 
     // Matching platform progress updates ONLY the active platform status
@@ -438,8 +418,6 @@ describe('createPlayImportController (popup/play-import.js)', () => {
     expect(document.getElementById('bgaStatus').textContent).toBe('');
     expect(document.getElementById('bggStatus').textContent).toBe('');
     expect(document.getElementById('tabletopiaStatus').textContent).toBe('');
-    expect(document.getElementById('ludopediaStatus').textContent).toBe('');
-
     resolveTabMsg({ success: true, data: { imported: 18, duplicates: 1, skipped: 1 } });
     await runPromise;
     expect(document.getElementById('yucataStatus').textContent).toBe(
@@ -453,7 +431,6 @@ describe('createPlayImportController (popup/play-import.js)', () => {
     ['yucata', 'https://www.yucata.de/', 'yucataImportBtn', 'yucataStatus'],
     ['bgg', 'https://boardgamegeek.com/user/alice', 'bggImportBtn', 'bggStatus'],
     ['tabletopia', 'https://tabletopia.com/', 'tabletopiaImportBtn', 'tabletopiaStatus'],
-    ['ludopedia', 'https://ludopedia.com.br/', 'ludopediaImportBtn', 'ludopediaStatus'],
   ])(
     'renders uniform { imported, duplicates, skipped } summary for %s',
     async (platformId, url, btnId, statusId) => {
@@ -539,7 +516,7 @@ describe('createPlayImportController (popup/play-import.js)', () => {
     const responses = {
       bga: { success: false, errorCode: 'NOT_LOGGED_IN_BGA', error: 'Sign in to BGA' },
       yucata: { success: false, errorCode: 'NOT_ON_YUCATA_HISTORY', error: 'fallback' },
-      ludopedia: { success: false, errorCode: 'BGM_AUTH_REQUIRED', error: '401' },
+      tabletopia: { success: false, errorCode: 'BGM_AUTH_REQUIRED', error: '401' },
     };
     const tabsApi = makeTabsApi(
       'https://boardgamearena.com/',
@@ -568,11 +545,11 @@ describe('createPlayImportController (popup/play-import.js)', () => {
       'Yucata Game History page'
     );
 
-    await controller.runImport(DEFAULT_PLATFORMS.find((p) => p.id === 'ludopedia'));
-    expect(document.getElementById('ludopediaStatus').textContent).toBe(
+    await controller.runImport(DEFAULT_PLATFORMS.find((p) => p.id === 'tabletopia'));
+    expect(document.getElementById('tabletopiaStatus').textContent).toBe(
       'Sign in to BoardGameMatcher to import plays.'
     );
-    expect(document.getElementById('ludopediaSigninCta').href).toContain('import-ludopedia');
+    expect(document.getElementById('tabletopiaSigninCta').href).toContain('import-tabletopia');
     controller.destroy();
   });
 
@@ -1057,51 +1034,6 @@ describe('createPlayImportBridge + 5 platform scraper adapters', () => {
     expect(res1.success).toBe(true);
     expect(res1.data).toMatchObject({ imported: 0, duplicates: 1, skipped: 2, total: 3 });
     expect(res2.data.duplicates).toBe(1);
-  });
-
-  test('Ludopedia adapter preserves duplicates and skips plays without id_bgg', async () => {
-    const mockFetch = async (url) => {
-      if (url.includes('/api/v1/usuario/me')) {
-        return { ok: true, json: async () => ({ id_usuario: 42 }) };
-      }
-      return {
-        ok: true,
-        json: async () => ({
-          partidas: [
-            {
-              id_bgg: 174430,
-              nm_jogo: 'Gloomhaven',
-              dt_partida: '2026-04-01',
-              qt_jogadores: 2,
-              fl_vencedor: 1,
-            },
-            {
-              id_bgg: null,
-              nm_jogo: 'Local Brazilian Game',
-              dt_partida: '2026-04-02',
-              qt_jogadores: 4,
-              fl_vencedor: 0,
-            },
-          ],
-        }),
-      };
-    };
-
-    const runtime = createRuntimeMock();
-    runtime.sendMessage = async (msg) => {
-      runtime.sentMessages.push(msg);
-      if (msg.action === 'postPlays') {
-        return { success: true, results: { posted: [], skipped: [], duplicates: 1 } };
-      }
-      return { success: true };
-    };
-
-    registerLudopediaPlayScraper();
-    const bridge = createPlayImportBridge({ runtimeApi: runtime, fetchImpl: mockFetch });
-
-    const res = await bridge.handleRequest({ action: 'runPlatformImport', platform: 'ludopedia' });
-    expect(res.success).toBe(true);
-    expect(res.data).toMatchObject({ imported: 0, duplicates: 1, skipped: 1, total: 2 });
   });
 
   test('BGG adapter handles plays pagination progress and mode=collection syncCollection hook', async () => {

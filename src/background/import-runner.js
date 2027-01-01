@@ -52,16 +52,6 @@
       ],
       authErrorCodes: ['NOT_LOGGED_IN_TABLETOPIA'],
     },
-    ludopedia: {
-      id: 'ludopedia',
-      name: 'Ludopedia',
-      shortName: 'Ludopedia',
-      hosts: ['ludopedia.com.br'],
-      openUrl: 'https://ludopedia.com.br/',
-      loginUrl: 'https://ludopedia.com.br/',
-      contentScriptFiles: ['src/content/ludopedia-scraper.js', 'src/content/play-import-bridge.js'],
-      authErrorCodes: ['NOT_LOGGED_IN_LUDOPEDIA'],
-    },
   };
 
   function hostMatches(urlString, hosts) {

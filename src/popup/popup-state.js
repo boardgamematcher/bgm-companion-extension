@@ -1,17 +1,8 @@
 // Explicit Popup State Store, Site-Context Classifier & Chrome Helpers (BGM-1487).
 // Loaded via <script src="popup-state.js"> in popup.html and CommonJS require() in Jest.
 (function (root) {
-  const SITE_CONTEXTS = [
-    'neutral',
-    'shop',
-    'bga',
-    'yucata',
-    'bgg',
-    'bgg-game',
-    'tabletopia',
-    'ludopedia',
-  ];
-  const PLAY_SITE_CONTEXTS = new Set(['bga', 'yucata', 'bgg', 'tabletopia', 'ludopedia']);
+  const SITE_CONTEXTS = ['neutral', 'shop', 'bga', 'yucata', 'bgg', 'bgg-game', 'tabletopia'];
+  const PLAY_SITE_CONTEXTS = new Set(['bga', 'yucata', 'bgg', 'tabletopia']);
   const DEFAULT_COLLECTION_TYPES = ['wishlist'];
 
   function normalizeSelectedTypes(types, fallback = DEFAULT_COLLECTION_TYPES) {
@@ -175,9 +166,6 @@
     }
     if (matchesHost(domain, 'tabletopia.com')) {
       return { context: 'tabletopia', domain };
-    }
-    if (matchesHost(domain, 'ludopedia.com.br')) {
-      return { context: 'ludopedia', domain };
     }
     return { context: null, domain };
   }
