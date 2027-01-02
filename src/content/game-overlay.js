@@ -346,11 +346,24 @@ const RETAIL_INLINE_ANCHORS = [
   },
   {
     match: (host) => host === 'ludum.fr',
-    selectors: ['.product-prices', '.product-add-to-cart', 'h1.h1'],
+    selectors: [
+      '.global-price-card',
+      '.price-card',
+      '.product-info-section > .cc-shadow-card',
+      'h1.h1',
+    ],
   },
   {
     match: (host) => host === 'board-game.co.uk' || host === 'zatu.com',
-    selectors: ['.product-info-price', '.price-box', 'h1.page-title'],
+    selectors: [
+      '.product__block--price',
+      '.product__block--buy_buttons',
+      '.product__block--title',
+      'h1.product__title',
+      '.product-info-price',
+      '.price-box',
+      'h1.page-title',
+    ],
   },
 ];
 
