@@ -482,3 +482,89 @@ test('Grid catalog badges stay styled and properly anchored on Amazon /s?, Ludum
     await page.close();
   }
 });
+
+test('Ludum & Zatu PDP overlays render inline, non-overlapping, and survive Shopify div:empty rules', async ({
+  context,
+}) => {
+  await mockResolve(context, {
+    id: 42,
+    name: 'Pandemic',
+    slug: 'pandemic',
+    display_rating: 3.8,
+    users_rated: 137000,
+  });
+
+  const pdps = [
+    {
+      url: 'https://zatu.com/products/pandemic-2013',
+      expectedPrevCls: 'product__block--price',
+      html: `<!doctype html><html><head><style>
+        div:empty { display: none !important; }
+        .product__blocks { width: 620px; }
+        .product__block { margin-bottom: 12px; }
+      </style></head><body>
+        <div class="product__blocks">
+          <div class="product__block product__block--title"><h1 class="product__title h2">Pandemic (2013)</h1></div>
+          <div class="product__block product__block--price">€43,67</div>
+          <div class="product__block product__block--buy_buttons"><button>Add To Basket</button></div>
+        </div>
+        <section class="related">
+          <div class="product-card"><a class="product-card__title">Ticket to Ride</a></div>
+          <div class="product-card"><a class="product-card__title">Catan</a></div>
+          <div class="product-card"><a class="product-card__title">Azul</a></div>
+        </section>
+      </body></html>`,
+    },
+    {
+      url: 'https://www.ludum.fr/jeux-d-ambiance-en-famille/pandemic-8516',
+      expectedPrevCls: 'global-price-card',
+      html: `<!doctype html><html><head><style>
+        .product-info-section { width: 620px; }
+        .price-card-top { display: flex; gap: 12px; }
+        .price-card-price { width: 120px; }
+      </style></head><body>
+        <div class="product-info-section">
+          <div class="cc-shadow-card"><h1 class="h1">Pandemic</h1></div>
+          <div id="backtotopprice" class="global-price-card">
+            <div class="price-card">
+              <div class="price-card-top">
+                <div class="price-card-price"><div class="product-prices">17,90 €</div></div>
+                <div class="price-card-action"><div class="product-add-to-cart">Ajouter</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </body></html>`,
+    },
+  ];
+
+  for (const pdp of pdps) {
+    await context.route(pdp.url, (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: pdp.html })
+    );
+    const page = await context.newPage();
+    await page.goto(pdp.url);
+    const overlay = page.locator('#bgm-overlay');
+    await expect(overlay).toBeVisible({ timeout: 8000 });
+    const check = await page.evaluate(() => {
+      const el = document.getElementById('bgm-overlay');
+      const r = el.getBoundingClientRect();
+      const prev = el.previousElementSibling;
+      const prevR = prev?.getBoundingClientRect();
+      return {
+        isInline: el.classList.contains('bgm-overlay-inline'),
+        prevCls: prev?.className || '',
+        width: r.width,
+        height: r.height,
+        top: r.top,
+        prevBottom: prevR ? prevR.bottom : 0,
+      };
+    });
+    expect(check.isInline).toBe(true);
+    expect(check.prevCls).toContain(pdp.expectedPrevCls);
+    expect(check.width).toBeGreaterThanOrEqual(260);
+    expect(check.height).toBeGreaterThanOrEqual(100);
+    expect(check.top).toBeGreaterThanOrEqual(check.prevBottom - 1);
+    await page.close();
+  }
+});

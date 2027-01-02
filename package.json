@@ -33,7 +33,7 @@
     "sync:check": "node scripts/sync-profiles.mjs --check",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:e2e": "playwright test",
+    "test:e2e": "LC_ALL=C.UTF-8 playwright test",
     "test:e2e:live": "node scripts/package-chrome.mjs --unpacked && playwright test tests-e2e/bga-live-import.spec.js tests-e2e/bgg-yucata-live-import.spec.js tests-e2e/shop-scanner-live.spec.js",
     "test:e2e:live:auth": "node scripts/bga-live-auth.mjs",
     "test:e2e:bga-live": "node scripts/package-chrome.mjs --unpacked && playwright test tests-e2e/bga-live-import.spec.js",

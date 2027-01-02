@@ -17,7 +17,7 @@ Repo-specific rules and Direction A guardrails for `bgm-companion-extension`.
 
 ## 2. UI Delivery & Verification Guardrails
 
-- **Always visually verify UI changes in real Chromium before opening a PR:** load the unpacked extension in headless Playwright Chromium, capture screenshots of all affected popup views / in-page overlays, and inspect them directly.
+- **Always visually verify UI changes in real Chromium before opening a PR:** load the unpacked extension in headless Playwright Chromium, capture screenshots of all affected popup views / in-page overlays, and inspect them directly. When updating a shop profile (`site-profiles` or `RETAIL_INLINE_ANCHORS`), visually verify both a catalog grid and a product page (PDP).
 - **Never keep obsolete legacy DOM visible to appease outdated tests:** when a UI redesign replaces an older screen, hide or remove the obsolete DOM cleanly and update or remove the outdated tests rather than stacking two UIs.
 - **Chromium 121+ scrollbar rule:** do not set `scrollbar-width: thin` on elements styled with `::-webkit-scrollbar` (Chromium ignores `::-webkit-scrollbar` when `scrollbar-width` is set). Use `color-scheme: dark/light` + `::-webkit-scrollbar` for vertical containers, and `scrollbar-width: none` + `::-webkit-scrollbar { display: none; }` for horizontal filter strips (`.f-tabs`).
 - **Manifest match sync:** whenever adding or changing content-script host patterns (e.g. flagship sites in `scripts/update-manifest-matches.js`), run `npm run manifest:update` and verify `npm run manifest:check`.
