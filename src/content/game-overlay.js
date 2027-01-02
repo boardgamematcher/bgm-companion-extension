@@ -914,7 +914,7 @@ function createOverlayHost({
       e.preventDefault();
       e.stopPropagation();
       setExpanded(true, { persist: true });
-      trackOverlay('overlay_expand');
+      trackOverlay('companion:overlay_expand');
       overlayRoot.querySelector('.bgm-overlay-collapse')?.focus?.();
     });
   }
@@ -924,7 +924,7 @@ function createOverlayHost({
       e.preventDefault();
       e.stopPropagation();
       setExpanded(false, { persist: true });
-      trackOverlay('overlay_collapse');
+      trackOverlay('companion:overlay_collapse');
       overlayRoot.querySelector('.bgm-floating-pill')?.focus?.();
     });
   }
@@ -933,7 +933,7 @@ function createOverlayHost({
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      trackOverlay('overlay_dismiss');
+      trackOverlay('companion:overlay_dismiss');
       void dismissOverlay();
     });
   }
@@ -941,7 +941,7 @@ function createOverlayHost({
   overlayRoot.addEventListener('click', (e) => {
     const link = e.target?.closest?.('.bgm-pill-site, .bgm-overlay-open-link');
     if (!link) return;
-    trackOverlay('cta_site_click', {
+    trackOverlay('companion:cta_site_click', {
       variant: link.classList.contains('bgm-pill-site') ? 'pill' : 'card',
     });
   });
@@ -1567,7 +1567,7 @@ function mountOverlayGameCard({
         },
   });
   bindPillCollectionSync(overlayRoot, game, collectionTypes, { hideCommunityRating });
-  trackOverlayEvent('overlay_view', {
+  trackOverlayEvent('companion:overlay_view', {
     state: overlay?.classList?.contains('bgm-overlay-expanded') ? 'expanded' : 'compact',
     retailer: normalizeOverlayDomain(hostname),
   });

@@ -5,11 +5,11 @@
 
 const ANALYTICS_OPT_IN_KEY = 'analyticsOptIn';
 const ANALYTICS_EVENT_NAMES = new Set([
-  'overlay_view',
-  'overlay_collapse',
-  'overlay_expand',
-  'overlay_dismiss',
-  'cta_site_click',
+  'companion:overlay_view',
+  'companion:overlay_collapse',
+  'companion:overlay_expand',
+  'companion:overlay_dismiss',
+  'companion:cta_site_click',
 ]);
 const ANALYTICS_STATES = new Set(['compact', 'expanded']);
 const ANALYTICS_VARIANTS = new Set(['pill', 'card']);
